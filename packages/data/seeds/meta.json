@@ -1,0 +1,38 @@
+{
+ "versao": "2026.20261021",
+ "coletadoEm": "2026-10-21",
+ "fontes": [
+  {
+   "nome": "Wikipedia (inglês)",
+   "url": "https://en.wikipedia.org",
+   "licenca": "CC BY-SA 4.0",
+   "uso": "elencos atuais (Fs player), participantes das competições de 2026, elencos de seleções"
+  },
+  {
+   "nome": "Wikipedia (português)",
+   "url": "https://pt.wikipedia.org",
+   "licenca": "CC BY-SA 4.0",
+   "uso": "participantes de estaduais e elencos de clubes menores"
+  },
+  {
+   "nome": "Wikidata",
+   "url": "https://www.wikidata.org",
+   "licenca": "CC0 1.0",
+   "uso": "datas de nascimento, posições, altura, pé, jogos pela seleção, estádios, cores, fundação e fama (nº de artigos)"
+  }
+ ],
+ "observacoes": [
+  "Contratos, salários e valores de mercado não possuem fonte livre e são estimados no build do mundo (marcados como estimados).",
+  "Atributos são calibrados a partir do nível do clube, fama (sitelinks), jogos pela seleção e idade.",
+  "Clubes sem elenco disponível nas fontes recebem jogadores gerados, marcados como gerados.",
+  "Requisições de rede nesta coleta: 0."
+ ],
+ "contagem": {
+  "clubes": 1131,
+  "brasileiros": 230,
+  "continentais": 77,
+  "mercado": 824,
+  "jogadores": 15891,
+  "estaduais": 23
+ }
+}

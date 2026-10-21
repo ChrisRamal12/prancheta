@@ -1,0 +1,432 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FORMACOES, NOMES_FORMACAO, type Formacao, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
+import { Coreografia, type Quadro } from './coreografia';
+import { narrar, minutoTexto } from './narracao';
+import { Modal } from '../ui/comp';
+
+const W = 105;
+const H = 68;
+const VELOCIDADE_BASE = 22; // segundos de jogo por segundo real em 1x
+
+interface Props {
+  input: MatchInput;
+  modo: 'aovivo' | 'replay';
+  eventos?: MatchEvent[];
+  sim?: MatchSim;
+  meuTime?: 0 | 1 | null;
+  statsFinais?: MatchStats;
+  onFim?: (cmds: TimedCommand[], out: MatchOutput | null) => void;
+}
+
+function desenhar(ctx: CanvasRenderingContext2D, q: Quadro, larg: number, input: MatchInput, destaque: string | undefined) {
+  const s = larg / W;
+  const alt = H * s;
+  ctx.clearRect(0, 0, larg, alt);
+  // gramado
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = i % 2 ? '#1d6a3d' : '#22744a';
+    ctx.fillRect((i * larg) / 12, 0, larg / 12 + 1, alt);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.7)';
+  ctx.lineWidth = Math.max(1, s * 0.25);
+  ctx.strokeRect(s * 0.5, s * 0.5, larg - s, alt - s);
+  ctx.beginPath();
+  ctx.moveTo(larg / 2, s * 0.5);
+  ctx.lineTo(larg / 2, alt - s * 0.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(larg / 2, alt / 2, 9.15 * s, 0, Math.PI * 2);
+  ctx.stroke();
+  for (const lado of [0, 1]) {
+    const x0 = lado ? larg - s * 0.5 : s * 0.5;
+    const d = lado ? -1 : 1;
+    ctx.strokeRect(Math.min(x0, x0 + d * 16.5 * s), (34 - 20.15) * s, 16.5 * s, 40.3 * s);
+    ctx.strokeRect(Math.min(x0, x0 + d * 5.5 * s), (34 - 9.16) * s, 5.5 * s, 18.32 * s);
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.fillRect(lado ? larg - s * 0.5 : 0, (34 - 3.66) * s, s * 0.5, 7.32 * s);
+  }
+  // jogadores
+  const cores: [string, string][] = [input.casa.cores, input.fora.cores];
+  if (cores[0][0].toLowerCase() === cores[1][0].toLowerCase()) cores[1] = [cores[1][1], cores[1][0]];
+  const r = Math.max(5, s * 1.55);
+  for (const j of q.jogadores) {
+    const [c1, c2] = cores[j.tm];
+    ctx.beginPath();
+    ctx.arc(j.x * s, j.y * s + r * 0.35, r * 0.95, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(j.x * s, j.y * s, r, 0, Math.PI * 2);
+    ctx.fillStyle = j.gk ? (j.tm === 0 ? '#2e2e2e' : '#e8e1c8') : c1;
+    ctx.fill();
+    ctx.lineWidth = j.id === q.portador ? 2.5 : 1.5;
+    ctx.strokeStyle = j.id === q.portador ? '#ffd400' : c2;
+    ctx.stroke();
+    if (r >= 7) {
+      ctx.fillStyle = j.gk ? (j.tm === 0 ? '#fff' : '#111') : c2;
+      ctx.font = `700 ${Math.round(r * 1.05)}px "Barlow Condensed", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(j.num), j.x * s, j.y * s + 0.5);
+    }
+  }
+  // nome do portador
+  const pj = q.jogadores.find((j) => j.id === (destaque ?? q.portador));
+  if (pj) {
+    ctx.font = `600 ${Math.max(10, Math.round(s * 1.7))}px Inter, sans-serif`;
+    const w = ctx.measureText(pj.nome).width + 8;
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(pj.x * s - w / 2, pj.y * s - r - s * 3, w, s * 2.3);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pj.nome, pj.x * s, pj.y * s - r - s * 1.85);
+  }
+  // bola
+  const [bx, by, bz] = q.bola;
+  ctx.beginPath();
+  ctx.arc(bx * s + bz * s * 0.3, by * s + bz * s * 0.5, Math.max(2.5, s * 0.55), 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(bx * s, by * s - bz * s * 0.6, Math.max(3, s * (0.62 + bz * 0.05)), 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#111';
+  ctx.stroke();
+}
+
+export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+  const coreo = useRef<Coreografia>(new Coreografia(input));
+  const relogio = useRef(0);
+  const [vel, setVel] = useState(1);
+  const [pausado, setPausado] = useState(modo === 'aovivo');
+  const [melhores, setMelhores] = useState(false);
+  const [quadro, setQuadro] = useState<Quadro | null>(null);
+  const [linhas, setLinhas] = useState<{ i: number; min: string; txt: string; destaque?: string }[]>([]);
+  const [fim, setFim] = useState(false);
+  const [painel, setPainel] = useState(false);
+  const [statsVivo, setStatsVivo] = useState<MatchStats | null>(null);
+  const cmds = useRef<TimedCommand[]>([]);
+  const narrado = useRef(-1);
+  const largura = useRef(600);
+  const ultimoQuadro = useRef<Quadro | null>(null);
+  const ultimoStats = useRef(0);
+
+  useEffect(() => {
+    if (modo === 'replay' && eventos) coreo.current.adicionar(eventos);
+  }, [modo, eventos]);
+
+  const finalizar = useCallback(() => {
+    if (fim) return;
+    setFim(true);
+    setPausado(true);
+    if (modo === 'aovivo' && sim) {
+      const out = sim.terminado ? sim.output() : null;
+      onFim?.(cmds.current, out);
+    } else onFim?.([], null);
+  }, [fim, modo, sim, onFim]);
+
+  useEffect(() => {
+    let raf = 0;
+    let ultimo = performance.now();
+    const loop = (agora: number) => {
+      const dt = Math.min(0.1, (agora - ultimo) / 1000);
+      ultimo = agora;
+      const c = coreo.current;
+      if (!pausado && !fim) {
+        relogio.current += dt * VELOCIDADE_BASE * vel;
+        if (modo === 'aovivo' && sim) {
+          let guard = 0;
+          while (!sim.terminado && c.duracao() < relogio.current + 3 && guard++ < 50) c.adicionar(sim.step());
+          if (guard && agora - ultimoStats.current > 1000) {
+            ultimoStats.current = agora;
+            setStatsVivo({ ...sim.stats });
+          }
+        }
+        if (melhores) {
+          const janelas = c.melhoresMomentos();
+          const dentro = janelas.find(([a, b]) => relogio.current >= a && relogio.current <= b);
+          if (!dentro) {
+            const prox = janelas.find(([a]) => a > relogio.current);
+            if (prox) relogio.current = prox[0];
+            else if (modo === 'replay' || sim?.terminado) relogio.current = c.duracao() + 1;
+          }
+        }
+        const terminouSim = modo === 'replay' || !!sim?.terminado;
+        if (terminouSim && relogio.current > c.duracao() + 1.5) finalizar();
+      }
+      if (c.eventos.length) {
+        const q = c.quadro(Math.min(relogio.current, c.duracao() + 2), dt);
+        const ctx = canvas.current?.getContext('2d');
+        if (ctx) desenhar(ctx, q, largura.current, input, undefined);
+        const ant = ultimoQuadro.current;
+        if (!ant || ant.minuto !== q.minuto || ant.placar[0] !== q.placar[0] || ant.placar[1] !== q.placar[1]) setQuadro(q);
+        ultimoQuadro.current = q;
+        if (q.idx > narrado.current) {
+          const novas: { i: number; min: string; txt: string; destaque?: string }[] = [];
+          for (let i = narrado.current + 1; i <= q.idx; i++) {
+            const e = c.eventos[i];
+            const n = narrar(input, e, i);
+            if (n) novas.push({ i, min: minutoTexto(e), txt: n.txt, destaque: n.destaque });
+          }
+          narrado.current = q.idx;
+          if (novas.length) setLinhas((l) => [...novas.reverse(), ...l].slice(0, 120));
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [pausado, vel, melhores, fim, modo, sim, input, finalizar]);
+
+  // dimensiona o canvas
+  useEffect(() => {
+    const ajustar = () => {
+      const w = caixa.current?.clientWidth ?? 600;
+      largura.current = w;
+      const cv = canvas.current;
+      if (!cv) return;
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = w * dpr;
+      cv.height = (w * H) / W * dpr;
+      cv.style.width = `${w}px`;
+      cv.style.height = `${(w * H) / W}px`;
+      cv.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    ajustar();
+    window.addEventListener('resize', ajustar);
+    return () => window.removeEventListener('resize', ajustar);
+  }, []);
+
+  const placar = quadro?.placar ?? [0, 0];
+  const stats = statsVivo ?? statsFinais;
+  return (
+    <div className="space-y-3">
+      <div className="cartao overflow-hidden p-0">
+        <div className="flex items-center justify-between gap-2 bg-black/30 px-3 py-2">
+          <span className="min-w-0 flex-1 truncate text-right font-semibold">{input.casa.nome}</span>
+          <span className="num rounded-lg bg-black/50 px-3 py-0.5 text-2xl font-extrabold text-canario">
+            {placar[0]} – {placar[1]}
+          </span>
+          <span className="min-w-0 flex-1 truncate font-semibold">{input.fora.nome}</span>
+          <span className="num w-12 text-right text-sm text-giz-2">{quadro ? `${quadro.minuto}'` : "0'"}</span>
+        </div>
+        <div ref={caixa} className="w-full">
+          <canvas ref={canvas} aria-label="Partida em 2D" role="img" />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 bg-black/25 p-2">
+          <button className="btn btn-primario px-3 py-1.5" onClick={() => setPausado((p) => !p)} disabled={fim}>
+            {pausado ? '▶ Jogar' : '❚❚ Pausar'}
+          </button>
+          {[1, 2, 4].map((v) => (
+            <button key={v} className={`btn px-2.5 py-1.5 ${vel === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setVel(v)}>
+              {v}x
+            </button>
+          ))}
+          <button className={`btn px-2.5 py-1.5 ${melhores ? 'btn-primario' : 'btn-sec'}`} onClick={() => setMelhores((m) => !m)} title="Pular para os lances importantes">
+            ★ Melhores momentos
+          </button>
+          {modo === 'aovivo' && meuTime !== null && !fim && (
+            <button
+              className="btn btn-sec px-2.5 py-1.5"
+              onClick={() => {
+                setPausado(true);
+                setPainel(true);
+              }}
+            >
+              ⚙ Tática / substituições
+            </button>
+          )}
+          {!fim && (
+            <button
+              className="btn btn-fantasma ml-auto px-2.5 py-1.5 text-xs"
+              onClick={() => {
+                if (modo === 'aovivo' && sim) {
+                  let guard = 0;
+                  while (!sim.terminado && guard++ < 20000) coreo.current.adicionar(sim.step());
+                }
+                relogio.current = coreo.current.duracao() + 2;
+                setPausado(false);
+              }}
+            >
+              Ir para o fim ⏭
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="cartao p-3">
+          <h3 className="titulo-placar mb-2 text-lg">Narração</h3>
+          <ul className="rolagem-fina max-h-72 space-y-1 overflow-y-auto text-sm" aria-live="polite">
+            {linhas.map((l) => (
+              <li key={l.i} className={`flex gap-2 ${l.destaque === 'gol' ? 'font-bold text-canario' : l.destaque === 'cartao' ? 'text-tijolo' : l.destaque === 'chance' ? 'text-giz' : 'text-giz-2'}`}>
+                <span className="num w-10 shrink-0 text-giz-3">{l.min}</span>
+                <span>{l.txt}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {stats && <PainelStats stats={stats} input={input} />}
+      </div>
+      {painel && sim && meuTime !== null && (
+        <PainelAoVivo
+          sim={sim}
+          tm={meuTime}
+          onFechar={() => setPainel(false)}
+          onComando={(c) => {
+            cmds.current.push(c);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function PainelStats({ stats, input }: { stats: MatchStats; input: MatchInput }) {
+  const linhas: [string, number, number, boolean?][] = [
+    ['Posse de bola', stats.posse[0], stats.posse[1], true],
+    ['Finalizações', stats.chutes[0], stats.chutes[1]],
+    ['No alvo', stats.noAlvo[0], stats.noAlvo[1]],
+    ['Gols esperados (xG)', Math.round(stats.xg[0] * 100) / 100, Math.round(stats.xg[1] * 100) / 100],
+    ['Passes', stats.passes[0], stats.passes[1]],
+    ['Passes certos %', stats.passes[0] ? Math.round((stats.passesCertos[0] / stats.passes[0]) * 100) : 0, stats.passes[1] ? Math.round((stats.passesCertos[1] / stats.passes[1]) * 100) : 0, true],
+    ['Desarmes', stats.desarmes[0], stats.desarmes[1]],
+    ['Faltas', stats.faltas[0], stats.faltas[1]],
+    ['Escanteios', stats.escanteios[0], stats.escanteios[1]],
+    ['Impedimentos', stats.impedimentos[0], stats.impedimentos[1]],
+    ['Defesas', stats.defesas[0], stats.defesas[1]],
+  ];
+  return (
+    <div className="cartao p-3">
+      <h3 className="titulo-placar mb-2 text-lg">Estatísticas</h3>
+      <div className="mb-1 flex justify-between text-xs font-semibold text-giz-2">
+        <span>{input.casa.sigla}</span>
+        <span>{input.fora.sigla}</span>
+      </div>
+      <div className="space-y-1.5">
+        {linhas.map(([n, a, b, pc]) => {
+          const tot = a + b || 1;
+          return (
+            <div key={n} className="text-sm">
+              <div className="flex justify-between">
+                <span className="num font-bold">
+                  {a}
+                  {pc ? '%' : ''}
+                </span>
+                <span className="text-xs text-giz-3">{n}</span>
+                <span className="num font-bold">
+                  {b}
+                  {pc ? '%' : ''}
+                </span>
+              </div>
+              <div className="flex h-1.5 overflow-hidden rounded-full bg-black/30">
+                <div style={{ width: `${(a / tot) * 100}%`, background: input.casa.cores[0] === '#ffffff' ? '#e8e8e8' : input.casa.cores[0] }} />
+                <div style={{ width: `${(b / tot) * 100}%`, background: input.fora.cores[0] }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 | 1; onFechar: () => void; onComando: (c: TimedCommand) => void }) {
+  const snap = sim.snapshotVisual();
+  const sheet = tm === 0 ? sim.input.casa : sim.input.fora;
+  const tat = snap.tatica[tm] as Tatica;
+  const [sai, setSai] = useState<string | null>(null);
+  const [, forcar] = useState(0);
+  const emCampo = (snap.campo[tm] as (string | null)[]).filter((x): x is string => !!x);
+  const banco = snap.banco[tm] as string[];
+  const subsUsadas = snap.subs[tm] as number;
+  const nome = (id: string) => sheet.jogadores[id]?.nome ?? id;
+  const cond = snap.cond[tm] as Record<string, number>;
+  const mudar = (p: Partial<Tatica>) => {
+    onComando(sim.comando({ tipo: 'tatica', time: tm, tatica: p }));
+    forcar((x) => x + 1);
+  };
+  return (
+    <Modal aberto onFechar={onFechar} titulo="Ajustes durante o jogo" largo>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div>
+          <div className="etiqueta mb-1">Substituições ({subsUsadas}/{sim.input.ctx.maxSubs})</div>
+          <p className="mb-2 text-xs text-giz-3">Escolha quem sai e depois quem entra.</p>
+          <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
+            {emCampo.map((id) => (
+              <li key={id}>
+                <button className={`flex w-full justify-between rounded-lg px-2 py-1 ${sai === id ? 'bg-tijolo/30' : 'bg-lousa-3/50'}`} onClick={() => setSai(id)}>
+                  <span>{nome(id)}</span>
+                  <span className="num text-xs" style={{ color: (cond[id] ?? 100) < 65 ? '#ff6b4a' : '#c9d3c4' }}>
+                    {cond[id] ?? '-'}%
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {sai && (
+            <div className="mt-2">
+              <div className="etiqueta mb-1">Entra no lugar de {nome(sai)}</div>
+              <div className="flex flex-wrap gap-1">
+                {banco.map((id) => (
+                  <button
+                    key={id}
+                    className="btn btn-sec px-2 py-1 text-xs"
+                    disabled={subsUsadas >= sim.input.ctx.maxSubs}
+                    onClick={() => {
+                      onComando(sim.comando({ tipo: 'sub', time: tm, sai, entra: id }));
+                      setSai(null);
+                      forcar((x) => x + 1);
+                    }}
+                  >
+                    {nome(id)} ({sheet.jogadores[id]?.pos})
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="space-y-3 text-sm">
+          <div>
+            <div className="etiqueta mb-1">Formação</div>
+            <select className="campo-input" value={tat.formacao} onChange={(e) => mudar({ formacao: e.target.value as Formacao })}>
+              {(Object.keys(FORMACOES) as Formacao[]).map((f) => (
+                <option key={f} value={f}>
+                  {NOMES_FORMACAO[f]}
+                </option>
+              ))}
+            </select>
+          </div>
+          {(
+            [
+              ['mentalidade', 'Mentalidade', [1, 2, 3, 4, 5], ['Retranca', 'Defensiva', 'Equilibrada', 'Ofensiva', 'Ataque total']],
+              ['pressao', 'Pressão', [1, 2, 3], ['Baixa', 'Média', 'Alta']],
+              ['linha', 'Linha defensiva', [1, 2, 3], ['Baixa', 'Média', 'Alta']],
+              ['ritmo', 'Ritmo', [1, 2, 3], ['Lento', 'Normal', 'Rápido']],
+            ] as const
+          ).map(([k, rot, vals, nomes]) => (
+            <div key={k}>
+              <div className="etiqueta mb-1">{rot}</div>
+              <div className="flex flex-wrap gap-1">
+                {vals.map((v, i) => (
+                  <button key={v} className={`rounded-lg px-2 py-1 text-xs font-semibold ${tat[k] === v ? 'bg-canario text-black' : 'bg-lousa-3'}`} onClick={() => mudar({ [k]: v } as Partial<Tatica>)}>
+                    {nomes[i]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mt-4 flex justify-end">
+        <button className="btn btn-primario" onClick={onFechar}>
+          Voltar ao jogo
+        </button>
+      </div>
+    </Modal>
+  );
+}

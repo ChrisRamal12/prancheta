@@ -1,0 +1,68 @@
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useJogo } from './store';
+import { Layout } from './telas/Layout';
+import { Inicio } from './telas/Inicio';
+import { NovoJogo } from './telas/NovoJogo';
+import { Carregando } from './ui/comp';
+
+const Painel = lazy(() => import('./telas/Painel'));
+const Elenco = lazy(() => import('./telas/Elenco'));
+const Jogador = lazy(() => import('./telas/Jogador'));
+const Tatica = lazy(() => import('./telas/Tatica'));
+const PartidaTela = lazy(() => import('./telas/PartidaTela'));
+const Competicoes = lazy(() => import('./telas/Competicoes'));
+const Competicao = lazy(() => import('./telas/Competicao'));
+const Calendario = lazy(() => import('./telas/Calendario'));
+const Mercado = lazy(() => import('./telas/Mercado'));
+const Base = lazy(() => import('./telas/Base'));
+const Clube = lazy(() => import('./telas/Clube'));
+const Selecao = lazy(() => import('./telas/Selecao'));
+const Carreira = lazy(() => import('./telas/Carreira'));
+const Noticias = lazy(() => import('./telas/Noticias'));
+const Historico = lazy(() => import('./telas/Historico'));
+const Editor = lazy(() => import('./telas/Editor'));
+const Ligas = lazy(() => import('./telas/Ligas'));
+const LigaSala = lazy(() => import('./telas/LigaSala'));
+const Ajustes = lazy(() => import('./telas/Ajustes'));
+
+export function App() {
+  const carregado = useJogo((s) => s.carregado);
+  return (
+    <Suspense fallback={<Carregando />}>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/novo" element={<NovoJogo />} />
+        <Route path="/ligas" element={<Ligas />} />
+        <Route path="/convite/:codigo" element={<Ligas />} />
+        {carregado ? (
+          <Route element={<Layout />}>
+            <Route path="/jogo" element={<Painel />} />
+            <Route path="/elenco" element={<Elenco />} />
+            <Route path="/elenco/:clube" element={<Elenco />} />
+            <Route path="/jogador/:id" element={<Jogador />} />
+            <Route path="/tatica" element={<Tatica alvo="clube" />} />
+            <Route path="/tatica-selecao" element={<Tatica alvo="selecao" />} />
+            <Route path="/partida/:id" element={<PartidaTela />} />
+            <Route path="/competicoes" element={<Competicoes />} />
+            <Route path="/competicao/:id" element={<Competicao />} />
+            <Route path="/calendario" element={<Calendario />} />
+            <Route path="/mercado" element={<Mercado />} />
+            <Route path="/base" element={<Base />} />
+            <Route path="/clube" element={<Clube />} />
+            <Route path="/selecao" element={<Selecao />} />
+            <Route path="/carreira" element={<Carreira />} />
+            <Route path="/noticias" element={<Noticias />} />
+            <Route path="/historico" element={<Historico />} />
+            <Route path="/editor" element={<Editor />} />
+            <Route path="/liga" element={<LigaSala />} />
+            <Route path="/ajustes" element={<Ajustes />} />
+          </Route>
+        ) : (
+          <Route path="*" element={<Navigate to="/" replace />} />
+        )}
+        <Route path="*" element={<Navigate to={carregado ? '/jogo' : '/'} replace />} />
+      </Routes>
+    </Suspense>
+  );
+}

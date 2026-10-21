@@ -1,0 +1,129 @@
+import { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useView } from '../ui/hooks';
+import { Abas, Barra, Carregando, Ovr, PosBadge } from '../ui/comp';
+import { Rosto } from '../ui/assets';
+import { dinheiro } from '../ui/format';
+import type { LinhaJogador } from '../engine/views';
+import { TimeMini } from './Painel';
+
+type Ord = 'pos' | 'ovr' | 'idade' | 'cond' | 'salario' | 'valor' | 'jogos';
+
+export function Status({ j }: { j: LinhaJogador }) {
+  return (
+    <span className="inline-flex gap-1 text-xs">
+      {j.lesao && <span title={`${j.lesao.tipo} (${j.lesao.dias} dias)`} className="rounded bg-tijolo/25 px-1 text-tijolo">✚{j.lesao.dias}d</span>}
+      {j.suspenso && <span title="Suspenso" className="rounded bg-tijolo/25 px-1 text-tijolo">SUSP</span>}
+      {j.convocado && <span title={`Convocado: ${j.convocado}`} className="rounded bg-ceu/20 px-1 text-ceu">{j.convocado}</span>}
+      {j.emprestado && <span title={`Emprestado pelo ${j.emprestado}`} className="rounded bg-white/10 px-1 text-giz-2">EMP</span>}
+      {j.listado && <span title="Na lista de negociáveis" className="rounded bg-canario/20 px-1 text-canario">$</span>}
+      {j.insatisfeito && <span title="Insatisfeito" className="rounded bg-tijolo/20 px-1">😠</span>}
+    </span>
+  );
+}
+
+export function TabelaJogadores({ jogadores, onClick, mostrarClube = false }: { jogadores: LinhaJogador[]; onClick: (id: string) => void; mostrarClube?: boolean }) {
+  const [ord, setOrd] = useState<Ord>('pos');
+  const lista = useMemo(() => {
+    const l = [...jogadores];
+    const f: Record<Ord, (a: LinhaJogador, b: LinhaJogador) => number> = {
+      pos: () => 0,
+      ovr: (a, b) => b.ovr - a.ovr,
+      idade: (a, b) => a.idade - b.idade,
+      cond: (a, b) => b.cond - a.cond,
+      salario: (a, b) => b.salario - a.salario,
+      valor: (a, b) => b.valor - a.valor,
+      jogos: (a, b) => b.jogos - a.jogos,
+    };
+    if (ord !== 'pos') l.sort(f[ord]);
+    return l;
+  }, [jogadores, ord]);
+  const th = (o: Ord, nome: string, cls = '') => (
+    <th className={`cursor-pointer select-none ${cls} ${ord === o ? 'text-canario' : ''}`} onClick={() => setOrd(o)}>
+      {nome}
+    </th>
+  );
+  return (
+    <div className="rolagem-fina max-h-[70vh] overflow-auto">
+      <table className="tabela">
+        <thead>
+          <tr>
+            {th('pos', 'Pos')}
+            <th>Jogador</th>
+            {th('ovr', 'Ovr', 'text-center')}
+            {th('idade', 'Id', 'text-center')}
+            {th('cond', 'Físico', 'hidden sm:table-cell')}
+            <th className="hidden md:table-cell">Moral</th>
+            {th('jogos', 'J/G', 'hidden sm:table-cell text-center')}
+            {th('salario', 'Salário', 'hidden lg:table-cell text-right')}
+            {th('valor', 'Valor', 'hidden md:table-cell text-right')}
+            <th className="hidden lg:table-cell">Contrato</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lista.map((j) => (
+            <tr key={j.id} className="clicavel" onClick={() => onClick(j.id)}>
+              <td>
+                <PosBadge pos={j.pos} />
+              </td>
+              <td>
+                <div className="flex items-center gap-2">
+                  <Rosto id={j.asset} nac={j.nac} tamanho={28} className="hidden sm:block" />
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">
+                      {j.apelido} <Status j={j} />
+                    </div>
+                    <div className="truncate text-[11px] text-giz-3">
+                      {j.nac}
+                      {mostrarClube ? ` · ${j.clubeNome}` : ''}
+                      {j.gerado ? ' · gerado' : ''}
+                      {j.pot ? ` · pot. ${j.pot[0]}–${j.pot[1]}` : ''}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td className="text-center">
+                <Ovr v={j.ovr} />
+              </td>
+              <td className="num text-center">{j.idade}</td>
+              <td className="hidden w-24 sm:table-cell">
+                <Barra v={j.cond} />
+              </td>
+              <td className="hidden w-20 md:table-cell">
+                <Barra v={j.moral} />
+              </td>
+              <td className="num hidden text-center sm:table-cell">
+                {j.jogos}/{j.gols}
+              </td>
+              <td className="num hidden text-right lg:table-cell">{dinheiro(j.salario)}</td>
+              <td className="num hidden text-right md:table-cell">{dinheiro(j.valor)}</td>
+              <td className="hidden text-xs text-giz-3 lg:table-cell">{j.contratoFim}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function Elenco() {
+  const { clube } = useParams();
+  const [aba, setAba] = useState<'pro' | 'base'>('pro');
+  const { dados } = useView('elenco', { clube, base: aba === 'base' });
+  const nav = useNavigate();
+  if (!dados) return <Carregando />;
+  return (
+    <div className="cartao p-3 sm:p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="titulo-placar flex items-center gap-2 text-2xl">
+          <TimeMini t={dados.clube} tamanho={32} nome={false} /> Elenco — {dados.clube.nome}
+        </h1>
+        <span className="text-sm text-giz-3">
+          {dados.jogadores.length} jogadores · folha {dinheiro(dados.folha)}/mês
+        </span>
+      </div>
+      {dados.proprio && <Abas abas={[{ id: 'pro', nome: 'Profissional' }, { id: 'base', nome: 'Base' }]} atual={aba} onChange={setAba} />}
+      <TabelaJogadores jogadores={dados.jogadores} onClick={(id) => nav(`/jogador/${id}`)} />
+    </div>
+  );
+}

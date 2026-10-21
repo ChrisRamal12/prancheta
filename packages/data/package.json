@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
-  "exports": { ".": "./src/index.ts", "./seeds/*": "./seeds/*" },
-  "dependencies": { "@prancheta/engine": "*", "zod": "^3.24.0" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./seeds/*": "./seeds/*"
+  },
+  "dependencies": {
+    "@prancheta/engine": "*",
+    "zod": "^3.25.76"
+  }
 }

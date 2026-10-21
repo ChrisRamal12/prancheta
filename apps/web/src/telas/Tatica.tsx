@@ -1,0 +1,270 @@
+import { useEffect, useMemo, useState } from 'react';
+import { FORMACOES, NOMES_FORMACAO, NOMES_PAPEL, PAPEIS_POR_POS, type Escalacao, type Formacao, type Papel, type Tatica as TaticaT } from '@prancheta/engine';
+import { useView } from '../ui/hooks';
+import { useJogo } from '../store';
+import { Cartao, Carregando, Ovr, PosBadge, Seletor, Vazio } from '../ui/comp';
+import { corOvr } from '../ui/format';
+import type { LinhaJogador } from '../engine/views';
+
+type JogTat = LinhaJogador & { porPos: Record<string, number> };
+
+function corCond(c: number): string {
+  return c >= 85 ? '#4fd18b' : c >= 70 ? '#ffd400' : '#ff6b4a';
+}
+
+export function Campo({
+  formacao,
+  titulares,
+  jogadores,
+  selecionado,
+  onSlot,
+  cores,
+}: {
+  formacao: Formacao;
+  titulares: string[];
+  jogadores: Record<string, JogTat>;
+  selecionado: number | null;
+  onSlot: (i: number) => void;
+  cores: [string, string];
+}) {
+  const slots = FORMACOES[formacao];
+  return (
+    <div className="relative mx-auto aspect-[68/100] w-full max-w-md overflow-hidden rounded-2xl border border-white/10" style={{ background: 'repeating-linear-gradient(0deg, #1f6b3f 0 8%, #1b623a 8% 16%)' }}>
+      <svg viewBox="0 0 68 100" className="absolute inset-0 h-full w-full" aria-hidden>
+        <g fill="none" stroke="rgba(255,255,255,.55)" strokeWidth=".4">
+          <rect x="2" y="2" width="64" height="96" />
+          <line x1="2" y1="50" x2="66" y2="50" />
+          <circle cx="34" cy="50" r="8" />
+          <rect x="14" y="2" width="40" height="15" />
+          <rect x="24" y="2" width="20" height="5.5" />
+          <rect x="14" y="83" width="40" height="15" />
+          <rect x="24" y="92.5" width="20" height="5.5" />
+        </g>
+      </svg>
+      {slots.map((s, i) => {
+        const id = titulares[i];
+        const j = id ? jogadores[id] : undefined;
+        const left = (s.y / 68) * 100;
+        const top = 100 - (s.x / 105) * 92 - 4;
+        const v = j ? (j.porPos[s.pos] ?? j.ovr) : 0;
+        return (
+          <button
+            key={i}
+            onClick={() => onSlot(i)}
+            className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center transition ${selecionado === i ? 'scale-110' : ''}`}
+            style={{ left: `${left}%`, top: `${top}%` }}
+            aria-label={`${s.pos}: ${j?.apelido ?? 'vazio'}`}
+          >
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 text-xs font-bold shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : cores[1], color: cores[1] }}>
+              <span className="num text-sm" style={{ color: cores[1] }}>
+                {v || '?'}
+              </span>
+              {j && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border border-black/40" style={{ background: corCond(j.cond) }} />}
+            </span>
+            <span className="mt-0.5 max-w-full truncate rounded bg-black/55 px-1 text-[10px] font-semibold leading-tight text-white">{j?.apelido ?? s.pos}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
+  const { dados } = useView('tatica', { alvo });
+  const comando = useJogo((s) => s.comando);
+  const [t, setT] = useState<TaticaT | null>(null);
+  const [esc, setEsc] = useState<Escalacao | null>(null);
+  const [sel, setSel] = useState<number | null>(null);
+  const [mudou, setMudou] = useState(false);
+  useEffect(() => {
+    if (dados && !mudou) {
+      setT(dados.tatica);
+      setEsc(dados.escalacao);
+    }
+  }, [dados, mudou]);
+  const porId = useMemo(() => Object.fromEntries((dados?.jogadores ?? []).map((j) => [j.id, j as JogTat])), [dados]);
+  if (!dados) return alvo === 'selecao' ? <Cartao titulo="Tática da seleção"><Vazio>Você não comanda uma seleção.</Vazio></Cartao> : <Carregando />;
+  if (!t || !esc) return <Carregando />;
+  const slots = FORMACOES[t.formacao];
+  const banco = dados.jogadores.filter((j) => !esc.titulares.includes(j.id));
+
+  const upd = (p: Partial<TaticaT>) => {
+    setT({ ...t, ...p });
+    setMudou(true);
+  };
+  const clicarSlot = (i: number) => {
+    if (sel === null) return setSel(i);
+    if (sel === i) return setSel(null);
+    const tit = [...esc.titulares];
+    [tit[sel], tit[i]] = [tit[i], tit[sel]];
+    setEsc({ ...esc, titulares: tit });
+    setSel(null);
+    setMudou(true);
+  };
+  const colocar = (id: string) => {
+    if (sel === null) return;
+    const tit = [...esc.titulares];
+    const saiu = tit[sel];
+    tit[sel] = id;
+    const reservas = esc.reservas.filter((r) => r !== id);
+    if (saiu && !reservas.includes(saiu)) reservas.unshift(saiu);
+    setEsc({ ...esc, titulares: tit, reservas: reservas.slice(0, 12) });
+    setSel(null);
+    setMudou(true);
+  };
+  const toggleReserva = (id: string) => {
+    const r = esc.reservas.includes(id) ? esc.reservas.filter((x) => x !== id) : [...esc.reservas, id].slice(0, 12);
+    setEsc({ ...esc, reservas: r });
+    setMudou(true);
+  };
+  async function salvar() {
+    if (!t || !esc) return;
+    await comando({ tipo: 'tatica', alvo, tatica: t }, { silencioso: true });
+    await comando({ tipo: 'escalacao', alvo, escalacao: esc }, { silencioso: true });
+    useJogo.getState().avisar('Tática e escalação salvas.', 'ok');
+    setMudou(false);
+  }
+  async function automatica() {
+    await comando({ tipo: 'escalacao', alvo, escalacao: { titulares: [], reservas: [] } }, { silencioso: true });
+    setMudou(false);
+  }
+  const titNomes = esc.titulares.map((id) => porId[id]).filter(Boolean);
+  const cobrador = (campo: 'capitao' | 'penalti' | 'falta' | 'escanteio', rotulo: string) => (
+    <label className="block">
+      <span className="etiqueta">{rotulo}</span>
+      <select
+        className="campo-input"
+        value={esc[campo] ?? ''}
+        onChange={(e) => {
+          setEsc({ ...esc, [campo]: e.target.value || undefined });
+          setMudou(true);
+        }}
+      >
+        <option value="">Automático</option>
+        {titNomes.map((j) => (
+          <option key={j.id} value={j.id}>
+            {j.apelido}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,420px)_1fr]">
+      <div className="space-y-3">
+        <Cartao
+          titulo={alvo === 'selecao' ? `Seleção — ${dados.time.nome}` : 'Escalação'}
+          acao={
+            <div className="flex gap-1.5">
+              <button className="btn btn-sec px-2.5 py-1.5 text-xs" onClick={automatica}>
+                Auto
+              </button>
+              <button className="btn btn-primario px-3 py-1.5 text-xs" onClick={salvar} disabled={!mudou}>
+                Salvar
+              </button>
+            </div>
+          }
+        >
+          <select className="campo-input mb-2" value={t.formacao} onChange={(e) => upd({ formacao: e.target.value as Formacao, papeis: FORMACOES[e.target.value as Formacao].map(() => 'padrao') })}>
+            {(Object.keys(FORMACOES) as Formacao[]).map((f) => (
+              <option key={f} value={f}>
+                {NOMES_FORMACAO[f]}
+              </option>
+            ))}
+          </select>
+          <Campo formacao={t.formacao} titulares={esc.titulares} jogadores={porId} selecionado={sel} onSlot={clicarSlot} cores={dados.time.cores} />
+          <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque em outra posição para trocar ou num reserva abaixo.` : 'Toque numa posição para trocar jogadores.'}</p>
+        </Cartao>
+        <Cartao titulo={`Banco e elenco (${esc.reservas.length}/12 no banco)`}>
+          <ul className="max-h-80 divide-y divide-white/5 overflow-y-auto">
+            {banco.map((j) => (
+              <li key={j.id} className={`flex items-center gap-2 py-1.5 text-sm ${j.lesao || j.suspenso || (alvo === 'clube' && j.convocado) ? 'opacity-50' : ''}`}>
+                <PosBadge pos={j.pos} />
+                <button className="min-w-0 flex-1 truncate text-left font-medium" onClick={() => colocar(j.id)} disabled={sel === null}>
+                  {j.apelido} {j.lesao ? '✚' : ''} {j.suspenso ? '(susp.)' : ''}
+                </button>
+                <span className="num w-8 text-right" style={{ color: corOvr(sel !== null ? (j.porPos[slots[sel].pos] ?? j.ovr) : j.ovr) }}>
+                  {sel !== null ? (j.porPos[slots[sel].pos] ?? j.ovr) : j.ovr}
+                </span>
+                <span className="h-2 w-2 rounded-full" style={{ background: corCond(j.cond) }} title={`Condição ${j.cond}%`} />
+                <label className="flex items-center gap-1 text-xs text-giz-3">
+                  <input type="checkbox" checked={esc.reservas.includes(j.id)} onChange={() => toggleReserva(j.id)} /> banco
+                </label>
+              </li>
+            ))}
+          </ul>
+        </Cartao>
+      </div>
+      <div className="space-y-3">
+        <Cartao titulo="Estilo de jogo">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Seletor rotulo="Mentalidade" valor={t.mentalidade} onChange={(v) => upd({ mentalidade: v })} opcoes={[{ v: 1, nome: 'Retranca' }, { v: 2, nome: 'Defensiva' }, { v: 3, nome: 'Equilibrada' }, { v: 4, nome: 'Ofensiva' }, { v: 5, nome: 'Tudo ao ataque' }]} />
+            <Seletor rotulo="Linha defensiva" valor={t.linha} onChange={(v) => upd({ linha: v })} opcoes={[{ v: 1, nome: 'Baixa' }, { v: 2, nome: 'Média' }, { v: 3, nome: 'Alta' }]} />
+            <Seletor rotulo="Pressão" valor={t.pressao} onChange={(v) => upd({ pressao: v })} opcoes={[{ v: 1, nome: 'Baixa' }, { v: 2, nome: 'Média' }, { v: 3, nome: 'Alta' }]} />
+            <Seletor rotulo="Ritmo" valor={t.ritmo} onChange={(v) => upd({ ritmo: v })} opcoes={[{ v: 1, nome: 'Cadenciado' }, { v: 2, nome: 'Normal' }, { v: 3, nome: 'Acelerado' }]} />
+            <Seletor rotulo="Largura" valor={t.largura} onChange={(v) => upd({ largura: v })} opcoes={[{ v: 1, nome: 'Fechado' }, { v: 2, nome: 'Normal' }, { v: 3, nome: 'Aberto' }]} />
+            <Seletor rotulo="Passe" valor={t.passe} onChange={(v) => upd({ passe: v })} opcoes={[{ v: 1, nome: 'Curto' }, { v: 2, nome: 'Misto' }, { v: 3, nome: 'Direto' }]} />
+            <Seletor rotulo="Marcação" valor={t.marcacao} onChange={(v) => upd({ marcacao: v })} opcoes={[{ v: 'zona', nome: 'Por zona' }, { v: 'individual', nome: 'Individual' }]} />
+            <Seletor rotulo="Bola parada ofensiva" valor={t.bolaParada} onChange={(v) => upd({ bolaParada: v })} opcoes={[{ v: 'area', nome: 'Na área' }, { v: 'curta', nome: 'Curta' }, { v: 'segundo_pau', nome: '2º pau' }]} />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={t.contraAtaque} onChange={(e) => upd({ contraAtaque: e.target.checked })} /> Contra-ataque
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={t.subsAuto} onChange={(e) => upd({ subsAuto: e.target.checked })} /> Substituições automáticas (assistente)
+            </label>
+          </div>
+        </Cartao>
+        <Cartao titulo="Papéis">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {slots.map((s, i) => (
+              <label key={i} className="flex items-center gap-2 text-sm">
+                <PosBadge pos={s.pos} />
+                <span className="w-24 truncate text-giz-2">{porId[esc.titulares[i]]?.apelido ?? '—'}</span>
+                <select
+                  className="campo-input py-1 text-sm"
+                  value={t.papeis[i] ?? 'padrao'}
+                  onChange={(e) => {
+                    const p = [...t.papeis];
+                    p[i] = e.target.value as Papel;
+                    upd({ papeis: p });
+                  }}
+                >
+                  {PAPEIS_POR_POS[s.pos].map((p) => (
+                    <option key={p} value={p}>
+                      {NOMES_PAPEL[p]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        </Cartao>
+        <Cartao titulo="Capitão e cobradores">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {cobrador('capitao', 'Capitão')}
+            {cobrador('penalti', 'Pênaltis')}
+            {cobrador('falta', 'Faltas')}
+            {cobrador('escanteio', 'Escanteios')}
+          </div>
+        </Cartao>
+        <Cartao titulo="Titulares">
+          <ul className="grid gap-1 text-sm sm:grid-cols-2">
+            {esc.titulares.map((id, i) => {
+              const j = porId[id];
+              return (
+                <li key={i} className="flex items-center gap-2">
+                  <PosBadge pos={slots[i]?.pos ?? '?'} />
+                  <span className="flex-1 truncate">{j?.apelido ?? '—'}</span>
+                  {j && <Ovr v={j.porPos[slots[i].pos] ?? j.ovr} />}
+                </li>
+              );
+            })}
+          </ul>
+        </Cartao>
+      </div>
+    </div>
+  );
+}

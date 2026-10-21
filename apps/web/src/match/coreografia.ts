@@ -1,0 +1,200 @@
+import { FORMACOES, type MatchEvent, type MatchInput, type Formacao } from '@prancheta/engine';
+
+const W = 105;
+const H = 68;
+
+export interface JogVisual {
+  id: string;
+  num: number;
+  nome: string;
+  tm: 0 | 1;
+  slot: number;
+  x: number;
+  y: number;
+  gk: boolean;
+}
+
+export interface Quadro {
+  bola: [number, number, number]; // x, y, altura
+  jogadores: JogVisual[];
+  portador?: string;
+  evento?: MatchEvent;
+  idx: number;
+  placar: [number, number];
+  minuto: number;
+}
+
+/** Converte eventos num relógio monotônico (segundos) — períodos não se sobrepõem. */
+export function relogio(eventos: MatchEvent[], inicio: number[] = []): number[] {
+  const ts = inicio.slice();
+  let off = ts.length ? ts[ts.length - 1] - eventos[ts.length - 1].t : 0;
+  for (let i = ts.length; i < eventos.length; i++) {
+    const e = eventos[i];
+    let t = e.t + off;
+    if (i > 0 && t < ts[i - 1] - 30) {
+      off += ts[i - 1] - e.t + 20;
+      t = e.t + off;
+    }
+    ts.push(Math.max(t, (ts[i - 1] ?? 0) + 0.25));
+  }
+  return ts;
+}
+
+const ACOES = new Set(['passe', 'passe_longo', 'conducao', 'drible', 'chute', 'cruzamento', 'afastamento', 'penalti', 'saida_bola', 'inicio', 'reinicio']);
+
+export class Coreografia {
+  input: MatchInput;
+  eventos: MatchEvent[] = [];
+  ts: number[] = [];
+  private campo: [(string | null)[], (string | null)[]];
+  private formacao: [Formacao, Formacao];
+  private aplicadosAte = -1;
+  private pos = new Map<string, { x: number; y: number }>();
+  private placar: [number, number] = [0, 0];
+
+  constructor(input: MatchInput) {
+    this.input = input;
+    this.campo = [[...input.casa.escalacao.titulares], [...input.fora.escalacao.titulares]];
+    this.formacao = [input.casa.tatica.formacao, input.fora.tatica.formacao];
+  }
+
+  adicionar(evs: MatchEvent[]): void {
+    if (!evs.length) return;
+    this.eventos.push(...evs);
+    this.ts = relogio(this.eventos, this.ts);
+  }
+
+  duracao(): number {
+    return this.ts.length ? this.ts[this.ts.length - 1] : 0;
+  }
+
+  private reiniciar(): void {
+    this.campo = [[...this.input.casa.escalacao.titulares], [...this.input.fora.escalacao.titulares]];
+    this.formacao = [this.input.casa.tatica.formacao, this.input.fora.tatica.formacao];
+    this.aplicadosAte = -1;
+    this.placar = [0, 0];
+  }
+
+  /** Aplica substituições, expulsões e gols até o evento k. */
+  private aplicarAte(k: number): void {
+    if (k < this.aplicadosAte) this.reiniciar();
+    for (let i = this.aplicadosAte + 1; i <= k; i++) {
+      const e = this.eventos[i];
+      if (e.k === 'substituicao' && e.p && e.r) {
+        const c = this.campo[e.tm];
+        const idx = c.indexOf(e.r);
+        if (idx >= 0) c[idx] = e.p;
+        const p = this.pos.get(e.r);
+        if (p) this.pos.set(e.p, { ...p });
+      } else if (e.k === 'vermelho' && e.p) {
+        const c = this.campo[e.tm];
+        const idx = c.indexOf(e.p);
+        if (idx >= 0) c[idx] = null;
+      } else if (e.k === 'gol') {
+        this.placar[e.tm]++;
+      }
+    }
+    this.aplicadosAte = Math.max(this.aplicadosAte, k);
+  }
+
+  indiceEm(t: number): number {
+    const ts = this.ts;
+    if (!ts.length || t < ts[0]) return -1;
+    let lo = 0;
+    let hi = ts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (ts[mid] <= t) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  /** Estado visual em t (segundos do relógio monotônico). dt = passo de suavização. */
+  quadro(t: number, dt: number): Quadro {
+    const k = Math.max(0, this.indiceEm(t));
+    this.aplicarAte(k);
+    const e = this.eventos[k];
+    const prox = this.eventos[k + 1];
+    const t0 = this.ts[k] ?? 0;
+    const t1 = this.ts[k + 1] ?? t0 + 3;
+    const dur = Math.max(0.3, t1 - t0);
+    const prog = Math.min(1, (t - t0) / Math.min(dur, 2.2));
+    const ease = prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2;
+    let bx = e?.x ?? W / 2;
+    let by = e?.y ?? H / 2;
+    const tx = e?.x2 ?? prox?.x ?? bx;
+    const ty = e?.y2 ?? prox?.y ?? by;
+    bx = bx + (tx - bx) * ease;
+    by = by + (ty - by) * ease;
+    const alto = e && (e.k === 'passe_longo' || e.k === 'cruzamento' || e.k === 'afastamento') ? Math.sin(prog * Math.PI) * 3 : 0;
+    const posse: 0 | 1 = e?.tm ?? 0;
+    const portador = e && ACOES.has(e.k) ? (prog < 0.6 ? e.p : e.r ?? e.p) : undefined;
+    const jogadores: JogVisual[] = [];
+    for (const tm of [0, 1] as const) {
+      const sheet = tm === 0 ? this.input.casa : this.input.fora;
+      const slots = FORMACOES[this.formacao[tm]];
+      const ballF = tm === 0 ? bx : W - bx;
+      const ballFy = tm === 0 ? by : H - by;
+      const tat = sheet.tatica;
+      this.campo[tm].forEach((id, i) => {
+        if (!id) return;
+        const s = slots[i];
+        if (!s) return;
+        let fx: number;
+        let fy: number;
+        if (s.pos === 'GOL') {
+          fx = 4 + Math.max(0, ballF - 52) * 0.12;
+          fy = 34 + (ballFy - 34) * 0.18;
+        } else if (posse === tm) {
+          const push = (tat.mentalidade - 3) * 3 + (tat.linha - 2) * 2;
+          fx = s.x * 0.72 + ballF * 0.3 + push + 4;
+          fy = 34 + (s.y - 34) * (0.7 + tat.largura * 0.12) + (ballFy - 34) * 0.18;
+        } else {
+          const drop = (2 - tat.linha) * 5 + (3 - tat.mentalidade) * 2;
+          fx = s.x * 0.7 + ballF * 0.26 - drop - 4;
+          fy = 34 + (s.y - 34) * 0.78 + (ballFy - 34) * 0.25;
+        }
+        // movimento vivo
+        const fase = (id.charCodeAt(id.length - 1) + i * 13) % 31;
+        fx += Math.sin(t * 0.7 + fase) * 1.2;
+        fy += Math.cos(t * 0.55 + fase) * 1.4;
+        let x = tm === 0 ? fx : W - fx;
+        let y = tm === 0 ? fy : H - fy;
+        if (id === portador) {
+          x = bx - (tm === 0 ? 0.9 : -0.9);
+          y = by;
+        } else if (e && id === e.r && (e.k === 'passe' || e.k === 'passe_longo' || e.k === 'cruzamento')) {
+          x = x + ((e.x2 ?? x) - x) * 0.85;
+          y = y + ((e.y2 ?? y) - y) * 0.85;
+        }
+        x = Math.max(0.5, Math.min(W - 0.5, x));
+        y = Math.max(0.5, Math.min(H - 0.5, y));
+        const ant = this.pos.get(id);
+        const a = Math.min(1, dt * (id === portador ? 9 : 3.2));
+        const nx = ant ? ant.x + (x - ant.x) * a : x;
+        const ny = ant ? ant.y + (y - ant.y) * a : y;
+        this.pos.set(id, { x: nx, y: ny });
+        const mp = sheet.jogadores[id];
+        jogadores.push({ id, num: mp?.num ?? 0, nome: mp?.nome ?? '', tm, slot: i, x: nx, y: ny, gk: s.pos === 'GOL' });
+      });
+    }
+    return { bola: [bx, by, alto], jogadores, portador, evento: e, idx: k, placar: [...this.placar] as [number, number], minuto: e?.min ?? 0 };
+  }
+
+  /** Janelas dos melhores momentos (segundos do relógio). */
+  melhoresMomentos(): [number, number][] {
+    const out: [number, number][] = [];
+    this.eventos.forEach((e, i) => {
+      const chave = e.k === 'gol' || e.k === 'penalti' || e.k === 'vermelho' || (e.k === 'chute' && (e.v ?? 0) >= 0.18) || e.k === 'penalti_disputa';
+      if (!chave) return;
+      const t = this.ts[i];
+      const ini = Math.max(0, t - 9);
+      const fim = t + (e.k === 'gol' ? 6 : 3.5);
+      const ult = out[out.length - 1];
+      if (ult && ini <= ult[1]) ult[1] = Math.max(ult[1], fim);
+      else out.push([ini, fim]);
+    });
+    return out;
+  }
+}

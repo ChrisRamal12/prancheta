@@ -162,13 +162,12 @@ export function formacaoIA(preferida: Formacao, jogadores: Player[]): Formacao {
 export function taticaIA(base: Tatica, forcaPropria: number, forcaAdv: number, casa: boolean, formacao: Formacao): Tatica {
   const diff = forcaPropria - forcaAdv + (casa ? 2 : -2);
   let ment: Tatica['mentalidade'] = 3;
-  if (diff > 6) ment = 4;
-  else if (diff < -15) ment = 1;
-  else if (diff < -8) ment = 2;
+  if (diff > 9) ment = 4;
+  else if (diff < -12) ment = 2;
   const t = base.formacao === formacao ? { ...base } : taticaPadrao(formacao);
   t.mentalidade = ment;
-  t.pressao = diff > 0 ? 3 : diff < -10 ? 1 : 2;
-  t.linha = diff > 4 ? 3 : diff < -8 ? 1 : 2;
+  t.pressao = diff > 6 ? 3 : 2;
+  t.linha = diff > 8 ? 3 : diff < -12 ? 1 : 2;
   t.contraAtaque = diff < -4;
   t.subsAuto = true;
   return t;

@@ -1,0 +1,159 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motor } from '../engine/client';
+import type { ViewData } from '../engine/views';
+import { useJogo } from '../store';
+import { salvarJogo } from '../persist';
+import { Escudo, Bandeira } from '../ui/assets';
+import { Carregando, Seletor } from '../ui/comp';
+import { dinheiro, NOME_DIV } from '../ui/format';
+
+export type ListaClubes = ViewData<'clubes'>;
+export type ListaSelecoes = ViewData<'selecoesLista'>;
+
+/** Seletor de clube reutilizado (solo e liga). */
+export function EscolhaClube({ clubes, valor, onChange, ocupados = [] }: { clubes: ListaClubes; valor: string | null; onChange: (id: string) => void; ocupados?: string[] }) {
+  const [div, setDiv] = useState<string>('A');
+  const [busca, setBusca] = useState('');
+  const lista = useMemo(() => {
+    const t = busca.trim().toLowerCase();
+    return clubes.filter((c) => (t ? c.nome.toLowerCase().includes(t) || c.curto.toLowerCase().includes(t) || (c.uf ?? '').toLowerCase() === t : div === 'X' ? !c.divisao : c.divisao === div));
+  }, [clubes, div, busca]);
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <Seletor valor={div} onChange={setDiv} opcoes={[...['A', 'B', 'C', 'D'].map((d) => ({ v: d, nome: NOME_DIV[d] })), { v: 'X', nome: 'Estaduais' }]} />
+        <input className="campo-input max-w-56" placeholder="Buscar clube ou UF…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      </div>
+      <div className="grid max-h-[50vh] grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+        {lista.map((c) => {
+          const ocupado = ocupados.includes(c.id) || c.humano;
+          return (
+            <button
+              key={c.id}
+              disabled={ocupado}
+              onClick={() => onChange(c.id)}
+              className={`flex items-center gap-2 rounded-xl border p-2 text-left transition ${valor === c.id ? 'border-canario bg-canario/10' : 'border-white/5 bg-lousa-3/50 hover:bg-lousa-3'} disabled:opacity-40`}
+            >
+              <Escudo id={c.asset} cores={c.cores} sigla={c.sigla} tamanho={34} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-semibold">{c.curto}</div>
+                <div className="truncate text-xs text-giz-3">
+                  {c.uf ?? c.pais} · {c.divisao ? NOME_DIV[c.divisao] : 'sem divisão'} · caixa {dinheiro(c.caixa)}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="num text-lg font-bold text-canario">{c.forca}</div>
+                <div className="text-[10px] text-giz-3">{ocupado ? 'ocupado' : 'força'}</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function EscolhaSelecao({ selecoes, valor, onChange }: { selecoes: ListaSelecoes; valor: string | null; onChange: (id: string | null) => void }) {
+  const [busca, setBusca] = useState('');
+  const t = busca.trim().toLowerCase();
+  return (
+    <div>
+      <input className="campo-input mb-2 max-w-64" placeholder="Buscar seleção…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      <div className="grid max-h-[40vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-3">
+        <button onClick={() => onChange(null)} className={`rounded-xl border p-2 text-left text-sm ${valor === null ? 'border-canario bg-canario/10' : 'border-white/5 bg-lousa-3/50'}`}>
+          Nenhuma
+        </button>
+        {selecoes
+          .filter((s) => !t || s.nome.toLowerCase().includes(t))
+          .map((s) => (
+            <button key={s.id} disabled={s.humano} onClick={() => onChange(s.id)} className={`flex items-center gap-2 rounded-xl border p-2 text-left text-sm ${valor === s.id ? 'border-canario bg-canario/10' : 'border-white/5 bg-lousa-3/50 hover:bg-lousa-3'} disabled:opacity-40`}>
+              <Bandeira id={s.id} cores={s.cores} />
+              <span className="min-w-0 flex-1 truncate">{s.nome}</span>
+              {s.naCopa && <span title="Na Copa 2026">🏆</span>}
+            </button>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+export function NovoJogo() {
+  const nav = useNavigate();
+  const [clubes, setClubes] = useState<ListaClubes | null>(null);
+  const [selecoes, setSelecoes] = useState<ListaSelecoes>([]);
+  const [erro, setErro] = useState<string | null>(null);
+  const [nome, setNome] = useState('');
+  const [clube, setClube] = useState<string | null>(null);
+  const [selecao, setSelecao] = useState<string | null>(null);
+  const [exclusivo, setExclusivo] = useState(false);
+  const [criando, setCriando] = useState(false);
+
+  useEffect(() => {
+    const seed = (Date.now() % 2_000_000_000) | 0;
+    motor
+      .criarBase({ seed })
+      .then(async () => {
+        setClubes(await motor.view('clubes', { jogaveis: true }));
+        setSelecoes(await motor.view('selecoesLista'));
+      })
+      .catch((e) => setErro(String(e?.message ?? e)));
+  }, []);
+
+  async function comecar() {
+    if (!clube && !selecao) return;
+    setCriando(true);
+    try {
+      if (exclusivo) await motor.aplicarNaBase([{ seq: 0, humano: 'solo', cmd: { tipo: 'admin_config', modo: 'exclusivo' }, admin: true }]);
+      const r = await motor.aplicarNaBase([{ seq: 1, humano: 'solo', cmd: { tipo: 'assumir', nome: nome.trim() || 'Professor', clube: exclusivo && selecao ? undefined : (clube ?? undefined), selecao: selecao ?? undefined } }]);
+      if (!r[r.length - 1].ok) throw new Error(r[r.length - 1].msg);
+      await motor.definirHumano('solo');
+      const slot = 's' + Date.now().toString(36);
+      await useJogo.getState().setCarregado('solo', slot);
+      await salvarJogo(slot);
+      nav('/jogo');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+      setCriando(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-6">
+      <button className="btn btn-fantasma mb-2" onClick={() => nav('/')}>
+        ← Voltar
+      </button>
+      <h1 className="titulo-placar mb-4 text-4xl text-canario">Novo jogo</h1>
+      {erro && <p className="mb-3 rounded-lg bg-tijolo/20 p-3 text-tijolo">{erro}</p>}
+      {!clubes ? (
+        <Carregando texto="Montando o mundo de 2026 (clubes, elencos, calendário)…" />
+      ) : (
+        <div className="space-y-4">
+          <section className="cartao p-4">
+            <label className="etiqueta mb-1 block" htmlFor="nome">
+              Nome do treinador
+            </label>
+            <input id="nome" className="campo-input max-w-sm" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Professor Pardal" maxLength={40} />
+          </section>
+          <section className="cartao p-4">
+            <h2 className="titulo-placar mb-2 text-xl">Clube</h2>
+            <EscolhaClube clubes={clubes} valor={clube} onChange={setClube} />
+          </section>
+          <section className="cartao p-4">
+            <h2 className="titulo-placar mb-1 text-xl">Seleção (opcional)</h2>
+            <p className="mb-2 text-sm text-giz-3">Você pode acumular o comando de uma seleção. Convocações valem nas datas FIFA e na Copa do Mundo (jun/jul).</p>
+            <EscolhaSelecao selecoes={selecoes} valor={selecao} onChange={setSelecao} />
+            <label className="mt-3 flex items-center gap-2 text-sm text-giz-2">
+              <input type="checkbox" checked={exclusivo} onChange={(e) => setExclusivo(e.target.checked)} /> Modo exclusivo (clube OU seleção)
+            </label>
+          </section>
+          <div className="flex justify-end">
+            <button className="btn btn-primario px-6 py-3 text-base" disabled={criando || (!clube && !selecao)} onClick={comecar}>
+              {criando ? 'Preparando…' : 'Começar carreira'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

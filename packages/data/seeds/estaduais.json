@@ -1,0 +1,777 @@
+[
+ {
+  "uf": "SP",
+  "nome": "Campeonato Paulista",
+  "formato": {
+   "tipo": "liga",
+   "rodadas": 8,
+   "classificam": 8,
+   "mata": [
+    {
+     "nome": "Quartas de final",
+     "idaVolta": false
+    },
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "botafogo-sp",
+   "capivariano",
+   "corinthians",
+   "guarani",
+   "mirassol",
+   "noroeste",
+   "novorizontino",
+   "palmeiras",
+   "ponte-preta",
+   "portuguesa-sp",
+   "primavera-sp",
+   "red-bull-bragantino",
+   "santos",
+   "sao-bernardo",
+   "sao-paulo",
+   "velo-clube"
+  ],
+  "premio": 5000000,
+  "vagasCdb": 10,
+  "vagasD": 5,
+  "fonte": "en.wikipedia: 2026 Campeonato Paulista"
+ },
+ {
+  "uf": "RJ",
+  "nome": "Campeonato Carioca",
+  "formato": {
+   "tipo": "grupos",
+   "nGrupos": 2,
+   "classificam": 2,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "boavista",
+   "marica",
+   "nova-iguacu",
+   "sampaio-correa-rj",
+   "volta-redonda",
+   "bangu",
+   "botafogo",
+   "flamengo",
+   "fluminense",
+   "madureira",
+   "portuguesa",
+   "vasco-da-gama"
+  ],
+  "premio": 3000000,
+  "vagasCdb": 6,
+  "vagasD": 6,
+  "fonte": "en.wikipedia: 2026 Campeonato Carioca"
+ },
+ {
+  "uf": "MG",
+  "nome": "Campeonato Mineiro",
+  "formato": {
+   "tipo": "grupos",
+   "nGrupos": 2,
+   "classificam": 2,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "atletico-mineiro",
+   "democrata-gv",
+   "uberlandia",
+   "uniao-recreativa-dos-trabalhadores",
+   "america-mineiro",
+   "betim",
+   "pouso-alegre",
+   "tombense",
+   "athletic",
+   "cruzeiro",
+   "itabirito"
+  ],
+  "premio": 3000000,
+  "vagasCdb": 6,
+  "vagasD": 5,
+  "fonte": "en.wikipedia: 2026 Campeonato Mineiro"
+ },
+ {
+  "uf": "RS",
+  "nome": "Campeonato Gaúcho",
+  "formato": {
+   "tipo": "grupos",
+   "nGrupos": 2,
+   "classificam": 2,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "avenida",
+   "guarany-de-bage",
+   "internacional",
+   "juventude",
+   "sao-jose",
+   "sao-luiz",
+   "caxias",
+   "gremio",
+   "internacional-de-santa-maria",
+   "monsoon",
+   "novo-hamburgo",
+   "ypiranga"
+  ],
+  "premio": 2500000,
+  "vagasCdb": 6,
+  "vagasD": 4,
+  "fonte": "en.wikipedia: 2026 Campeonato Gaúcho"
+ },
+ {
+  "uf": "PR",
+  "nome": "Campeonato Paranaense",
+  "formato": {
+   "tipo": "grupos",
+   "nGrupos": 2,
+   "classificam": 2,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "athletico-paranaense",
+   "cascavel",
+   "foz-do-iguacu",
+   "londrina",
+   "maringa",
+   "sao-joseense",
+   "andraus",
+   "azuriz",
+   "cianorte",
+   "coritiba",
+   "galo-maringa",
+   "operario-ferroviario"
+  ],
+  "premio": 1500000,
+  "vagasCdb": 5,
+  "vagasD": 4,
+  "fonte": "en.wikipedia: 2026 Campeonato Paranaense"
+ },
+ {
+  "uf": "SC",
+  "nome": "Campeonato Catarinense",
+  "formato": {
+   "tipo": "grupos",
+   "nGrupos": 2,
+   "classificam": 2,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "avai",
+   "brusque",
+   "camboriu",
+   "concordia",
+   "joinville",
+   "marcilio-dias",
+   "barra",
+   "carlos-renaux",
+   "chapecoense",
+   "criciuma",
+   "figueirense",
+   "santa-catarina"
+  ],
+  "premio": 1200000,
+  "vagasCdb": 5,
+  "vagasD": 4,
+  "fonte": "en.wikipedia: 2026 Campeonato Catarinense"
+ },
+ {
+  "uf": "BA",
+  "nome": "Campeonato Baiano",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "atletico-de-alagoinhas",
+   "bahia",
+   "bahia-de-feira",
+   "barcelona-de-ilheus",
+   "galicia",
+   "jacuipense",
+   "jequie",
+   "juazeirense",
+   "porto",
+   "vitoria"
+  ],
+  "premio": 1200000,
+  "vagasCdb": 4,
+  "vagasD": 4,
+  "fonte": "en.wikipedia: 2026 Campeonato Baiano"
+ },
+ {
+  "uf": "PE",
+  "nome": "Campeonato Pernambucano",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "decisao",
+   "jaguar",
+   "maguary",
+   "nautico",
+   "retro",
+   "santa-cruz",
+   "sport"
+  ],
+  "premio": 1200000,
+  "vagasCdb": 4,
+  "vagasD": 4,
+  "fonte": "en.wikipedia: 2026 Campeonato Pernambucano"
+ },
+ {
+  "uf": "CE",
+  "nome": "Campeonato Cearense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "ferroviario",
+   "fortaleza",
+   "horizonte",
+   "maracana",
+   "quixada",
+   "ceara",
+   "floresta",
+   "iguatu",
+   "maranguape",
+   "tirol"
+  ],
+  "premio": 1000000,
+  "vagasCdb": 4,
+  "vagasD": 5,
+  "fonte": "en.wikipedia: 2026 Campeonato Cearense"
+ },
+ {
+  "uf": "GO",
+  "nome": "Campeonato Goiano",
+  "formato": {
+   "tipo": "liga",
+   "rodadas": 8,
+   "classificam": 8,
+   "mata": [
+    {
+     "nome": "Quartas de final",
+     "idaVolta": false
+    },
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "abecat",
+   "anapolina",
+   "anapolis",
+   "aparecidense",
+   "atletico-goianiense",
+   "centro-oeste",
+   "clube-recreativo-e-atletico-catalano",
+   "goias",
+   "goiatuba",
+   "inhumas",
+   "jataiense",
+   "vila-nova",
+   "goianesia",
+   "goiania",
+   "gremio-anapolis",
+   "ipora",
+   "morrinhos"
+  ],
+  "premio": 1000000,
+  "vagasCdb": 4,
+  "vagasD": 5,
+  "fonte": "en.wikipedia: 2026 Campeonato Goiano"
+ },
+ {
+  "uf": "PA",
+  "nome": "Campeonato Paraense",
+  "formato": {
+   "tipo": "grupos",
+   "nGrupos": 2,
+   "classificam": 2,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "aguia-de-maraba",
+   "bragantino",
+   "cameta",
+   "capitao-poco",
+   "castanhal",
+   "amazonia",
+   "sao-francisco",
+   "sao-raimundo-pa",
+   "paysandu",
+   "clube-do-remo",
+   "santa-rosa",
+   "tuna-luso"
+  ],
+  "premio": 400000,
+  "vagasCdb": 4,
+  "vagasD": 2,
+  "fonte": "en.wikipedia: 2026 Campeonato Paraense"
+ },
+ {
+  "uf": "AM",
+  "nome": "Campeonato Amazonense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "nacional",
+   "sao-raimundo-am",
+   "princesa-do-solimoes",
+   "amazonas",
+   "manaus"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 3,
+  "fonte": "pt.wikipedia: Campeonato Amazonense de Futebol de 2026"
+ },
+ {
+  "uf": "MA",
+  "nome": "Campeonato Maranhense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "instituto-de-administracao-de-projetos-educacionais",
+   "itz-sport",
+   "maranhao",
+   "moto-club",
+   "sampaio-correa",
+   "imperatriz",
+   "tuntum-esporte-clube"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 4,
+  "fonte": "pt.wikipedia: Campeonato Maranhense de Futebol Masculino de 2026"
+ },
+ {
+  "uf": "PB",
+  "nome": "Campeonato Paraibano",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "botafogo-pb",
+   "confianca-pb",
+   "esporte",
+   "nacional-pb",
+   "atletico",
+   "campinense",
+   "pombal",
+   "serra-branca",
+   "sousa",
+   "treze"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 3,
+  "fonte": "pt.wikipedia: Campeonato Paraibano de Futebol de 2026"
+ },
+ {
+  "uf": "AL",
+  "nome": "Campeonato Alagoano",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "agremiacao-sportiva-arapiraquense",
+   "coruripe",
+   "clube-de-regatas-brasil",
+   "cruzeiro-de-arapiraca",
+   "centro-sportivo-alagoano",
+   "clube-sociedade-esportiva",
+   "penedense"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 3,
+  "fonte": "en.wikipedia: 2026 Campeonato Alagoano"
+ },
+ {
+  "uf": "SE",
+  "nome": "Campeonato Sergipano",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "confianca",
+   "itabaiana",
+   "sergipe",
+   "lagarto",
+   "america-de-propria"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 2,
+  "fonte": "clubes do estado nas competições nacionais"
+ },
+ {
+  "uf": "PI",
+  "nome": "Campeonato Piauiense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "parnahyba",
+   "altos",
+   "piaui",
+   "fluminense-pi"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 4,
+  "fonte": "clubes do estado nas competições nacionais"
+ },
+ {
+  "uf": "MT",
+  "nome": "Campeonato Mato-Grossense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "cuiaba",
+   "luverdense",
+   "mixto",
+   "clube-esportivo-operario-varzea-grandense",
+   "uniao-rondonopolis"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 5,
+  "fonte": "clubes do estado nas competições nacionais"
+ },
+ {
+  "uf": "DF",
+  "nome": "Campeonato Brasiliense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "brasiliense",
+   "sociedade-esportiva-do-gama",
+   "ceilandia",
+   "capital"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 4,
+  "fonte": "clubes do estado nas competições nacionais"
+ },
+ {
+  "uf": "ES",
+  "nome": "Campeonato Capixaba",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "capixaba-sc",
+   "desportiva-ferroviaria",
+   "forte",
+   "porto-vitoria",
+   "real-noroeste",
+   "rio-branco",
+   "rio-branco-vn",
+   "serra",
+   "vilavelhense",
+   "vitoria-es"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 3,
+  "fonte": "en.wikipedia: 2026 Campeonato Capixaba"
+ },
+ {
+  "uf": "RO",
+  "nome": "Campeonato Rondoniense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "barcelona",
+   "porto-velho",
+   "guapore",
+   "ji-parana",
+   "rondonense-social-clube",
+   "uniao-cacoalense"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 2,
+  "fonte": "pt.wikipedia: Campeonato Rondoniense de Futebol Masculino"
+ },
+ {
+  "uf": "AC",
+  "nome": "Campeonato Acreano",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "galvez",
+   "independencia",
+   "humaita",
+   "vasco-da-gama-ac"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 3,
+  "fonte": "clubes do estado nas competições nacionais"
+ },
+ {
+  "uf": "RR",
+  "nome": "Campeonato Roraimense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "atletico-roraima-clube",
+   "bare-esporte-clube",
+   "gremio-atletico-sampaio",
+   "monte-roraima",
+   "nautico-rr",
+   "atletico-progresso-clube",
+   "atletico-rio-negro-clube",
+   "river-esporte-clube",
+   "sao-raimundo"
+  ],
+  "premio": 400000,
+  "vagasCdb": 3,
+  "vagasD": 3,
+  "fonte": "pt.wikipedia: Campeonato Roraimense de Futebol de 2026"
+ }
+]

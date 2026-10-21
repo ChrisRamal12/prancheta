@@ -1,0 +1,194 @@
+@import 'tailwindcss';
+
+/* Identidade "prancheta tática": lousa verde-escura, giz e amarelo-canário. */
+@theme {
+  --color-lousa: #0f2a1c;
+  --color-lousa-2: #143624;
+  --color-lousa-3: #1b4430;
+  --color-lousa-4: #24573e;
+  --color-linha: #2f6b4d;
+  --color-giz: #f4f1e8;
+  --color-giz-2: #c9d3c4;
+  --color-giz-3: #8fa596;
+  --color-canario: #ffd400;
+  --color-canario-2: #ffe55c;
+  --color-tijolo: #ff6b4a;
+  --color-ceu: #7cc6ff;
+  --color-grama: #4fd18b;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-placar: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --shadow-giz: 0 0 0 1px rgb(244 241 232 / 0.08), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-lousa);
+  background-image:
+    radial-gradient(ellipse at 20% -10%, rgb(255 255 255 / 0.05), transparent 55%),
+    radial-gradient(ellipse at 100% 110%, rgb(0 0 0 / 0.35), transparent 60%);
+  color: var(--color-giz);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* traço de giz sutil */
+.giz-borda {
+  border: 1px dashed rgb(244 241 232 / 0.18);
+}
+
+.cartao {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01));
+  background-color: var(--color-lousa-2);
+  border: 1px solid rgb(244 241 232 / 0.08);
+  border-radius: 14px;
+  box-shadow: var(--shadow-giz);
+}
+
+.titulo-placar {
+  font-family: var(--font-placar);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.num {
+  font-family: var(--font-placar);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 10px;
+  padding: 0.55rem 0.95rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s;
+  user-select: none;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.btn-primario {
+  background: var(--color-canario);
+  color: #1a1a00;
+}
+.btn-primario:hover {
+  background: var(--color-canario-2);
+}
+.btn-sec {
+  background: var(--color-lousa-3);
+  color: var(--color-giz);
+  border: 1px solid rgb(244 241 232 / 0.12);
+}
+.btn-sec:hover {
+  background: var(--color-lousa-4);
+}
+.btn-perigo {
+  background: color-mix(in srgb, var(--color-tijolo) 85%, black);
+  color: white;
+}
+.btn-fantasma {
+  color: var(--color-giz-2);
+}
+.btn-fantasma:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.campo-input {
+  width: 100%;
+  background: var(--color-lousa);
+  border: 1px solid rgb(244 241 232 / 0.15);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  color: var(--color-giz);
+  font-size: 0.95rem;
+}
+.campo-input:focus {
+  outline: 2px solid var(--color-canario);
+  outline-offset: 1px;
+}
+
+.etiqueta {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-giz-3);
+  font-weight: 600;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.tabela th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-giz-3);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.45rem 0.4rem;
+  border-bottom: 1px solid rgb(244 241 232 / 0.1);
+  position: sticky;
+  top: 0;
+  background: var(--color-lousa-2);
+}
+.tabela td {
+  padding: 0.45rem 0.4rem;
+  border-bottom: 1px solid rgb(244 241 232 / 0.05);
+}
+.tabela tr.clicavel:hover td {
+  background: rgb(255 255 255 / 0.04);
+  cursor: pointer;
+}
+.tabela tr.destaque td {
+  background: rgb(255 212 0 / 0.1);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-canario);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.rolagem-fina::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.rolagem-fina::-webkit-scrollbar-thumb {
+  background: rgb(244 241 232 / 0.18);
+  border-radius: 99px;
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.surgir {
+  animation: surgir 0.25s ease both;
+}

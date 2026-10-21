@@ -1,0 +1,712 @@
+[
+ {
+  "id": "ARG",
+  "nome": "Argentina",
+  "confed": "CONMEBOL",
+  "pontos": 1873,
+  "cores": [
+   "#74acdf",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "BRA",
+  "nome": "Brasil",
+  "confed": "CONMEBOL",
+  "pontos": 1760,
+  "cores": [
+   "#ffdf00",
+   "#009c3b"
+  ]
+ },
+ {
+  "id": "URU",
+  "nome": "Uruguai",
+  "confed": "CONMEBOL",
+  "pontos": 1673,
+  "cores": [
+   "#7bafd4",
+   "#000000"
+  ]
+ },
+ {
+  "id": "COL",
+  "nome": "Colômbia",
+  "confed": "CONMEBOL",
+  "pontos": 1693,
+  "cores": [
+   "#fcd116",
+   "#003893"
+  ]
+ },
+ {
+  "id": "ECU",
+  "nome": "Equador",
+  "confed": "CONMEBOL",
+  "pontos": 1591,
+  "cores": [
+   "#ffdd00",
+   "#034ea2"
+  ]
+ },
+ {
+  "id": "PAR",
+  "nome": "Paraguai",
+  "confed": "CONMEBOL",
+  "pontos": 1503,
+  "cores": [
+   "#d52b1e",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "BOL",
+  "nome": "Bolívia",
+  "confed": "CONMEBOL",
+  "pontos": 1302,
+  "cores": [
+   "#007934",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "VEN",
+  "nome": "Venezuela",
+  "confed": "CONMEBOL",
+  "pontos": 1465,
+  "cores": [
+   "#7b1e2e",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "PER",
+  "nome": "Peru",
+  "confed": "CONMEBOL",
+  "pontos": 1473,
+  "cores": [
+   "#ffffff",
+   "#d91023"
+  ]
+ },
+ {
+  "id": "CHI",
+  "nome": "Chile",
+  "confed": "CONMEBOL",
+  "pontos": 1452,
+  "cores": [
+   "#d52b1e",
+   "#0039a6"
+  ]
+ },
+ {
+  "id": "ESP",
+  "nome": "Espanha",
+  "confed": "UEFA",
+  "pontos": 1876,
+  "cores": [
+   "#c60b1e",
+   "#ffc400"
+  ]
+ },
+ {
+  "id": "FRA",
+  "nome": "França",
+  "confed": "UEFA",
+  "pontos": 1862,
+  "cores": [
+   "#002654",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "ENG",
+  "nome": "Inglaterra",
+  "confed": "UEFA",
+  "pontos": 1820,
+  "cores": [
+   "#ffffff",
+   "#1d2b5c"
+  ]
+ },
+ {
+  "id": "POR",
+  "nome": "Portugal",
+  "confed": "UEFA",
+  "pontos": 1772,
+  "cores": [
+   "#c8102e",
+   "#006600"
+  ]
+ },
+ {
+  "id": "NED",
+  "nome": "Holanda",
+  "confed": "UEFA",
+  "pontos": 1752,
+  "cores": [
+   "#f36c21",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "BEL",
+  "nome": "Bélgica",
+  "confed": "UEFA",
+  "pontos": 1736,
+  "cores": [
+   "#e30613",
+   "#000000"
+  ]
+ },
+ {
+  "id": "GER",
+  "nome": "Alemanha",
+  "confed": "UEFA",
+  "pontos": 1724,
+  "cores": [
+   "#ffffff",
+   "#000000"
+  ]
+ },
+ {
+  "id": "CRO",
+  "nome": "Croácia",
+  "confed": "UEFA",
+  "pontos": 1708,
+  "cores": [
+   "#ff0000",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "SUI",
+  "nome": "Suíça",
+  "confed": "UEFA",
+  "pontos": 1650,
+  "cores": [
+   "#ff0000",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "AUT",
+  "nome": "Áustria",
+  "confed": "UEFA",
+  "pontos": 1585,
+  "cores": [
+   "#ed2939",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "NOR",
+  "nome": "Noruega",
+  "confed": "UEFA",
+  "pontos": 1553,
+  "cores": [
+   "#ba0c2f",
+   "#00205b"
+  ]
+ },
+ {
+  "id": "SWE",
+  "nome": "Suécia",
+  "confed": "UEFA",
+  "pontos": 1521,
+  "cores": [
+   "#ffcd00",
+   "#004b87"
+  ]
+ },
+ {
+  "id": "SCO",
+  "nome": "Escócia",
+  "confed": "UEFA",
+  "pontos": 1503,
+  "cores": [
+   "#002b7f",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "TUR",
+  "nome": "Turquia",
+  "confed": "UEFA",
+  "pontos": 1585,
+  "cores": [
+   "#e30a17",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "CZE",
+  "nome": "Tchéquia",
+  "confed": "UEFA",
+  "pontos": 1500,
+  "cores": [
+   "#d7141a",
+   "#11457e"
+  ]
+ },
+ {
+  "id": "BIH",
+  "nome": "Bósnia e Herzegovina",
+  "confed": "UEFA",
+  "pontos": 1400,
+  "cores": [
+   "#002395",
+   "#fecb00"
+  ]
+ },
+ {
+  "id": "ITA",
+  "nome": "Itália",
+  "confed": "UEFA",
+  "pontos": 1718,
+  "cores": [
+   "#0066b3",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "DEN",
+  "nome": "Dinamarca",
+  "confed": "UEFA",
+  "pontos": 1630,
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "POL",
+  "nome": "Polônia",
+  "confed": "UEFA",
+  "pontos": 1520,
+  "cores": [
+   "#ffffff",
+   "#dc143c"
+  ]
+ },
+ {
+  "id": "UKR",
+  "nome": "Ucrânia",
+  "confed": "UEFA",
+  "pontos": 1550,
+  "cores": [
+   "#ffd700",
+   "#0057b7"
+  ]
+ },
+ {
+  "id": "SRB",
+  "nome": "Sérvia",
+  "confed": "UEFA",
+  "pontos": 1510,
+  "cores": [
+   "#c6363c",
+   "#0c4076"
+  ]
+ },
+ {
+  "id": "WAL",
+  "nome": "País de Gales",
+  "confed": "UEFA",
+  "pontos": 1480,
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "IRL",
+  "nome": "Irlanda",
+  "confed": "UEFA",
+  "pontos": 1440,
+  "cores": [
+   "#169b62",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "GRE",
+  "nome": "Grécia",
+  "confed": "UEFA",
+  "pontos": 1462,
+  "cores": [
+   "#0d5eaf",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "HUN",
+  "nome": "Hungria",
+  "confed": "UEFA",
+  "pontos": 1490,
+  "cores": [
+   "#cd2a3e",
+   "#436f4d"
+  ]
+ },
+ {
+  "id": "ROU",
+  "nome": "Romênia",
+  "confed": "UEFA",
+  "pontos": 1452,
+  "cores": [
+   "#fcd116",
+   "#002b7f"
+  ]
+ },
+ {
+  "id": "SVK",
+  "nome": "Eslováquia",
+  "confed": "UEFA",
+  "pontos": 1470,
+  "cores": [
+   "#ffffff",
+   "#0b4ea2"
+  ]
+ },
+ {
+  "id": "MAR",
+  "nome": "Marrocos",
+  "confed": "CAF",
+  "pontos": 1700,
+  "cores": [
+   "#c1272d",
+   "#006233"
+  ]
+ },
+ {
+  "id": "SEN",
+  "nome": "Senegal",
+  "confed": "CAF",
+  "pontos": 1630,
+  "cores": [
+   "#ffffff",
+   "#00853f"
+  ]
+ },
+ {
+  "id": "EGY",
+  "nome": "Egito",
+  "confed": "CAF",
+  "pontos": 1530,
+  "cores": [
+   "#ce1126",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "ALG",
+  "nome": "Argélia",
+  "confed": "CAF",
+  "pontos": 1520,
+  "cores": [
+   "#ffffff",
+   "#006233"
+  ]
+ },
+ {
+  "id": "TUN",
+  "nome": "Tunísia",
+  "confed": "CAF",
+  "pontos": 1490,
+  "cores": [
+   "#e70013",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "CIV",
+  "nome": "Costa do Marfim",
+  "confed": "CAF",
+  "pontos": 1520,
+  "cores": [
+   "#f77f00",
+   "#009e60"
+  ]
+ },
+ {
+  "id": "GHA",
+  "nome": "Gana",
+  "confed": "CAF",
+  "pontos": 1420,
+  "cores": [
+   "#ffffff",
+   "#006b3f"
+  ]
+ },
+ {
+  "id": "RSA",
+  "nome": "África do Sul",
+  "confed": "CAF",
+  "pontos": 1420,
+  "cores": [
+   "#ffb612",
+   "#007a4d"
+  ]
+ },
+ {
+  "id": "CPV",
+  "nome": "Cabo Verde",
+  "confed": "CAF",
+  "pontos": 1380,
+  "cores": [
+   "#003893",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "COD",
+  "nome": "RD Congo",
+  "confed": "CAF",
+  "pontos": 1450,
+  "cores": [
+   "#007fff",
+   "#f7d618"
+  ]
+ },
+ {
+  "id": "NGA",
+  "nome": "Nigéria",
+  "confed": "CAF",
+  "pontos": 1480,
+  "cores": [
+   "#008751",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "CMR",
+  "nome": "Camarões",
+  "confed": "CAF",
+  "pontos": 1460,
+  "cores": [
+   "#007a5e",
+   "#ce1126"
+  ]
+ },
+ {
+  "id": "MLI",
+  "nome": "Mali",
+  "confed": "CAF",
+  "pontos": 1450,
+  "cores": [
+   "#14b53a",
+   "#fcd116"
+  ]
+ },
+ {
+  "id": "JPN",
+  "nome": "Japão",
+  "confed": "AFC",
+  "pontos": 1650,
+  "cores": [
+   "#000080",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "IRN",
+  "nome": "Irã",
+  "confed": "AFC",
+  "pontos": 1612,
+  "cores": [
+   "#ffffff",
+   "#da0000"
+  ]
+ },
+ {
+  "id": "KOR",
+  "nome": "Coreia do Sul",
+  "confed": "AFC",
+  "pontos": 1590,
+  "cores": [
+   "#c60c30",
+   "#003478"
+  ]
+ },
+ {
+  "id": "AUS",
+  "nome": "Austrália",
+  "confed": "AFC",
+  "pontos": 1572,
+  "cores": [
+   "#ffcd00",
+   "#00843d"
+  ]
+ },
+ {
+  "id": "QAT",
+  "nome": "Catar",
+  "confed": "AFC",
+  "pontos": 1450,
+  "cores": [
+   "#8d1b3d",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "KSA",
+  "nome": "Arábia Saudita",
+  "confed": "AFC",
+  "pontos": 1420,
+  "cores": [
+   "#ffffff",
+   "#006c35"
+  ]
+ },
+ {
+  "id": "IRQ",
+  "nome": "Iraque",
+  "confed": "AFC",
+  "pontos": 1430,
+  "cores": [
+   "#ffffff",
+   "#007a3d"
+  ]
+ },
+ {
+  "id": "UZB",
+  "nome": "Uzbequistão",
+  "confed": "AFC",
+  "pontos": 1450,
+  "cores": [
+   "#ffffff",
+   "#1eb53a"
+  ]
+ },
+ {
+  "id": "JOR",
+  "nome": "Jordânia",
+  "confed": "AFC",
+  "pontos": 1390,
+  "cores": [
+   "#ffffff",
+   "#ce1126"
+  ]
+ },
+ {
+  "id": "UAE",
+  "nome": "Emirados Árabes",
+  "confed": "AFC",
+  "pontos": 1380,
+  "cores": [
+   "#ffffff",
+   "#00732f"
+  ]
+ },
+ {
+  "id": "CHN",
+  "nome": "China",
+  "confed": "AFC",
+  "pontos": 1340,
+  "cores": [
+   "#de2910",
+   "#ffde00"
+  ]
+ },
+ {
+  "id": "USA",
+  "nome": "Estados Unidos",
+  "confed": "CONCACAF",
+  "pontos": 1680,
+  "cores": [
+   "#ffffff",
+   "#002868"
+  ]
+ },
+ {
+  "id": "MEX",
+  "nome": "México",
+  "confed": "CONCACAF",
+  "pontos": 1675,
+  "cores": [
+   "#006847",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "CAN",
+  "nome": "Canadá",
+  "confed": "CONCACAF",
+  "pontos": 1552,
+  "cores": [
+   "#d80621",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "PAN",
+  "nome": "Panamá",
+  "confed": "CONCACAF",
+  "pontos": 1530,
+  "cores": [
+   "#da121a",
+   "#005293"
+  ]
+ },
+ {
+  "id": "HAI",
+  "nome": "Haiti",
+  "confed": "CONCACAF",
+  "pontos": 1290,
+  "cores": [
+   "#00209f",
+   "#d21034"
+  ]
+ },
+ {
+  "id": "CUW",
+  "nome": "Curaçao",
+  "confed": "CONCACAF",
+  "pontos": 1300,
+  "cores": [
+   "#002b7f",
+   "#f9e814"
+  ]
+ },
+ {
+  "id": "CRC",
+  "nome": "Costa Rica",
+  "confed": "CONCACAF",
+  "pontos": 1470,
+  "cores": [
+   "#ce1126",
+   "#002b7f"
+  ]
+ },
+ {
+  "id": "JAM",
+  "nome": "Jamaica",
+  "confed": "CONCACAF",
+  "pontos": 1430,
+  "cores": [
+   "#fed100",
+   "#009b3a"
+  ]
+ },
+ {
+  "id": "HON",
+  "nome": "Honduras",
+  "confed": "CONCACAF",
+  "pontos": 1380,
+  "cores": [
+   "#ffffff",
+   "#0073cf"
+  ]
+ },
+ {
+  "id": "NZL",
+  "nome": "Nova Zelândia",
+  "confed": "OFC",
+  "pontos": 1300,
+  "cores": [
+   "#ffffff",
+   "#000000"
+  ]
+ }
+]

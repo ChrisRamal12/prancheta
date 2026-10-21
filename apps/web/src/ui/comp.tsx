@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { COR_POS, corOvr } from './format';
+
+export function Cartao({ titulo, acao, children, className = '' }: { titulo?: ReactNode; acao?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={`cartao p-3 sm:p-4 ${className}`}>
+      {(titulo || acao) && (
+        <header className="mb-2 flex items-center justify-between gap-2">
+          {titulo && <h2 className="titulo-placar text-lg text-giz">{titulo}</h2>}
+          {acao}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function PosBadge({ pos }: { pos: string }) {
+  return (
+    <span className="num inline-flex min-w-9 justify-center rounded px-1 py-0.5 text-[11px] font-bold" style={{ background: COR_POS[pos] + '26', color: COR_POS[pos], border: `1px solid ${COR_POS[pos]}55` }}>
+      {pos}
+    </span>
+  );
+}
+
+export function Ovr({ v, grande = false }: { v: number; grande?: boolean }) {
+  return (
+    <span className={`num inline-flex items-center justify-center rounded-md font-extrabold ${grande ? 'h-11 w-11 text-2xl' : 'h-7 w-8 text-base'}`} style={{ background: corOvr(v) + '22', color: corOvr(v), border: `1px solid ${corOvr(v)}66` }}>
+      {v}
+    </span>
+  );
+}
+
+export function Barra({ v, max = 100, cor, alto = false }: { v: number; max?: number; cor?: string; alto?: boolean }) {
+  const p = Math.max(0, Math.min(100, (v / max) * 100));
+  const c = cor ?? (p >= 75 ? '#4fd18b' : p >= 50 ? '#ffd400' : p >= 30 ? '#ffb37a' : '#ff6b4a');
+  return (
+    <div className={`w-full overflow-hidden rounded-full bg-black/30 ${alto ? 'h-2.5' : 'h-1.5'}`} role="meter" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}>
+      <div className="h-full rounded-full transition-all" style={{ width: `${p}%`, background: c }} />
+    </div>
+  );
+}
+
+export function Abas<T extends string>({ abas, atual, onChange }: { abas: { id: T; nome: string; badge?: number }[]; atual: T; onChange: (t: T) => void }) {
+  return (
+    <div className="rolagem-fina -mx-1 mb-3 flex gap-1 overflow-x-auto px-1" role="tablist">
+      {abas.map((a) => (
+        <button
+          key={a.id}
+          role="tab"
+          aria-selected={a.id === atual}
+          onClick={() => onChange(a.id)}
+          className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${a.id === atual ? 'bg-canario text-black' : 'bg-lousa-3 text-giz-2 hover:bg-lousa-4'}`}
+        >
+          {a.nome}
+          {!!a.badge && <span className="ml-1.5 rounded-full bg-tijolo px-1.5 text-[10px] text-white">{a.badge}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Modal({ aberto, onFechar, titulo, children, largo = false }: { aberto: boolean; onFechar: () => void; titulo?: ReactNode; children: ReactNode; largo?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onFechar();
+    window.addEventListener('keydown', esc);
+    ref.current?.focus();
+    return () => window.removeEventListener('keydown', esc);
+  }, [aberto, onFechar]);
+  if (!aberto) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}>
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        className={`cartao surgir max-h-[92vh] w-full overflow-y-auto rounded-b-none p-4 outline-none sm:rounded-b-[14px] ${largo ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="titulo-placar text-xl">{titulo}</h2>
+          <button className="btn btn-fantasma px-2 py-1" onClick={onFechar} aria-label="Fechar">
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Carregando({ texto = 'Carregando…' }: { texto?: string }) {
+  return (
+    <div className="flex items-center justify-center gap-3 p-8 text-giz-2">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-canario border-t-transparent" />
+      {texto}
+    </div>
+  );
+}
+
+export function Vazio({ children }: { children: ReactNode }) {
+  return <p className="p-4 text-center text-sm text-giz-3">{children}</p>;
+}
+
+export function Seletor<T extends string | number>({ valor, opcoes, onChange, rotulo }: { valor: T; opcoes: { v: T; nome: string }[]; onChange: (v: T) => void; rotulo?: string }) {
+  return (
+    <label className="block">
+      {rotulo && <span className="etiqueta mb-1 block">{rotulo}</span>}
+      <div className="flex flex-wrap gap-1">
+        {opcoes.map((o) => (
+          <button key={String(o.v)} onClick={() => onChange(o.v)} className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold ${o.v === valor ? 'bg-canario text-black' : 'bg-lousa-3 text-giz-2 hover:bg-lousa-4'}`}>
+            {o.nome}
+          </button>
+        ))}
+      </div>
+    </label>
+  );
+}
+
+export function Stat({ rotulo, valor, sub }: { rotulo: string; valor: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="rounded-xl bg-lousa-3/60 px-3 py-2">
+      <div className="etiqueta">{rotulo}</div>
+      <div className="num text-xl font-bold text-giz">{valor}</div>
+      {sub && <div className="text-xs text-giz-3">{sub}</div>}
+    </div>
+  );
+}
+
+export function useDebounce<T>(v: T, ms = 250): T {
+  const [d, setD] = useState(v);
+  useEffect(() => {
+    const t = setTimeout(() => setD(v), ms);
+    return () => clearTimeout(t);
+  }, [v, ms]);
+  return d;
+}
+
+export function Confirmar({ aberto, texto, onSim, onNao, perigo = false }: { aberto: boolean; texto: ReactNode; onSim: () => void; onNao: () => void; perigo?: boolean }) {
+  return (
+    <Modal aberto={aberto} onFechar={onNao} titulo="Confirmar">
+      <div className="mb-4 text-giz-2">{texto}</div>
+      <div className="flex justify-end gap-2">
+        <button className="btn btn-sec" onClick={onNao}>
+          Cancelar
+        </button>
+        <button className={`btn ${perigo ? 'btn-perigo' : 'btn-primario'}`} onClick={onSim}>
+          Confirmar
+        </button>
+      </div>
+    </Modal>
+  );
+}

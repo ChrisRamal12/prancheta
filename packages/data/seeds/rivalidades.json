@@ -1,0 +1,162 @@
+[
+ {
+  "a": "flamengo",
+  "b": "fluminense-pi",
+  "nome": "Fla-Flu"
+ },
+ {
+  "a": "flamengo",
+  "b": "vasco-da-gama",
+  "nome": "Clássico dos Milhões"
+ },
+ {
+  "a": "flamengo",
+  "b": "botafogo-sp",
+  "nome": "Clássico da Rivalidade"
+ },
+ {
+  "a": "fluminense-pi",
+  "b": "vasco-da-gama",
+  "nome": "Clássico dos Gigantes"
+ },
+ {
+  "a": "fluminense-pi",
+  "b": "botafogo-sp",
+  "nome": "Clássico Vovô"
+ },
+ {
+  "a": "vasco-da-gama",
+  "b": "botafogo-sp",
+  "nome": "Clássico da Amizade"
+ },
+ {
+  "a": "corinthians",
+  "b": "palmeiras",
+  "nome": "Derby Paulista"
+ },
+ {
+  "a": "corinthians",
+  "b": "sao-paulo",
+  "nome": "Majestoso"
+ },
+ {
+  "a": "corinthians",
+  "b": "santos",
+  "nome": "Clássico Alvinegro"
+ },
+ {
+  "a": "palmeiras",
+  "b": "sao-paulo",
+  "nome": "Choque-Rei"
+ },
+ {
+  "a": "palmeiras",
+  "b": "santos",
+  "nome": "Clássico da Saudade"
+ },
+ {
+  "a": "sao-paulo",
+  "b": "santos",
+  "nome": "San-São"
+ },
+ {
+  "a": "ponte-preta",
+  "b": "guarani",
+  "nome": "Dérbi Campineiro"
+ },
+ {
+  "a": "gremio",
+  "b": "internacional",
+  "nome": "Gre-Nal"
+ },
+ {
+  "a": "atletico-mineiro",
+  "b": "cruzeiro",
+  "nome": "Clássico Mineiro"
+ },
+ {
+  "a": "america-mineiro",
+  "b": "atletico-mineiro",
+  "nome": "Clássico das Multidões"
+ },
+ {
+  "a": "america-mineiro",
+  "b": "cruzeiro",
+  "nome": "Clássico Mineiro"
+ },
+ {
+  "a": "bahia",
+  "b": "vitoria-es",
+  "nome": "Ba-Vi"
+ },
+ {
+  "a": "sport",
+  "b": "santa-cruz",
+  "nome": "Clássico das Multidões"
+ },
+ {
+  "a": "sport",
+  "b": "nautico-rr",
+  "nome": "Clássico dos Clássicos"
+ },
+ {
+  "a": "nautico-rr",
+  "b": "santa-cruz",
+  "nome": "Clássico das Emoções"
+ },
+ {
+  "a": "ceara",
+  "b": "fortaleza",
+  "nome": "Clássico-Rei"
+ },
+ {
+  "a": "athletico-paranaense",
+  "b": "coritiba",
+  "nome": "Atletiba"
+ },
+ {
+  "a": "goias",
+  "b": "vila-nova",
+  "nome": "Clássico Goiano"
+ },
+ {
+  "a": "goias",
+  "b": "atletico-goianiense",
+  "nome": "Clássico Goiano"
+ },
+ {
+  "a": "avai",
+  "b": "figueirense",
+  "nome": "Clássico da Ilha"
+ },
+ {
+  "a": "abc",
+  "b": "america-de-natal",
+  "nome": "Clássico-Rei"
+ },
+ {
+  "a": "botafogo-pb",
+  "b": "treze",
+  "nome": "Clássico Tradição"
+ },
+ {
+  "a": "sampaio-correa-rj",
+  "b": "moto-club",
+  "nome": "Clássico Sampaio x Moto"
+ },
+ {
+  "a": "juventude",
+  "b": "caxias",
+  "nome": "Ca-Ju"
+ },
+ {
+  "a": "confianca-pb",
+  "b": "sergipe",
+  "nome": "Clássico Sergipano"
+ },
+ {
+  "a": "criciuma",
+  "b": "figueirense",
+  "nome": "Clássico Catarinense"
+ }
+]

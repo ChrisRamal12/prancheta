@@ -162,7 +162,7 @@ export class MatchSim {
       janelasSub: 0,
       ultimaJanelaSeg: -999,
       mando,
-      dia: 1 + this.rng.gauss(0, 0.055),
+      dia: 1 + this.rng.gauss(0, 0.065),
     };
   }
 
@@ -299,6 +299,22 @@ export class MatchSim {
       }
     }
     return best;
+  }
+
+  /** Recebedor do passe: sorteado entre os 3 companheiros mais próximos do alvo (peso pela proximidade). */
+  private recebedor(tm: 0 | 1, x: number, y: number, excluir: string): string | null {
+    const T = this.teams[tm];
+    const cands: { id: string; d: number }[] = [];
+    for (let i = 0; i < T.campo.length; i++) {
+      const id = T.campo[i];
+      if (!id || id === excluir || T.slots[i].pos === 'GOL') continue;
+      const [px, py] = this.posDin(tm, i);
+      cands.push({ id, d: Math.sqrt((px - x) * (px - x) + (py - y) * (py - y)) });
+    }
+    if (!cands.length) return null;
+    cands.sort((a, b) => a.d - b.d);
+    const top = cands.slice(0, 3);
+    return top[this.rng.weightedIndex(top.map((c) => 1 / (c.d + 4)))].id;
   }
 
   private distTo(tm: 0 | 1, id: string, x: number, y: number): number {
@@ -503,7 +519,7 @@ export class MatchSim {
     else if (z > 0.76) wChute = 1.0 * (fin / 60);
     else if (z > 0.66) wChute = 0.22 * (fin / 70) * (tat.mentalidade >= 4 ? 1.4 : 1);
     if (lat < 11) wChute *= 1.5;
-    else if (lat > 22) wChute *= 0.35;
+    else if (lat > 22) wChute *= 0.5;
 
     let wCruz = 0;
     if (lat > 17 && z > 0.66) wCruz = 2.2 + cru / 40 + (tat.largura - 2) * 0.6;
@@ -552,8 +568,15 @@ export class MatchSim {
         return this.conducao(tm, car);
       case 4:
         return this.cruzamento(tm, op, car, false);
-      case 5:
-        return this.chute(tm, op, car, pressao, def, 'jogada');
+      case 5: {
+        // quem chega para concluir a jogada: nem sempre é o portador
+        const fin = z > 0.74 && this.rng.chance(0.45) ? this.finalizadorQueChega(tm, car) : car;
+        if (fin !== car) {
+          this.ultimoPasse = car;
+          this.portador = fin;
+        }
+        return this.chute(tm, op, fin, pressao, def, 'jogada');
+      }
       default:
         return this.afastamento(tm, op, car);
     }
@@ -564,6 +587,24 @@ export class MatchSim {
     const longo = T.tatica.passe === 3 || this.rng.chance(T.tatica.passe === 1 ? 0.15 : 0.4);
     if (T.tatica.papeis[0] === 'goleiro_libero' && this.rng.chance(0.7)) return this.passe(tm, op, car, false, 0, null);
     return this.passe(tm, op, car, longo, 0, null);
+  }
+
+  private finalizadorQueChega(tm: 0 | 1, car: string): string {
+    const T = this.teams[tm];
+    const PESO: Partial<Record<Pos, number>> = { ATA: 2.2, PD: 2.2, PE: 2.2, MEI: 2.4, MC: 1.4, VOL: 0.5, LD: 0.45, LE: 0.45, ZAG: 0.25 };
+    const ids: string[] = [];
+    const ws: number[] = [];
+    for (let i = 0; i < T.campo.length; i++) {
+      const id = T.campo[i];
+      if (!id || T.slots[i].pos === 'GOL') continue;
+      const papel = T.tatica.papeis[i];
+      let w = (PESO[T.slots[i].pos] ?? 0.5) * (0.6 + this.at(tm, id, A.FIN) / 150);
+      if (papel === 'box_to_box' || papel === 'meia_atacante' || papel === 'lateral_apoio' || papel === 'ponta_invertido') w *= 1.4;
+      if (id === car) w *= 1.6;
+      ids.push(id);
+      ws.push(w);
+    }
+    return ids.length ? ids[this.rng.weightedIndex(ws)] : car;
   }
 
   private dir(tm: 0 | 1): number {
@@ -589,7 +630,7 @@ export class MatchSim {
     if (z > 0.8 && !longo) dx = Math.min(dx, 6);
     let tx = clamp(this.bx + d * dx, 1, W - 1);
     let ty = clamp(this.by + dy, 2, H - 2);
-    const rec = this.nearest(tm, tx, ty, car, false);
+    const rec = this.recebedor(tm, tx, ty, car);
     if (!rec) return 3;
     const [rx, ry] = this.posDin(tm, T.ps[rec].slot);
     // a bola vai na direção do recebedor
@@ -611,6 +652,8 @@ export class MatchSim {
     p -= clamp((6 - dInter) / 30, 0, 0.18);
     p -= (opT.tatica.pressao - 2) * 0.025;
     if (this.prog(tm, tx) > 0.82) p -= longo ? 0.12 : 0.08;
+    // defesa recuada/compacta fecha os espaços no terço final
+    if (this.prog(tm, tx) > 0.64) p -= (3 - opT.tatica.mentalidade) * 0.03 + (2 - opT.tatica.linha) * 0.025;
     p -= dist / 260;
     p = clamp(p, 0.3, 0.97);
 
@@ -663,7 +706,8 @@ export class MatchSim {
     const vel = this.at(tm, car, A.VEL);
     const dx = this.rng.range(4, 9) * (0.7 + vel / 200);
     const nx = clamp(this.bx + d * dx, 1, W - 1);
-    const ny = clamp(this.by + this.rng.range(-5, 5), 2, H - 2);
+    let ny = clamp(this.by + this.rng.range(-5, 5), 2, H - 2);
+    if (this.prog(tm, nx) > 0.62) ny = ny + (34 - ny) * 0.35;
     this.emit('conducao', tm, car, this.bx, this.by, { x2: nx, y2: ny });
     this.bx = nx;
     this.by = ny;
@@ -684,7 +728,8 @@ export class MatchSim {
     const d = this.dir(tm);
     if (a > b) {
       const nx = clamp(this.bx + d * this.rng.range(6, 14), 1, W - 1);
-      const ny = clamp(this.by + this.rng.range(-7, 7), 2, H - 2);
+      let ny = clamp(this.by + this.rng.range(-7, 7), 2, H - 2);
+      if (this.prog(tm, nx) > 0.62) ny = ny + (34 - ny) * 0.4;
       this.emit('drible', tm, car, this.bx, this.by, { x2: nx, y2: ny, r: def });
       T.ps[car].nota += 0.08;
       opT.ps[def].nota -= 0.04;
@@ -898,7 +943,7 @@ export class MatchSim {
     // alvo: atacante mais forte no jogo aéreo dentro da área
     const alvos = this.fieldIds(tm).filter((id) => id !== car && this.prog(tm, this.posDin(tm, T.ps[id].slot)[0]) > 0.6);
     const alvo = alvos.length
-      ? this.rng.weighted(alvos, (id) => this.at(tm, id, A.CAB) + this.at(tm, id, A.POS) * 0.5)
+      ? this.rng.weighted(alvos, (id) => 40 + this.at(tm, id, A.CAB) + this.at(tm, id, A.POS) * 0.5)
       : this.nearest(tm, gx, gy, car);
     this.emit('cruzamento', tm, car, this.bx, this.by, { x2: gx, y2: gy, r: alvo ?? undefined });
     if (!alvo || !this.rng.chance(pCerto)) {
@@ -969,10 +1014,12 @@ export class MatchSim {
     const dy = Math.abs(this.by - 34);
     const dist = Math.sqrt(dx * dx + dy * dy);
     const ang = 1 - clamp((dy - 5) / 30, 0, 0.75);
-    let xg = 0.97 * dexp(-0.13 * dist) * ang;
+    let xg = 1.08 * dexp(-0.13 * dist) * ang;
     if (tipo === 'cabeca') xg *= 0.55;
     if (tipo === 'falta') xg = 0.05 + (dist < 22 ? 0.03 : 0);
     xg *= 1 - pressao * 0.3;
+    // bloco baixo: finalizações mais marcadas
+    xg *= 1 - (3 - opT.tatica.mentalidade) * 0.07 - (2 - opT.tatica.linha) * 0.04;
     xg = clamp(xg, 0.01, 0.8);
     this.stats.chutes[tm]++;
     this.stats.xg[tm] += xg;
