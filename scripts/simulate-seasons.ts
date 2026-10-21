@@ -10,8 +10,9 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const anos = Number(process.argv[2] ?? 20);
+const presas: string[] = [];
 const usarSintetico = process.argv[3] === 'sintetico' || !temSeeds();
-const w: WorldState = createWorld(usarSintetico ? mundoSintetico(2026) : construirMundo(lerSeeds(), { seed: 2026, overrides: lerOverrides() }));
+const w: WorldState = createWorld(usarSintetico ? mundoSintetico(2026) : construirMundo(lerSeeds(), { seed: Number(process.env.SEED ?? 2026), overrides: lerOverrides() }));
 console.log(`simulando ${anos} temporadas (${usarSintetico ? 'sintético' : 'dados reais'})…`);
 
 interface Linha {
@@ -57,6 +58,8 @@ for (let i = 0; i < anos; i++) {
         jogos++;
       }
     }
+    // último dia do ano: o que ainda não terminou seria encerrado à força na virada (= competição presa)
+    if (toISO(w.dia).endsWith('-12-31')) for (const c of Object.values(w.comps)) if (c.ano === ano && !c.encerrada && !c.tipo.startsWith('ELI_')) presas.push(c.id);
     simularDias(w, w.dia > Math.floor((ano - 2026) * 365.25) + 335 ? 1 : 7);
     transf += w.transferencias.filter((t) => t.dia >= antes).length;
   }
@@ -97,8 +100,8 @@ for (let i = 0; i < anos; i++) {
     `${l.ano} | ${toISO(w.dia)} | ${l.seg}s | jog ${l.jogadores} livres ${l.livres} | ovr ${l.ovrMedio} top100 ${l.ovrTop100} idade ${l.idadeMedia} | caixa med A ${l.caixaMedianaA}M B ${l.caixaMedianaB}M | dívida méd ${l.dividaMediaBR}M | folha/rec A ${l.folhaSobreReceitaA} | quebrados ${l.falidos} | gols/j ${l.golsPorJogo} | camp A ${l.campeaoA} | Lib ${l.campeaoLib} | transf ${l.transferencias} | ${l.tamanhoJSON}MB`,
   );
 }
-const abertas = Object.values(w.comps).filter((c) => !c.encerrada && c.ano < w.ano && !c.tipo.startsWith('ELI_'));
-console.log('competições presas:', abertas.map((c) => c.id).join(', ') || 'nenhuma');
+const abertas = [...presas, ...Object.values(w.comps).filter((c) => !c.encerrada && c.ano < w.ano && !c.tipo.startsWith('ELI_')).map((c) => c.id)];
+console.log('competições presas:', abertas.join(', ') || 'nenhuma');
 mkdirSync(join(import.meta.dirname, '.cache'), { recursive: true });
 writeFileSync(join(import.meta.dirname, '.cache', 'sim-relatorio.json'), JSON.stringify(linhas, null, 1));
 console.log('relatório: scripts/.cache/sim-relatorio.json');

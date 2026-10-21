@@ -34,10 +34,13 @@ export function aposPartidaCarreira(w: WorldState, f: Fixture, time: string, res
   const club = w.clubs[time];
   if (club) {
     const repAdv = w.clubs[adv]?.rep ?? 50;
-    const esperado = sigmoid((club.rep - repAdv + (side === 0 && !f.neutro ? 5 : -2)) / 9);
+    // esperado em 0,15–0,82: nem o favorito absoluto vence sempre; sem isso, empates e derrotas eventuais
+    // derrubavam a confiança de qualquer time grande até a demissão, mesmo campeão
+    const esperado = 0.15 + 0.67 * sigmoid((club.rep - repAdv + (side === 0 && !f.neutro ? 5 : -2)) / 9);
     const real = resultado > 0 ? 1 : resultado === 0 ? 0.45 : 0;
     const peso = 1.2 + comp.importancia * 0.5 + (f.classico ? 1.5 : 0);
-    club.diretoria.confianca = clamp(club.diretoria.confianca + (real - esperado) * peso * 2.4, 0, 100);
+    // volta lenta ao neutro (60): a confiança reflete a fase recente, não o acumulado do ano
+    club.diretoria.confianca = clamp(club.diretoria.confianca + (real - esperado) * peso * 2.4 + (60 - club.diretoria.confianca) * 0.006, 0, 100);
     const org = club.organizada;
     org.humor = clamp(org.humor + (real - esperado) * (f.classico ? 14 : 6) * (0.5 + org.forca / 100), 0, 100);
     org.humor += (50 - org.humor) * 0.03;
@@ -59,9 +62,9 @@ export function aposPartidaCarreira(w: WorldState, f: Fixture, time: string, res
     const n = w.nations[time];
     if (n) {
       const ptsAdv = w.nations[adv]?.pontos ?? 1500;
-      const esperado = sigmoid((n.pontos - ptsAdv) / 150);
+      const esperado = 0.2 + 0.55 * sigmoid((n.pontos - ptsAdv) / 150);
       const real = resultado > 0 ? 1 : resultado === 0 ? 0.45 : 0;
-      n.confianca = clamp(n.confianca + (real - esperado) * (2 + comp.importancia), 0, 100);
+      n.confianca = clamp(n.confianca + (real - esperado) * (2 + comp.importancia) + (60 - n.confianca) * 0.02, 0, 100);
       if (coach) coach.rep = clamp(coach.rep + (real - esperado) * 0.3, 1, 99);
       if (coach?.humano) gerarEntrevistaTalvez(w, coach, f, time, resultado);
     }

@@ -38,6 +38,7 @@ Comandos de verificação:
 | `npm test` | Vitest: motor (RNG, tabelas, partida, lockstep, temporada completa com 2 humanos) e dados (zod, consistência, calibração) |
 | `npm run test:e2e` | Playwright: carreira solo e liga com 2 treinadores (precisa do Supabase, ver abaixo) |
 | `npm run sim:20` | 20 temporadas só com IA, com dados reais; imprime economia, nível, gols e campeões por ano |
+| `npm run temporada:humanos` | temporada 2026 inteira com 2 treinadores humanos pelo caminho do multiplayer; confere se todas as competições terminam |
 
 ## Dados (importação)
 

@@ -33,7 +33,8 @@ function addComp(w: WorldState, c: Competition | null): void {
 
 /** Completa uma lista até n com candidatos ainda não usados. */
 function padTo(lista: string[], n: number, candidatos: string[], usados: Set<string>): string[] {
-  const out = lista.filter((x) => !usados.has(x) || lista.includes(x));
+  // sem repetidos e sem quem já entrou numa lista anterior (o mesmo clube em duas fases deixava uma vaga vazia nos grupos)
+  const out = [...new Set(lista)].filter((x) => !usados.has(x));
   for (const x of out) usados.add(x);
   for (const c of candidatos) {
     if (out.length >= n) break;

@@ -94,6 +94,12 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - Piso de titular de Série A (63–66): os elencos dos clubes menores vinham subestimados (titulares com 48–60).
 - O resultado fica em `packages/data/seeds/desempenho.json` e é reaplicado pelo enriquecimento; o relatório por clube (antes, depois e motivo) está em `docs/DESEMPENHO.md`.
 
+## Temporada completa com 2 humanos (21/10/2026)
+- `npm run temporada:humanos`: 2 treinadores (Flamengo + Brasil, Palmeiras + Argentina) jogam 2026 inteiro pelo caminho do multiplayer (`processarTurno` com os comandos de cada um: obra, peneira, ingresso, propostas, contrapropostas, contratos, recusas de venda). Resultado: as 45 competições de 2026 encerradas (27 estaduais, Séries, Copa do Brasil, Libertadores, Recopa, Copa do Mundo), 220 jogos dos times humanos, contratações concluídas, ninguém preso.
+- **Bug corrigido** (achado por esse teste): a confiança da diretoria esperava ~100% de vitórias de um time grande contra um pequeno, então até o campeão brasileiro chegava a 0% e era demitido. Agora o esperado fica entre 15% e 82% e a confiança volta devagar ao neutro; os grandes bem-sucedidos ficam, quem vai mal ainda cai (~6–8 trocas de técnico por ano na Série A). O mesmo vale para as seleções.
+- **Bug corrigido** (achado nas 20 temporadas com outra seed, `SEED=7 npm run sim:20`): um clube classificado para duas fases da Libertadores ficava nas duas listas; ao passar da fase prévia, sobrava uma vaga vazia nos grupos (31/32) e a competição só terminava encerrada à força na virada do ano. Agora cada clube entra numa só fase e a vaga é completada. O `sim:20` passou a acusar como "presa" qualquer competição ainda aberta em 31/12.
+- **20 temporadas depois das correções** (seed padrão e seed 7): nenhuma competição presa, Libertadores com campeão todos os anos; ~32 mil jogadores ativos, top-100 86–88, caixa mediano da Série A R$ 197–407 mi, dívida média ~R$ 1 mi, folha/receita 0,25–0,66, 2,3–2,6 gols por jogo; campeões brasileiros variados (8–10 clubes diferentes em 20 anos).
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |
@@ -105,7 +111,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 | §6 Multiplayer | Convite por link, maioria, trava, forçar avanço, expulsar, backup/restauração, chat, ranking (E2E com 2 treinadores passando). **Desvio pedido pelo usuário:** editor de elencos travado nas ligas (também no servidor, migração 0005). |
 | §7–§11 | Carreira, imprensa, notícias, hall da fama, prêmios individuais; elenco/tática completos; partida 2D com velocidades, pausa e pós-jogo; mercado completo com IA negociando; base, CT e finanças (SAF, organizada). |
 | §12 Dados | 21 mil jogadores reais (Wikipedia/Wikidata) validados por zod; C/D completadas com gerados; imagens só por URL/pasta local ignorada. |
-| §15 Conclusão | Deploy no ar (Vercel + Supabase), 20 temporadas só com IA sem erros e economia estável, build, lint, Vitest e E2E (solo + multiplayer) passando, README atualizado. |
+| §15 Conclusão | Deploy no ar (Vercel + Supabase), temporada 2026 completa com 2 humanos (`npm run temporada:humanos`), 20 temporadas só com IA sem erros e economia estável, build, lint, Vitest e E2E (solo + multiplayer) passando, README atualizado. |
 
 ## Como jogar com os amigos
 1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.
