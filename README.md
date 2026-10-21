@@ -39,6 +39,7 @@ Comandos de verificação:
 | `npm run test:e2e` | Playwright: carreira solo e liga com 2 treinadores (precisa do Supabase, ver abaixo) |
 | `npm run sim:20` | 20 temporadas só com IA, com dados reais; imprime economia, nível, gols e campeões por ano |
 | `npm run temporada:humanos` | temporada 2026 inteira com 2 treinadores humanos pelo caminho do multiplayer; confere se todas as competições terminam |
+| `URL=<deploy> TEMPORADA=1 npx playwright test e2e/temporada-liga.spec.ts` | 2 contas reais jogam a temporada 2026 inteira numa liga do site publicado (~10 min) |
 
 ## Dados (importação)
 
