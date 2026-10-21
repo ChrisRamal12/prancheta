@@ -56,9 +56,21 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Testes:** temporada completa 2026 com 2 humanos (clube + seleção) em lockstep; seeds (zod, consistência entre arquivos, calibração); E2E solo, mobile 390 px (sem rolagem horizontal, botões com nome acessível) e multiplayer.
 - README com setup, importação, editor de elencos, imagens reais, Supabase e deploy. O `overrides.json` versionado do editor agora vale também nos mundos web.
 
+## Rodada de melhorias (21/10/2026, tarde)
+- **Visual "estádio à noite"** desenhado no Figma (arquivo "Prancheta — Redesign": variáveis de cor, componentes de botão/navegação/selo OVR/cartão, telas Painel desktop/mobile e Início) e aplicado no web.
+- **Escudos e fotos reais** carregados do Wikimedia (só URLs no repositório).
+- **Overall e posição**: posição do infobox, caps da seleção principal corrigidos (a Wikidata somava jogos de clube), popularidade por visualizações, curadoria do topo (Haaland/Mbappé 91, Yamal/Dembélé 90, Vini 89, Rashford 81…).
+- **Seleção por convite**: ninguém escolhe seleção no início; federações convidam pelo desempenho no clube (aproveitamento, títulos, reputação), seleções fortes exigem mais.
+- **Prêmios individuais**: Bola de Ouro, craque, artilheiro, rei das assistências, Luva de Ouro, revelação e seleção do campeonato (Brasileirão, Série B, Copa do Brasil, Libertadores, Sul-Americana, Copa do Mundo); aparecem na competição, na História e na ficha do jogador.
+- **Estatísticas** por competição: artilharia, assistências, goleiros menos vazados, melhores notas.
+- **Tabelas** abrem com a prévia de todas as minhas competições (posição e trecho da tabela, ou o confronto do mata-mata).
+- **Tática**: ao clicar num jogador aparecem os melhores substitutos da mesma posição; formações salvas; recomendação da formação que mais rende com o elenco (a IA também passou a escolher assim).
+- **Substituições ao vivo**: alerta de cansado/pendurado/mal no jogo, troca sugerida em um toque, reservas ordenados pela posição de quem sai.
+- **Deploy**: a integração GitHub→Vercel bloqueia deploys porque o e-mail dos commits (ramalmaestrechristopher@gmail.com) não está na conta Vercel; o projeto foi desconectado do Git e os deploys são feitos com `npx vercel deploy --prod`. Para reativar o deploy automático, adicione esse e-mail à conta Vercel (Settings → Emails) e reconecte o repositório.
+
 ## Como jogar com os amigos
-1. Acesse https://prancheta-kappa.vercel.app → **Ligas entre amigos** → crie a conta.
-2. **Nova liga** → escolha clube (e seleção) → na sala, copie o link de convite e mande aos amigos.
+1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.
+2. **Nova liga** → escolha o clube → na sala, copie o link de convite e mande aos amigos (seleções chegam por convite durante o jogo).
 3. Cada um entra pelo link, cria a conta e escolhe um clube livre. Marquem **Pronto**: com mais da metade pronta o turno avança; o admin pode travar/forçar.
 
 ## Comandos úteis

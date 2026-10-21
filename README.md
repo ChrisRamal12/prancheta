@@ -50,7 +50,9 @@ npm run import:data
 - **Fontes:** Wikipedia em inglês (CC BY-SA — participantes de 2026, seções *Current squad*, convocações) e Wikidata (CC0 — nascimento, posição, altura, pé, jogos pela seleção, "fama" por sitelinks). O cache HTTP fica em `scripts/.cache/` (ignorado pelo git).
 - **Contratos, salários e valores** não têm fonte livre: são estimados de forma determinística e marcados `estimado`.
 - Clubes sem elenco na fonte (parte da Série C/D e estaduais menores) são completados com jogadores **gerados** (`gerado: true`).
-- Atributos calibrados por nível do clube/liga × fama × jogos pela seleção × idade/posição (`scripts/import/calibracao.ts`).
+- Atributos calibrados por nível do clube/liga × fama × jogos pela seleção × idade/posição (`scripts/import/calibracao.ts`), depois refinados por `scripts/import/enriquecer.ts`: posição do infobox da Wikipedia, jogos pela seleção principal e gols por jogo no clube atual (infobox) e popularidade atual (visualizações da Wikipedia nos últimos 60 dias, como percentil dentro do elenco).
+- O topo mundial e os destaques do Brasileirão têm overall/posição de referência em `scripts/import/curadoria.ts` (lista editável; quem não está nela fica no máximo com 84).
+- Só o enriquecimento + curadoria + imagens: `npm run import:enriquecer`.
 - Toda saída é validada pelos schemas zod de `packages/data/src/schema.ts`; `npm test` revalida.
 - Para conferir o mundo gerado: `npx tsx scripts/build-world.ts 120` (cria o mundo e simula 120 dias).
 
@@ -62,9 +64,11 @@ No jogo, menu **Editor** (ou pelo painel do admin numa liga): corrige nome, apel
 - Numa liga, a correção vira comando do admin e vale para todos (o mundo continua idêntico em todos os clientes).
 - **Baixar overrides.json** exporta as correções. Coloque o arquivo em `packages/data/seeds/overrides.json` e faça commit: todo mundo novo (solo, ligas, scripts e `sim:20`) já nasce com elas.
 
-## Escudos e fotos reais (opcional, local)
+## Escudos e fotos reais
 
-O jogo sempre tem um fallback procedural: escudo SVG e rosto gerados a partir do id. Para usar imagens reais na sua máquina:
+Por padrão o navegador carrega escudos e fotos reais direto do Wikimedia (Commons e Wikipedia em inglês): `packages/data/seeds/assets-remotos.json` guarda **só as URLs** das miniaturas (gerado por `scripts/import/assets-remotos.ts`), nenhuma imagem entra no repositório. Hoje: ~1.090 escudos e ~5.200 fotos. Sem imagem, o jogo usa o fallback procedural (escudo SVG e rosto gerados a partir do id).
+
+Para ter as imagens offline na sua máquina (elas têm prioridade sobre as remotas):
 
 ```bash
 npm run assets:local
