@@ -60,6 +60,10 @@ export function Layout() {
   const { pathname } = useLocation();
   // o menu "Mais" fecha ao trocar de tela (inclusive pelo botão voltar) e com Esc
   useEffect(() => setMenu(false), [pathname]);
+  // tela nova começa do topo (no celular a rolagem da tela anterior escondia o começo da próxima)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   useEffect(() => {
     if (!menu) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MatchSim, type MatchEvent, type MatchInput, type MatchOutput, type TimedCommand } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import { motor } from '../engine/client';
 import { salvarJogo } from '../persist';
-import { Cartao, Carregando, Confirmar, Modal } from '../ui/comp';
+import { Cartao, Carregando, Confirmar } from '../ui/comp';
 import { PlayerPartida, PainelStats } from '../match/PlayerPartida';
 import { PosJogo, Notas } from '../match/PosJogo';
 import { TimeMini } from './Painel';
 import { DiaDeJogo } from './DiaDeJogo';
+import { ResultadoJogo } from './ResultadoJogo';
 
 type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number> };
 
@@ -24,6 +25,9 @@ export default function PartidaTela() {
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   // popup de resultado depois do "simular rápido"
   const [resultadoRapido, setResultadoRapido] = useState(false);
+  // vindo do card "Hoje tem jogo" do painel: ?iniciar=aovivo|simular já dispara a ação escolhida
+  const [params, setParams] = useSearchParams();
+  const iniciar = params.get('iniciar');
   const aoVivo = estado.modo === 'aovivo';
   // jogo ao vivo: esconde a navegação (um toque errado descartaria a partida) e avisa antes de fechar a aba
   useEffect(() => {
@@ -189,62 +193,13 @@ export default function PartidaTela() {
         onAoVivo={jogarAoVivo}
         onSimular={simular}
         onTatica={() => nav(alvoTatica === 'selecao' ? '/tatica-selecao' : '/tatica')}
+        iniciar={iniciar === 'aovivo' || iniciar === 'simular' ? iniciar : undefined}
+        onIniciado={() => setParams({}, { replace: true })}
       />
     );
-  const mvp = res?.mvp;
   return (
     <div className="space-y-3">
-      <Modal aberto={resultadoRapido && !!res} onFechar={() => setResultadoRapido(false)} titulo="Fim de jogo">
-        {res && (
-          <div className="text-center">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-1 flex-col items-center gap-1">
-                <TimeMini t={f.casa} tamanho={56} nome={false} />
-                <span className="text-sm font-semibold">{f.casa.nome}</span>
-              </div>
-              <div className="num rounded-xl border border-canario/60 bg-black/40 px-4 py-2 text-5xl font-extrabold text-canario">
-                {res.gc} × {res.gf}
-              </div>
-              <div className="flex flex-1 flex-col items-center gap-1">
-                <TimeMini t={f.fora} tamanho={56} nome={false} />
-                <span className="text-sm font-semibold">{f.fora.nome}</span>
-              </div>
-            </div>
-            {res.pc !== undefined && <div className="mt-1 text-sm text-giz-2">pênaltis {res.pc} × {res.pf}</div>}
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 text-sm">
-              <li className="space-y-0.5 text-right">
-                {res.gols.filter((g) => g.time === 0).map((g, i) => (
-                  <div key={i}>
-                    {res.nomes[g.jogador]} {g.min}'
-                  </div>
-                ))}
-              </li>
-              <li className="space-y-0.5 text-left">
-                {res.gols.filter((g) => g.time === 1).map((g, i) => (
-                  <div key={i}>
-                    {g.min}' {res.nomes[g.jogador]}
-                  </div>
-                ))}
-              </li>
-            </ul>
-            {mvp && (
-              <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-lousa-3 px-3 py-2 text-sm">
-                <span className="etiqueta">Craque do jogo</span>
-                <b>{res.nomes[mvp]}</b>
-                {res.notas[mvp] !== undefined && <span className="num rounded bg-grama px-1.5 font-bold text-black">{res.notas[mvp].toFixed(1)}</span>}
-              </div>
-            )}
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <button className="btn btn-sec" onClick={() => setResultadoRapido(false)}>
-                Ver detalhes
-              </button>
-              <button className="btn btn-primario" onClick={() => nav('/jogo')}>
-                Continuar
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      <ResultadoJogo id={f.id} aberto={resultadoRapido} onFechar={() => setResultadoRapido(false)} onDetalhes={() => {}} />
       <Cartao titulo={`${f.compNome} · ${f.fase}${f.grupo ? ` · ${f.grupo}` : ''}`} acao={<span className="text-xs text-giz-3">{f.data}</span>}>
         <div className="flex items-center justify-between gap-2 py-3">
           <div className="flex flex-1 flex-col items-center gap-1 text-center">

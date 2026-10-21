@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FORMACOES, NOMES_FORMACAO, type Formacao, type Papel, type Tatica } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
@@ -31,7 +31,35 @@ function Forma({ f }: { f: ('V' | 'E' | 'D')[] }) {
  * Tela do dia do jogo: escolha rápida de formação/mentalidade e as três saídas —
  * jogar e assistir (2D ao vivo), simular rápido (resultado em popup) ou ver a prévia do confronto.
  */
-export function DiaDeJogo({ f, meuLado, alvo, ocupado, onAoVivo, onSimular, onTatica }: { f: FixtureView; meuLado: 0 | 1; alvo: 'clube' | 'selecao'; ocupado: boolean; onAoVivo: () => void; onSimular: () => void; onTatica: () => void }) {
+export function DiaDeJogo({
+  f,
+  meuLado,
+  alvo,
+  ocupado,
+  onAoVivo,
+  onSimular,
+  onTatica,
+  iniciar,
+  onIniciado,
+}: {
+  f: FixtureView;
+  meuLado: 0 | 1;
+  alvo: 'clube' | 'selecao';
+  ocupado: boolean;
+  onAoVivo: () => void;
+  onSimular: () => void;
+  onTatica: () => void;
+  /** ação já escolhida em outra tela (card do painel) */
+  iniciar?: 'aovivo' | 'simular';
+  onIniciado?: () => void;
+}) {
+  useEffect(() => {
+    if (!iniciar) return;
+    onIniciado?.();
+    if (iniciar === 'aovivo') onAoVivo();
+    else onSimular();
+    // dispara uma vez por pedido
+  }, [iniciar]);
   const { dados: tat } = useView('tatica', { alvo });
   const { dados: previa } = useView('previaPartida', { id: f.id });
   const comando = useJogo((s) => s.comando);

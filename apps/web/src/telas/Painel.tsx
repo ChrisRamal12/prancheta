@@ -7,6 +7,7 @@ import { Barra, Cartao, Carregando, Vazio } from '../ui/comp';
 import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
 import type { FixtureView, TimeRef } from '../engine/views';
+import { DiaDeJogo } from './DiaDeJogo';
 
 export function TimeMini({ t, tamanho = 28, nome = true }: { t: TimeRef; tamanho?: number; nome?: boolean }) {
   return (
@@ -63,10 +64,27 @@ function tom(cor: string, forca = 0.45): string {
 
 function ProximoJogo() {
   const r = useJogo((s) => s.resumo);
+  const ocupado = useJogo((s) => s.ocupado);
   const nav = useNavigate();
   const p = r?.proximo;
   if (!p) return <Cartao titulo="Próximo jogo"><Vazio>Nenhum jogo agendado.</Vazio></Cartao>;
   const hoje = r?.jogoHoje === p.id;
+  // no dia do jogo, a central vira o card de decisão: formação, mentalidade e jogar/simular/prévia
+  const meuLado = [r?.clube?.id, r?.selecao?.id].includes(p.casa.id) ? 0 : [r?.clube?.id, r?.selecao?.id].includes(p.fora.id) ? 1 : null;
+  if (hoje && meuLado !== null) {
+    const alvo = r?.selecao && (p.casa.id === r.selecao.id || p.fora.id === r.selecao.id) ? 'selecao' : 'clube';
+    return (
+      <DiaDeJogo
+        f={p}
+        meuLado={meuLado}
+        alvo={alvo}
+        ocupado={!!ocupado}
+        onAoVivo={() => nav(`/partida/${p.id}?iniciar=aovivo`)}
+        onSimular={() => nav(`/partida/${p.id}?iniciar=simular`)}
+        onTatica={() => nav(alvo === 'selecao' ? '/tatica-selecao' : '/tatica')}
+      />
+    );
+  }
   const lado = (t: TimeRef, direita: boolean) => (
     <Link to={t.tipo === 'clube' ? `/elenco/${t.id}` : '/selecao'} className={`flex min-w-0 flex-1 items-center gap-3 sm:gap-4 ${direita ? 'flex-row-reverse text-right' : ''}`} aria-label={`Elenco do ${t.nome}`}>
       <TimeMini t={t} tamanho={64} nome={false} />

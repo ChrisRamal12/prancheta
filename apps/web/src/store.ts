@@ -20,6 +20,8 @@ interface Estado {
   resumo: Resumo | null;
   versao: number;
   ocupado: string | null;
+  /** se a tela de carregamento genérica deve cobrir a tela (o avanço de dias usa a própria tela "Passando os dias") */
+  ocupadoTela: boolean;
   avisos: Aviso[];
   /** modo foco (partida ao vivo): esconde cabeçalho e navegação para não sair sem querer */
   foco: boolean;
@@ -29,7 +31,7 @@ interface Estado {
   atualizar(): Promise<void>;
   comando(cmd: Comando, opts?: { silencioso?: boolean; admin?: boolean }): Promise<{ ok: boolean; msg: string }>;
   avisar(texto: string, tipo?: Aviso['tipo']): void;
-  setOcupado(t: string | null): void;
+  setOcupado(t: string | null, tela?: boolean): void;
   setFoco(f: boolean): void;
   sair(): void;
   setEnviarServidor(f: Estado['enviarServidor']): void;
@@ -45,6 +47,7 @@ export const useJogo = create<Estado>((set, get) => ({
   resumo: null,
   versao: 0,
   ocupado: null,
+  ocupadoTela: true,
   avisos: [],
   foco: false,
   enviarServidor: null,
@@ -76,8 +79,8 @@ export const useJogo = create<Estado>((set, get) => ({
     set((s) => ({ avisos: [...s.avisos.slice(-3), { id, texto, tipo }] }));
     setTimeout(() => set((s) => ({ avisos: s.avisos.filter((a) => a.id !== id) })), 4200);
   },
-  setOcupado(t) {
-    set({ ocupado: t });
+  setOcupado(t, tela = true) {
+    set({ ocupado: t, ocupadoTela: tela });
   },
   setFoco(foco) {
     set({ foco });

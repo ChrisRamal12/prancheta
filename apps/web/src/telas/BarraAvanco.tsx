@@ -17,6 +17,8 @@ function AvancoSolo() {
   const ocupado = useJogo((s) => s.ocupado);
   const slot = useJogo((s) => s.slot);
   const [resultado, setResultado] = useState<ResultadoTurno | null>(null);
+  // enquanto o motor simula, a tela "Passando os dias" já fica aberta a partir do dia atual
+  const [simulando, setSimulando] = useState<{ de: number; data: string; texto: string } | null>(null);
   const [jogoFeito, setJogoFeito] = useState<string | null>(null);
   const nav = useNavigate();
   const pendencias = r ? r.pendencias.ofertasRecebidas + r.pendencias.entrevistas + r.pendencias.empregos : 0;
@@ -26,7 +28,9 @@ function AvancoSolo() {
     const st = useJogo.getState();
     // o turno para no próximo compromisso, no máximo 7 dias à frente
     const dias = r.proximo ? r.proximo.dia - r.dia : Infinity;
-    st.setOcupado(dias <= 7 ? (dias <= 1 ? 'Avançando para o dia do jogo…' : `Avançando ${dias} dias até o jogo…`) : 'Avançando a semana…');
+    const texto = dias <= 7 ? (dias <= 1 ? 'Avançando para o dia do jogo…' : `Avançando ${dias} dias até o jogo…`) : 'Avançando a semana…';
+    st.setOcupado(texto, false);
+    setSimulando({ de: r.dia, data: r.data, texto });
     try {
       const meuJogo = r.jogoHoje;
       const res = await motor.avancar();
@@ -38,6 +42,7 @@ function AvancoSolo() {
       st.avisar(e instanceof Error ? e.message : String(e), 'erro');
     } finally {
       st.setOcupado(null);
+      setSimulando(null);
     }
   }
 
@@ -58,6 +63,7 @@ function AvancoSolo() {
           )}
         </button>
       )}
+      {simulando && !resultado && <PassandoDias de={simulando.de} ate={null} simulando={simulando} onFim={() => {}} />}
       {resultado && (
         <PassandoDias
           de={resultado.diaInicial}
@@ -65,6 +71,8 @@ function AvancoSolo() {
           onFim={() => {
             setResultado(null);
             nav('/jogo');
+            // no dia do jogo o card "Hoje tem jogo" fica no topo do painel
+            window.scrollTo(0, 0);
           }}
           extra={
             <>

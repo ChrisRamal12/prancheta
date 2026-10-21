@@ -13,7 +13,7 @@ const DICAS = [
 
 /** Tela de carregamento sobreposta enquanto o motor simula (avanço de dias, rodadas da liga, abertura do mundo). */
 export function Carregamento() {
-  const ocupado = useJogo((s) => s.ocupado);
+  const ocupado = useJogo((s) => (s.ocupadoTela ? s.ocupado : null));
   const [dica, setDica] = useState(0);
   const [visivel, setVisivel] = useState(false);
   useEffect(() => {

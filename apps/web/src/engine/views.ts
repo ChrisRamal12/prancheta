@@ -844,8 +844,10 @@ function partida(w: WorldState, _h: string, a: { id: string }) {
   const r = f.res;
   return {
     fixture: fixtureView(w, f),
-    res: r ? { ...r, nomes: nomes([...Object.keys(r.notas), ...r.gols.map((g) => g.jogador), ...r.cartoes.map((c) => c.jogador), ...r.lesoes.map((l) => l.jogador), ...(r.mvp ? [r.mvp] : [])]) } : null,
+    res: r ? { ...r, nomes: nomes([...Object.keys(r.notas), ...r.gols.flatMap((g) => (g.assist ? [g.jogador, g.assist] : [g.jogador])), ...r.cartoes.map((c) => c.jogador), ...r.lesoes.map((l) => l.jogador), ...(r.mvp ? [r.mvp] : [])]) } : null,
     temReplay: !!f.replay,
+    // estádio do mandante (em campo neutro não há "casa")
+    estadio: !f.neutro && w.clubs[f.casa] ? { nome: w.clubs[f.casa].estadio.nome, cap: w.clubs[f.casa].estadio.cap, cidade: w.clubs[f.casa].cidade } : null,
   };
 }
 
