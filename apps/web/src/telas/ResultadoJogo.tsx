@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useView } from '../ui/hooks';
+import { useJogo } from '../store';
 import { Modal } from '../ui/comp';
 import type { ViewData } from '../engine/views';
 import { TimeMini } from './Painel';
@@ -135,4 +136,15 @@ export function ResultadoJogo({ id, aberto, onFechar, onDetalhes }: { id: string
       )}
     </Modal>
   );
+}
+
+/**
+ * Liga: depois do "Simular na rodada", a partida só é jogada quando a rodada avança.
+ * Fica montado no layout e abre o popup assim que a partida aguardada tiver resultado.
+ */
+export function ResultadoAguardado() {
+  const id = useJogo((s) => s.resultadoAguardado);
+  const { dados } = useView('partida', { id }, !!id);
+  if (!id || !dados?.res) return null;
+  return <ResultadoJogo id={id} aberto onFechar={() => useJogo.getState().setResultadoAguardado(null)} />;
 }

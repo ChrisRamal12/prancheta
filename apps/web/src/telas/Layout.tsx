@@ -4,6 +4,7 @@ import { useJogo } from '../store';
 import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
 import { BarraAvanco } from './BarraAvanco';
+import { ResultadoAguardado } from './ResultadoJogo';
 import { Icone, type NomeIcone } from '../ui/icones';
 import { SairCarreira } from '../ui/SairCarreira';
 
@@ -178,6 +179,7 @@ export function Layout() {
           </div>
         </div>
       )}
+      <ResultadoAguardado />
       <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
         {avisos.map((a) => (
           <div key={a.id} className={`surgir pointer-events-auto max-w-md rounded-xl px-4 py-2 text-sm font-medium shadow-lg ${a.tipo === 'erro' ? 'bg-tijolo text-white' : a.tipo === 'ok' ? 'bg-grama text-black' : 'border border-linha bg-lousa-3 text-giz'}`}>

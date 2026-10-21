@@ -25,6 +25,8 @@ interface Estado {
   avisos: Aviso[];
   /** modo foco (partida ao vivo): esconde cabeçalho e navegação para não sair sem querer */
   foco: boolean;
+  /** liga: partida que o jogador mandou simular; o resultado aparece quando a rodada for processada */
+  resultadoAguardado: string | null;
   /** envia o comando também ao servidor (multiplayer) */
   enviarServidor: ((cmd: Comando) => Promise<boolean>) | null;
   setCarregado(modo: ModoJogo, slot: string | null, ligaId?: string | null): Promise<void>;
@@ -33,6 +35,7 @@ interface Estado {
   avisar(texto: string, tipo?: Aviso['tipo']): void;
   setOcupado(t: string | null, tela?: boolean): void;
   setFoco(f: boolean): void;
+  setResultadoAguardado(id: string | null): void;
   sair(): void;
   setEnviarServidor(f: Estado['enviarServidor']): void;
 }
@@ -50,6 +53,7 @@ export const useJogo = create<Estado>((set, get) => ({
   ocupadoTela: true,
   avisos: [],
   foco: false,
+  resultadoAguardado: null,
   enviarServidor: null,
   async setCarregado(modo, slot, ligaId = null) {
     set({ carregado: true, modo, slot, ligaId });
@@ -85,9 +89,12 @@ export const useJogo = create<Estado>((set, get) => ({
   setFoco(foco) {
     set({ foco });
   },
+  setResultadoAguardado(resultadoAguardado) {
+    set({ resultadoAguardado });
+  },
   sair() {
     gravarSessao(null);
-    set({ carregado: false, resumo: null, slot: null, ligaId: null, enviarServidor: null });
+    set({ carregado: false, resumo: null, slot: null, ligaId: null, enviarServidor: null, resultadoAguardado: null });
   },
   setEnviarServidor(f) {
     set({ enviarServidor: f });

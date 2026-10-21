@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLiga } from '../liga/ligaStore';
 import { FORMACOES, NOMES_FORMACAO, type Formacao, type Papel, type Tatica } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
@@ -53,8 +54,11 @@ export function DiaDeJogo({
   iniciar?: 'aovivo' | 'simular';
   onIniciado?: () => void;
 }) {
+  // dispara uma vez só (o StrictMode do React roda efeitos duas vezes no desenvolvimento: simularia dois jogos)
+  const iniciado = useRef<string | null>(null);
   useEffect(() => {
-    if (!iniciar) return;
+    if (!iniciar || iniciado.current === iniciar) return;
+    iniciado.current = iniciar;
     onIniciado?.();
     if (iniciar === 'aovivo') onAoVivo();
     else onSimular();
@@ -63,6 +67,9 @@ export function DiaDeJogo({
   const { dados: tat } = useView('tatica', { alvo });
   const { dados: previa } = useView('previaPartida', { id: f.id });
   const comando = useJogo((s) => s.comando);
+  const modoJogo = useJogo((s) => s.modo);
+  const liga = useLiga();
+  const aguardando = modoJogo === 'liga' && liga.euPronto;
   const [verPrevia, setVerPrevia] = useState(false);
   const meu = meuLado === 0 ? f.casa : f.fora;
   async function mudar(p: Partial<Tatica>) {
@@ -131,13 +138,20 @@ export function DiaDeJogo({
         ▶ Jogar e assistir
       </button>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button className="btn btn-sec py-3" onClick={onSimular} disabled={ocupado}>
-          Simular rápido
-        </button>
+        {aguardando ? (
+          <button className="btn btn-sec py-3 text-grama" onClick={() => void liga.marcarPronto(false)} title="Toque para desmarcar">
+            Pronto ✓ {liga.prontos}/{liga.ativos}
+          </button>
+        ) : (
+          <button className="btn btn-sec py-3" onClick={onSimular} disabled={ocupado}>
+            {modoJogo === 'liga' ? 'Simular na rodada' : 'Simular rápido'}
+          </button>
+        )}
         <button className="btn btn-sec py-3" onClick={() => setVerPrevia(true)}>
           Ver prévia
         </button>
       </div>
+      {aguardando && <p className="mt-2 text-center text-xs text-giz-3">A rodada avança quando mais da metade dos treinadores estiver pronta (ou o admin forçar). O resultado aparece aqui.</p>}
       <button className="btn btn-fantasma mt-2 w-full text-sm" onClick={onTatica}>
         Ajustar escalação completa
       </button>

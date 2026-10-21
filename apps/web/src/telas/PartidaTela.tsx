@@ -10,6 +10,7 @@ import { PlayerPartida, PainelStats } from '../match/PlayerPartida';
 import { PosJogo, Notas } from '../match/PosJogo';
 import { TimeMini } from './Painel';
 import { DiaDeJogo } from './DiaDeJogo';
+import { useLiga } from '../liga/ligaStore';
 import { ResultadoJogo } from './ResultadoJogo';
 
 type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number> };
@@ -22,6 +23,7 @@ export default function PartidaTela() {
   const nav = useNavigate();
   const [estado, setEstado] = useState<Estado>({ modo: 'pre' });
   const [ocupado, setOcupado] = useState(false);
+  const ocupadoGlobal = useJogo((s) => s.ocupado);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   // popup de resultado depois do "simular rápido"
   const [resultadoRapido, setResultadoRapido] = useState(false);
@@ -70,6 +72,8 @@ export default function PartidaTela() {
 
   async function concluirDia(cmds: TimedCommand[]) {
     const st = useJogo.getState();
+    // ocupado desde já: até o dia fechar, voltar ao painel mostraria o mesmo jogo como "hoje" (e daria para simulá-lo de novo)
+    if (modoJogo !== 'liga') st.setOcupado('Fechando a rodada…');
     await motor.comandosPartida(f.id, cmds);
     if (modoJogo === 'liga') {
       const enviar = st.enviarServidor;
@@ -80,7 +84,6 @@ export default function PartidaTela() {
       st.avisar('Partida registrada. O resultado oficial sai quando a rodada avançar.', 'ok');
       return;
     }
-    st.setOcupado('Fechando a rodada…');
     try {
       await motor.avancar();
       await st.atualizar();
@@ -94,10 +97,17 @@ export default function PartidaTela() {
 
   async function simular() {
     if (modoJogo === 'liga') {
+      // na liga a partida é simulada quando a rodada avança (todos prontos ou o admin força)
+      const liga = useLiga.getState();
+      if (!liga.euPronto) await liga.marcarPronto(true);
+      useJogo.getState().setResultadoAguardado(f.id);
+      useJogo.getState().avisar('Pronto! Sua partida será simulada quando a rodada avançar — o resultado aparece aqui.', 'ok');
       nav('/jogo');
       return;
     }
     const st = useJogo.getState();
+    // um toque só: um segundo pedido com o motor ocupado simularia também o jogo seguinte
+    if (st.ocupado) return;
     st.setOcupado('Simulando a partida…');
     try {
       await motor.avancar();
@@ -155,11 +165,11 @@ export default function PartidaTela() {
         <Cartao titulo="Fim de jogo">
           <p className="text-sm text-giz-2">{modoJogo === 'liga' ? 'Sua partida foi registrada. O resultado vale quando a rodada avançar.' : 'Resultado processado. Os demais jogos do dia também foram simulados.'}</p>
           <div className="mt-2 flex gap-2">
-            <button className="btn btn-primario" onClick={() => nav('/jogo')}>
+            <button className="btn btn-primario" onClick={() => nav('/jogo')} disabled={!!ocupadoGlobal}>
               Voltar ao painel
             </button>
             {modoJogo !== 'liga' && (
-              <button className="btn btn-sec" onClick={() => setEstado({ modo: 'pre' })}>
+              <button className="btn btn-sec" onClick={() => setEstado({ modo: 'pre' })} disabled={!!ocupadoGlobal}>
                 Ver relatório
               </button>
             )}
