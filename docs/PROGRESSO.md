@@ -74,6 +74,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Recarregar a página** retoma o save/liga aberto na mesma tela.
 - **Mensagem de avanço** correta ("Avançando N dias até o jogo" / "Avançando a semana").
 - **Seções recolhíveis** (atributos, posições, personalidade, papéis, cobradores, finanças etc.), lembradas no navegador.
+- **20 temporadas só com IA com a base ampliada** (`npm run sim:20`, ~19 min): sem erros e sem competições presas; ~31,6 mil jogadores ativos estáveis; top-100 86–88; caixa mediano da Série A entre R$ 162 mi e R$ 298 mi, dívida média ~R$ 1 mi, folha/receita da Série A 0,32–0,59; 2,3–2,7 gols por jogo; campeões variados.
 - **Mercado** em lista com rosto, bandeira, selos (suspenso/emprestado/livre/à venda), interesse do jogador em vir para o seu clube, valor e overall; filtros extras num painel recolhível. Craques jovens de clubes de ponta no exterior recusam o futebol brasileiro.
 
 ## Como jogar com os amigos
