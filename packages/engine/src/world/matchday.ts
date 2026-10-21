@@ -1,4 +1,4 @@
-import type { Club, Competition, Escalacao, Fixture, Nation, Player, Tatica, WorldState } from '../types';
+import type { Club, Competition, Escalacao, Fixture, Formacao, Nation, Player, Tatica, WorldState } from '../types';
 import { MatchSim } from '../match/engine';
 import type { MatchInput, MatchOutput, TeamSheet, TimedCommand } from '../match/types';
 import {
@@ -75,7 +75,14 @@ export function montarFicha(w: WorldState, f: Fixture, time: string, casa: boole
   } else {
     const coach = info.coach ? w.coaches[info.coach] : undefined;
     const pref = coach?.estilo ?? info.tatica.formacao;
-    const form = formacaoIA(pref, jogadores);
+    // avaliar todas as formações custa caro: a escolha fica guardada no time e é refeita a cada 7 dias
+    const ent = w.clubs[time] ?? w.nations[time];
+    let form: Formacao;
+    if (ent?.formacaoIA && f.dia - ent.formacaoIA.dia < 7) form = ent.formacaoIA.f;
+    else {
+      form = formacaoIA(pref, jogadores);
+      if (ent) ent.formacaoIA = { f: form, dia: f.dia };
+    }
     const advJog = disponiveis(w, adversario, comp, f.dia);
     tatica = taticaIA(info.tatica, forcaElenco(jogadores), forcaElenco(advJog), casa, form);
     const poupar = comp.importancia <= 2 ? 0.8 : comp.importancia === 3 ? 0.3 : 0;

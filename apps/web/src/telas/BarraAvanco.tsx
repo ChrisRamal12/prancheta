@@ -24,7 +24,7 @@ function AvancoSolo() {
   async function avancar() {
     if (!r) return;
     const st = useJogo.getState();
-    st.setOcupado('Simulando…');
+    st.setOcupado(r.proximo ? 'Avançando até o próximo jogo…' : 'Avançando a semana…');
     try {
       const meuJogo = r.jogoHoje;
       const res = await motor.avancar();

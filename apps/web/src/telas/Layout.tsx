@@ -55,7 +55,8 @@ export function Layout() {
   const avisos = useJogo((s) => s.avisos);
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
-  const grupos = modo === 'liga' ? [{ nome: 'Liga', itens: [ITEM_LIGA] }, ...GRUPOS] : GRUPOS;
+  // nas ligas o editor de elencos fica travado (o mundo é compartilhado)
+  const grupos = modo === 'liga' ? [{ nome: 'Liga', itens: [ITEM_LIGA] }, ...GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => i.to !== '/editor') }))] : GRUPOS;
   const secundarios = grupos.flatMap((g) => g.itens).filter((i) => !PRINCIPAIS.includes(i));
   return (
     <div className="flex min-h-full">

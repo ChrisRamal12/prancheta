@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ATTR_NOMES, type Pos } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
-import { useLiga } from '../liga/ligaStore';
 import { Abas, Cartao, Carregando, Modal, PosBadge, useDebounce, Vazio } from '../ui/comp';
 import { carregarOverridesLocais, salvarOverrideLocal, baixarOverrides } from '../editor/overrides';
 
@@ -169,17 +168,21 @@ function EditarClubes() {
 
 export default function Editor() {
   const modo = useJogo((s) => s.modo);
-  const souAdmin = useLiga((s) => s.souAdmin);
   const [aba, setAba] = useState<'jogadores' | 'clubes' | 'exportar'>('jogadores');
   const [texto, setTexto] = useState('');
   const t = useDebounce(texto, 300);
   const { dados } = useView('editorBusca', { texto: t });
   const [edit, setEdit] = useState<Jog | null>(null);
-  if (modo === 'liga' && !souAdmin) return <Cartao titulo="Editor de elencos"><Vazio>Na liga, apenas o administrador pode editar elencos e clubes.</Vazio></Cartao>;
+  if (modo === 'liga')
+    return (
+      <Cartao titulo="Editor de elencos">
+        <Vazio>🔒 O editor fica travado nas ligas entre amigos: o mundo é o mesmo para todos e ninguém pode mexer nos elencos no meio da disputa. Use o editor no modo solo — correções exportadas para o overrides.json passam a valer nas ligas novas.</Vazio>
+      </Cartao>
+    );
   return (
     <div>
       <h1 className="titulo-placar mb-1 text-2xl">Editor de elencos</h1>
-      <p className="mb-3 text-sm text-giz-3">Corrija nomes, posições, atributos e clubes. As mudanças valem neste mundo {modo === 'liga' ? '(enviadas a todos os jogadores da liga)' : ''} e também ficam salvas como correções locais, que você pode exportar para o arquivo <code>packages/data/seeds/overrides.json</code>.</p>
+      <p className="mb-3 text-sm text-giz-3">Corrija nomes, posições, atributos e clubes. As mudanças valem neste mundo e também ficam salvas como correções locais, que você pode exportar para o arquivo <code>packages/data/seeds/overrides.json</code>.</p>
       <Abas abas={[{ id: 'jogadores', nome: 'Jogadores' }, { id: 'clubes', nome: 'Clubes' }, { id: 'exportar', nome: 'Exportar correções' }]} atual={aba} onChange={setAba} />
       {aba === 'jogadores' && (
         <Cartao>

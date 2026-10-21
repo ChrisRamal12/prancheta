@@ -262,6 +262,8 @@ export interface Diretoria {
 export type Meta = 'titulo' | 'final' | 'g4' | 'g6' | 'classificar' | 'meio' | 'evitar_queda' | 'acesso' | 'fase' | 'semi';
 
 export interface Club {
+  /** formação escolhida pela IA (reavaliada a cada 7 dias) */
+  formacaoIA?: { f: Formacao; dia: Day };
   id: string;
   nome: string;
   curto: string;
@@ -320,6 +322,8 @@ export interface Club {
 export type Confed = 'CONMEBOL' | 'UEFA' | 'CAF' | 'AFC' | 'CONCACAF' | 'OFC';
 
 export interface Nation {
+  /** formação escolhida pela IA (reavaliada a cada 7 dias) */
+  formacaoIA?: { f: Formacao; dia: Day };
   id: string; // código FIFA (BRA)
   nome: string;
   confed: Confed;

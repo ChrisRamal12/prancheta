@@ -236,3 +236,20 @@ body {
 .surgir {
   animation: surgir 0.25s ease both;
 }
+
+/* tela de carregamento: bola atravessando o campo e barra indeterminada */
+@keyframes bola-campo {
+  0% { left: 8%; }
+  50% { left: calc(92% - 1.25rem); }
+  100% { left: 8%; }
+}
+.bola-carregando {
+  animation: bola-campo 1.6s ease-in-out infinite;
+}
+@keyframes barra-vai-vem {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.barra-carregando {
+  animation: barra-vai-vem 1.1s ease-in-out infinite;
+}

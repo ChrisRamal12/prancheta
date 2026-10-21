@@ -52,14 +52,21 @@ function fatorCond(cond: number): number {
 const ORDEM_SLOTS: Pos[] = ['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'ATA', 'MC', 'MEI', 'PD', 'PE'];
 
 /** Escalação automática para uma formação. `poupar` (0-1) aumenta o peso da condição física. */
-export function escalarAuto(jogadores: Player[], formacao: Formacao, poupar = 0): Escalacao {
+export function escalarAuto(jogadores: Player[], formacao: Formacao, poupar = 0, otimizar = true): Escalacao {
   const slots = FORMACOES[formacao];
   const titulares: (string | null)[] = slots.map(() => null);
   const usados = new Set<string>();
+  const memo = new Map<Player, Partial<Record<Pos, number>>>();
   const score = (p: Player, pos: Pos) => {
+    let mp = memo.get(p);
+    if (!mp) memo.set(p, (mp = {}));
+    const m = mp[pos];
+    if (m !== undefined) return m;
     const cf = fatorCond(p.cond);
     const fc = poupar > 0 ? cf * cf : cf;
-    return overallAt(p, pos) * (poupar > 0.5 && p.cond < 92 ? fc * 0.92 : fc) * (0.97 + 0.06 * (p.forma / 100));
+    const v = overallAt(p, pos) * (poupar > 0.5 && p.cond < 92 ? fc * 0.92 : fc) * (0.97 + 0.06 * (p.forma / 100));
+    mp[pos] = v;
+    return v;
   };
   const idxPorOrdem = slots.map((s, i) => ({ s, i })).sort((a, b) => ORDEM_SLOTS.indexOf(a.s.pos) - ORDEM_SLOTS.indexOf(b.s.pos));
   for (const { s, i } of idxPorOrdem) {
@@ -77,6 +84,73 @@ export function escalarAuto(jogadores: Player[], formacao: Formacao, poupar = 0)
       titulares[i] = best.id;
       usados.add(best.id);
     }
+  }
+  // otimização local: o preenchimento vaga a vaga pode deixar um craque no banco (ex.: dois meias para uma vaga);
+  // troca titular↔reserva e titular↔titular enquanto o total melhorar
+  const porId = new Map(jogadores.map((p) => [p.id, p]));
+  const topBanco = () => jogadores.filter((p) => !usados.has(p.id)).sort((a, b) => score(b, b.pos) - score(a, a.pos)).slice(0, 6);
+  for (let rodada = 0; otimizar && rodada < 4; rodada++) {
+    let melhorou = false;
+    let banco = topBanco();
+    for (let i = 0; i < slots.length; i++) {
+      const ai = titulares[i];
+      if (!ai) continue;
+      const pa = porId.get(ai)!;
+      for (let k = i + 1; k < slots.length; k++) {
+        const ak = titulares[k];
+        if (!ak) continue;
+        const pk = porId.get(ak)!;
+        if (score(pa, slots[k].pos) + score(pk, slots[i].pos) > score(pa, slots[i].pos) + score(pk, slots[k].pos) + 0.01) {
+          titulares[i] = ak;
+          titulares[k] = ai;
+          melhorou = true;
+          break;
+        }
+      }
+      const atual = porId.get(titulares[i]!)!;
+      let troca: Player | null = null;
+      let ganho = 0.01;
+      for (const p of jogadores) {
+        if (usados.has(p.id)) continue;
+        const g = score(p, slots[i].pos) - score(atual, slots[i].pos);
+        if (g > ganho) {
+          ganho = g;
+          troca = p;
+        }
+      }
+      if (troca) {
+        usados.delete(atual.id);
+        usados.add(troca.id);
+        titulares[i] = troca.id;
+        melhorou = true;
+        banco = topBanco();
+        continue;
+      }
+      // troca em cadeia: reserva entra na vaga i, o titular de i vai para k e o de k sai
+      const ti = porId.get(titulares[i]!)!;
+      let cadeia: { p: Player; k: number; g: number } | null = null;
+      for (let k = 0; k < slots.length; k++) {
+        const ak = titulares[k];
+        if (k === i || !ak) continue;
+        const tk = porId.get(ak)!;
+        const base = score(ti, slots[i].pos) + score(tk, slots[k].pos);
+        const ganhoMov = score(ti, slots[k].pos);
+        for (const p of banco) {
+          const g = score(p, slots[i].pos) + ganhoMov - base;
+          if (g > (cadeia?.g ?? 0.01)) cadeia = { p, k, g };
+        }
+      }
+      if (cadeia) {
+        const sai = titulares[cadeia.k]!;
+        usados.delete(sai);
+        usados.add(cadeia.p.id);
+        titulares[cadeia.k] = ti.id;
+        titulares[i] = cadeia.p.id;
+        melhorou = true;
+        banco = topBanco();
+      }
+    }
+    if (!melhorou) break;
   }
   const tit = titulares.filter((x): x is string => !!x);
   // banco: 1 goleiro + melhores restantes, buscando cobrir posições
@@ -157,7 +231,11 @@ export function avaliarFormacoes(jogadores: Player[]): { formacao: Formacao; med
       const esc = escalarAuto(jogadores, f);
       const slots = FORMACOES[f];
       const soma = esc.titulares.reduce((s, id, i) => s + overallAt(porId.get(id)!, slots[i].pos), 0);
-      return { formacao: f, media: esc.titulares.length ? soma / 11 : 0 };
+      const media = esc.titulares.length ? soma / 11 : 0;
+      // deixar um dos 4 melhores do elenco (na posição dele) fora do time custa caro
+      const craques = [...jogadores].sort((a, b) => ratingAt(b.a, b.pos) - ratingAt(a.a, a.pos)).slice(0, 4);
+      const penal = craques.filter((p) => !esc.titulares.includes(p.id)).reduce((s, p) => s + Math.max(0, ratingAt(p.a, p.pos) - media) * 0.15, 0);
+      return { formacao: f, media: media - penal };
     })
     .sort((a, b) => b.media - a.media);
 }

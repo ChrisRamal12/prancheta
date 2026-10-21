@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
 import { FORMACOES, NOMES_FORMACAO, NOMES_PAPEL, PAPEIS_POR_POS, type Escalacao, type Formacao, type Papel, type Tatica as TaticaT } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import { Cartao, Carregando, Ovr, PosBadge, Seletor, Vazio } from '../ui/comp';
 import { corOvr } from '../ui/format';
+import { Rosto } from '../ui/assets';
 import type { LinhaJogador } from '../engine/views';
 
 type JogTat = LinhaJogador & { porPos: Record<string, number> };
@@ -55,13 +57,16 @@ export function Campo({
             style={{ left: `${left}%`, top: `${top}%` }}
             aria-label={`${s.pos}: ${j?.apelido ?? 'vazio'}`}
           >
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 text-xs font-bold shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : cores[1], color: cores[1] }}>
-              <span className="num text-sm" style={{ color: cores[1] }}>
-                {v || '?'}
-              </span>
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : cores[1] }}>
+              {j ? <Rosto id={j.asset ?? j.id} nac={j.nac} cores={cores} tamanho={38} /> : <span className="num text-sm font-bold" style={{ color: cores[1] }}>?</span>}
+              {j && (
+                <span className="num absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/80 px-1 text-[11px] font-bold leading-tight" style={{ color: corOvr(v) }}>
+                  {v}
+                </span>
+              )}
               {j && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border border-black/40" style={{ background: corCond(j.cond) }} />}
             </span>
-            <span className="mt-0.5 max-w-full truncate rounded bg-black/55 px-1 text-[10px] font-semibold leading-tight text-white">{j?.apelido ?? s.pos}</span>
+            <span className="mt-1.5 max-w-full truncate rounded bg-black/55 px-1 text-[10px] font-semibold leading-tight text-white">{j?.apelido ?? s.pos}</span>
           </button>
         );
       })}
@@ -100,6 +105,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const [t, setT] = useState<TaticaT | null>(null);
   const [esc, setEsc] = useState<Escalacao | null>(null);
   const [sel, setSel] = useState<number | null>(null);
+  const [selBanco, setSelBanco] = useState<string | null>(null);
   const [mudou, setMudou] = useState(false);
   const [predefs, setPredefs] = useState<Predefinicao[]>([]);
   const [nomePred, setNomePred] = useState('');
@@ -119,6 +125,10 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const slots = FORMACOES[t.formacao];
   const naPos = (j: JogTat, i: number) => j.porPos[slots[i].pos] ?? j.ovr;
   const bancoBase = dados.jogadores.filter((j) => !esc.titulares.includes(j.id)) as JogTat[];
+  const reservasLista = esc.reservas.map((id) => porId[id]).filter(Boolean) as JogTat[];
+  const ordenarParaSel = (xs: JogTat[]) => (sel !== null ? [...xs].sort((a, b) => Number(indisponivel(a, alvo)) - Number(indisponivel(b, alvo)) || naPos(b, sel) - naPos(a, sel)) : xs);
+  const foraDaLista = ordenarParaSel(bancoBase.filter((j) => !esc.reservas.includes(j.id)));
+  const reservasOrdenadas = ordenarParaSel(reservasLista);
   // com uma posição selecionada, o elenco é ordenado pela adequação a ela
   const banco = sel !== null ? [...bancoBase].sort((a, b) => Number(indisponivel(a, alvo)) - Number(indisponivel(b, alvo)) || naPos(b, sel) - naPos(a, sel)) : bancoBase;
   const sugestoes = sel !== null ? banco.filter((j) => !indisponivel(j, alvo)).slice(0, 5) : [];
@@ -148,10 +158,48 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     setSel(null);
     setMudou(true);
   };
-  const toggleReserva = (id: string) => {
-    const r = esc.reservas.includes(id) ? esc.reservas.filter((x) => x !== id) : [...esc.reservas, id].slice(0, 12);
-    setEsc({ ...esc, reservas: r });
+  /** Clique num reserva: entra em campo (se há posição escolhida) ou fica marcado para trocar com alguém do elenco. */
+  const clicarReserva = (id: string) => {
+    if (sel !== null) return colocar(id);
+    setSelBanco(selBanco === id ? null : id);
+  };
+  /** Clique em alguém do elenco: entra em campo, troca com o reserva marcado ou vai para o banco se houver vaga. */
+  const clicarElenco = (id: string) => {
+    if (sel !== null) return colocar(id);
+    if (selBanco) {
+      setEsc({ ...esc, reservas: esc.reservas.map((r) => (r === selBanco ? id : r)) });
+      setSelBanco(null);
+      setMudou(true);
+      return;
+    }
+    if (esc.reservas.length < 12) {
+      setEsc({ ...esc, reservas: [...esc.reservas, id] });
+      setMudou(true);
+    }
+  };
+  const tirarDoBanco = (id: string) => {
+    setEsc({ ...esc, reservas: esc.reservas.filter((x) => x !== id) });
+    if (selBanco === id) setSelBanco(null);
     setMudou(true);
+  };
+  const linhaJog = (j: JogTat, ativo: boolean, onClick: () => void, extra?: React.ReactNode) => {
+    const v = sel !== null ? naPos(j, sel) : j.ovr;
+    return (
+      <li key={j.id}>
+        <div className={`linha-lista flex items-center gap-2 px-2 py-1.5 text-sm transition ${ativo ? 'ring-1 ring-canario' : ''} ${indisponivel(j, alvo) ? 'opacity-50' : ''}`}>
+          <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={onClick}>
+            <Rosto id={j.asset ?? j.id} nac={j.nac} tamanho={30} />
+            <PosBadge pos={j.pos} />
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {j.apelido} {j.lesao ? '✚' : ''} {j.suspenso ? '(susp.)' : ''}
+            </span>
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: corCond(j.cond) }} title={`Condição ${j.cond}%`} />
+            <Ovr v={v} />
+          </button>
+          {extra}
+        </div>
+      </li>
+    );
   };
   async function salvar() {
     if (!t || !esc) return;
@@ -273,6 +321,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
                   const dif = atualSel ? v - naPos(atualSel, sel) : 0;
                   return (
                     <button key={j.id} onClick={() => colocar(j.id)} className="flex w-full items-center gap-2 rounded-lg bg-lousa-2 px-2.5 py-2 text-left text-sm transition hover:bg-lousa-3">
+                      <Rosto id={j.asset ?? j.id} nac={j.nac} tamanho={28} />
                       <PosBadge pos={j.pos} />
                       <span className="min-w-0 flex-1 truncate font-medium">{j.apelido}</span>
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: corCond(j.cond) }} title={`Condição ${j.cond}%`} />
@@ -311,23 +360,25 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             ))}
           </ul>
         </Cartao>
-        <Cartao titulo={`Banco e elenco (${esc.reservas.length}/12 no banco)`}>
-          <ul className="max-h-80 divide-y divide-white/5 overflow-y-auto">
-            {banco.map((j) => (
-              <li key={j.id} className={`flex items-center gap-2 py-1.5 text-sm ${indisponivel(j, alvo) ? 'opacity-50' : ''}`}>
-                <PosBadge pos={j.pos} />
-                <button className="min-w-0 flex-1 truncate text-left font-medium" onClick={() => colocar(j.id)} disabled={sel === null}>
-                  {j.apelido} {j.lesao ? '✚' : ''} {j.suspenso ? '(susp.)' : ''}
-                </button>
-                <span className="num w-8 text-right" style={{ color: corOvr(sel !== null ? (j.porPos[slots[sel].pos] ?? j.ovr) : j.ovr) }}>
-                  {sel !== null ? (j.porPos[slots[sel].pos] ?? j.ovr) : j.ovr}
-                </span>
-                <span className="h-2 w-2 rounded-full" style={{ background: corCond(j.cond) }} title={`Condição ${j.cond}%`} />
-                <label className="flex items-center gap-1 text-xs text-giz-3">
-                  <input type="checkbox" checked={esc.reservas.includes(j.id)} onChange={() => toggleReserva(j.id)} /> banco
-                </label>
-              </li>
-            ))}
+        <Cartao
+          titulo={`Banco (${esc.reservas.length}/12)`}
+          acao={<span className="text-xs text-giz-3">{selBanco ? 'toque em alguém do elenco para trocar' : 'montado pela IA · toque para trocar'}</span>}
+        >
+          <ul className="space-y-1.5">
+            {reservasOrdenadas.map((j) =>
+              linhaJog(j, selBanco === j.id, () => clicarReserva(j.id),
+                <button className="btn btn-fantasma px-2 py-1 text-xs" onClick={() => tirarDoBanco(j.id)} aria-label={`Tirar ${j.apelido} do banco`} title="Tirar do banco">
+                  ✕
+                </button>,
+              ),
+            )}
+            {!reservasOrdenadas.length && <li className="text-xs text-giz-3">Banco vazio: toque em jogadores do elenco para relacioná-los.</li>}
+          </ul>
+        </Cartao>
+        <Cartao titulo={`Elenco (${foraDaLista.length} fora da lista)`}>
+          <ul className="max-h-96 space-y-1.5 overflow-y-auto pr-1">
+            {foraDaLista.map((j) => linhaJog(j, false, () => clicarElenco(j.id)))}
+            {!foraDaLista.length && <li className="text-xs text-giz-3">Todos os jogadores estão relacionados.</li>}
           </ul>
         </Cartao>
       </div>
@@ -391,6 +442,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
               const j = porId[id];
               return (
                 <li key={i} className="flex items-center gap-2">
+                  {j && <Rosto id={j.asset ?? j.id} nac={j.nac} tamanho={26} />}
                   <PosBadge pos={slots[i]?.pos ?? '?'} />
                   <span className="flex-1 truncate">{j?.apelido ?? '—'}</span>
                   {j && <Ovr v={j.porPos[slots[i].pos] ?? j.ovr} />}

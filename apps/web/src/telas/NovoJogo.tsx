@@ -101,6 +101,7 @@ export function NovoJogo() {
   async function comecar() {
     if (!clube) return;
     setCriando(true);
+    useJogo.getState().setOcupado('Montando sua carreira…');
     try {
       if (exclusivo) await motor.aplicarNaBase([{ seq: 0, humano: 'solo', cmd: { tipo: 'admin_config', modo: 'exclusivo' }, admin: true }]);
       const r = await motor.aplicarNaBase([{ seq: 1, humano: 'solo', cmd: { tipo: 'assumir', nome: nome.trim() || 'Professor', clube } }]);
@@ -113,6 +114,8 @@ export function NovoJogo() {
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
       setCriando(false);
+    } finally {
+      useJogo.getState().setOcupado(null);
     }
   }
 

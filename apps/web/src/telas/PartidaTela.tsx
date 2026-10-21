@@ -35,6 +35,7 @@ export default function PartidaTela() {
 
   async function jogarAoVivo() {
     setOcupado(true);
+    useJogo.getState().setOcupado('Preparando a partida…');
     try {
       const input = await motor.partidaInput(f.id);
       input.ctx.eventos = true;
@@ -42,6 +43,7 @@ export default function PartidaTela() {
       setEstado({ modo: 'aovivo', sim, input, meuTime: meuLado ?? 0 });
     } finally {
       setOcupado(false);
+      useJogo.getState().setOcupado(null);
     }
   }
 
@@ -57,7 +59,7 @@ export default function PartidaTela() {
       st.avisar('Partida registrada. O resultado oficial sai quando a rodada avançar.', 'ok');
       return;
     }
-    st.setOcupado('Fechando o dia…');
+    st.setOcupado('Fechando a rodada…');
     try {
       await motor.avancar();
       await st.atualizar();
@@ -75,7 +77,7 @@ export default function PartidaTela() {
       return;
     }
     const st = useJogo.getState();
-    st.setOcupado('Simulando…');
+    st.setOcupado('Simulando a partida…');
     try {
       await motor.avancar();
       await st.atualizar();

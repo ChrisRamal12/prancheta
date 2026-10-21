@@ -15,11 +15,11 @@ export const CURADORIA: Item[] = [
   // ── elite mundial ──
   ['Kylian Mbappé', 91, 'ATA'], ['Erling Haaland', 91, 'ATA'], ['Lamine Yamal', 90, 'PD'], ['Ousmane Dembélé', 90, 'PD'],
   ['Vinícius Júnior', 89, 'PE'], ['Mohamed Salah', 89, 'PD'], ['Harry Kane', 89, 'ATA'], ['Jude Bellingham', 89, 'MEI'],
-  ['Rodri', 89, 'VOL'], ['Pedri', 89, 'MC'], ['Alisson', 89, 'GOL'], ['Thibaut Courtois', 89, 'GOL'],
+  ['Rodri', 89, 'VOL'], ['Pedri', 89, 'MC'], ['Alisson Becker', 89, 'GOL'], ['Thibaut Courtois', 89, 'GOL'],
   ['Raphinha', 88, 'PE'], ['Bukayo Saka', 88, 'PD'], ['Jamal Musiala', 88, 'MEI'], ['Florian Wirtz', 88, 'MEI'],
   ['Federico Valverde', 88, 'MC'], ['Vitinha', 88, 'MC'], ['Achraf Hakimi', 88, 'LD'], ['Virgil van Dijk', 88, 'ZAG'],
   ['Lautaro Martínez', 88, 'ATA'], ['Gianluigi Donnarumma', 88, 'GOL'], ['Martin Ødegaard', 87, 'MEI'], ['Declan Rice', 87, 'VOL'],
-  ['Moisés Caicedo', 87, 'VOL'], ['William Saliba', 87, 'ZAG'], ['Gabriel Magalhães', 87, 'ZAG'], ['Alessandro Bastoni', 87, 'ZAG'],
+  ['Moisés Caicedo', 87, 'VOL'], ['William Saliba', 87, 'ZAG', 'arsenal'], ['Gabriel Magalhães', 87, 'ZAG'], ['Alessandro Bastoni', 87, 'ZAG'],
   ['Joshua Kimmich', 87, 'VOL'], ['Cole Palmer', 87, 'MEI'], ['Khvicha Kvaratskhelia', 87, 'PE'], ['Michael Olise', 87, 'PD'],
   ['Alexander Isak', 87, 'ATA'], ['Julián Alvarez', 87, 'ATA'], ['David Raya', 87, 'GOL'], ['Jan Oblak', 87, 'GOL'],
   ['Rúben Dias', 87, 'ZAG'], ['Nuno Mendes', 86, 'LE'], ['João Neves', 86, 'MC'], ['Bruno Guimarães', 86, 'MC'],
@@ -91,6 +91,11 @@ export function aplicarCuradoria(jogadores: JogadorSeed[]): { aplicados: number;
     if (clube) cands = cands.filter((j) => j.clube === clube);
     // homônimos: fica com o mais famoso
     const j = [...cands].sort((a, b) => (b.visitas ?? 0) + b.fama * 1000 - ((a.visitas ?? 0) + a.fama * 1000))[0];
+    // proteção contra homônimos: nota de elite sem clube indicado só vale para jogador realmente conhecido
+    if (j && !clube && ovr >= 84 && (j.visitas ?? 0) < 20_000 && j.fama < 40) {
+      naoEncontrados.push(`${nome} (só homônimo pouco conhecido)`);
+      continue;
+    }
     if (!j) {
       naoEncontrados.push(nome);
       continue;

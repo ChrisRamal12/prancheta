@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { Carregamento } from './ui/Carregamento';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useJogo } from './store';
 import { Layout } from './telas/Layout';
@@ -30,6 +31,7 @@ export function App() {
   const carregado = useJogo((s) => s.carregado);
   return (
     <Suspense fallback={<Carregando />}>
+      <Carregamento />
       <Routes>
         <Route path="/" element={<Inicio />} />
         <Route path="/novo" element={<NovoJogo />} />

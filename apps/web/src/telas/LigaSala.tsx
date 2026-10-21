@@ -119,9 +119,6 @@ export default function LigaSala() {
               <button className="btn btn-sec" onClick={() => backupLiga()}>
                 Baixar backup
               </button>
-              <button className="btn btn-sec" onClick={() => nav('/editor')}>
-                Editor de elencos
-              </button>
             </div>
             <p className="mt-2 text-xs text-giz-3">O backup contém todos os comandos de todos os turnos: com ele é possível reconstruir o mundo inteiro numa liga nova.</p>
           </Cartao>
