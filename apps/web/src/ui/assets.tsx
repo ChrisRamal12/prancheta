@@ -24,7 +24,9 @@ function carregarManifest(): Promise<Manifest> {
   const remoto = import('@prancheta/data/seeds/assets-remotos.json')
     .then((m) => {
       const r = m.default as { clubes: Record<string, string>; jogadores: Record<string, string> };
-      const host = (v: string) => (v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v);
+      // t:/u: = miniaturas do Wikimedia · a:<id> = foto da API-Football (scripts/import/fotos-apifootball.ts)
+      const host = (v: string) =>
+        v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('a:') ? `https://media.api-sports.io/football/players/${v.slice(2)}.png` : v;
       const abs = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, host(v)]));
       return { clubes: abs(r.clubes), jogadores: abs(r.jogadores) };
     })

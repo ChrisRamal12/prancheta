@@ -68,6 +68,8 @@ No modo solo, menu **Editor de elencos**: corrige nome, apelido, posição, atri
 
 Por padrão o navegador carrega escudos e fotos reais direto do Wikimedia (Commons e Wikipedia em inglês): `packages/data/seeds/assets-remotos.json` guarda **só as URLs** das miniaturas (gerado por `scripts/import/assets-remotos.ts`), nenhuma imagem entra no repositório. Hoje: ~1.090 escudos e ~5.200 fotos. Sem imagem, o jogo usa o fallback procedural (escudo SVG e rosto gerados a partir do id).
 
+**Mais fotos (API-Football):** crie uma conta grátis em api-football.com, coloque a chave em `scripts/.env` (ignorado pelo git) como `APIFOOTBALL_KEY=sua-chave` e rode `npm run import:fotos`. O script casa os elencos da API com os do jogo e guarda só os IDs das fotos em `assets-remotos.json`; tudo fica em cache e, se o limite diário acabar, é só rodar de novo no dia seguinte.
+
 Para ter as imagens offline na sua máquina (elas têm prioridade sobre as remotas):
 
 ```bash
