@@ -773,5 +773,133 @@
   "vagasCdb": 3,
   "vagasD": 3,
   "fonte": "pt.wikipedia: Campeonato Roraimense de Futebol de 2026"
+ },
+ {
+  "uf": "AP",
+  "nome": "Campeonato Amapaense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "trem-desportivo-clube",
+   "independente",
+   "santana",
+   "ypiranga-ap",
+   "santos-ap",
+   "oratorio",
+   "macapa",
+   "sao-paulo-ap"
+  ],
+  "premio": 250000,
+  "vagasCdb": 1,
+  "vagasD": 1,
+  "fonte": "clubes do estado nas competições nacionais + lista editorial de clubes tradicionais (elencos gerados)"
+ },
+ {
+  "uf": "MS",
+  "nome": "Campeonato Sul-Mato-Grossense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "operario",
+   "ivinhema",
+   "pantanal",
+   "costa-rica-ms",
+   "corumbaense",
+   "dourados",
+   "aquidauanense",
+   "novo"
+  ],
+  "premio": 250000,
+  "vagasCdb": 1,
+  "vagasD": 1,
+  "fonte": "clubes do estado nas competições nacionais + lista editorial de clubes tradicionais (elencos gerados)"
+ },
+ {
+  "uf": "RN",
+  "nome": "Campeonato Potiguar",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "abc",
+   "america-de-natal",
+   "laguna",
+   "baraunas",
+   "potiguar",
+   "santa-cruz-rn",
+   "forca-e-luz",
+   "globo"
+  ],
+  "premio": 250000,
+  "vagasCdb": 1,
+  "vagasD": 1,
+  "fonte": "clubes do estado nas competições nacionais + lista editorial de clubes tradicionais (elencos gerados)"
+ },
+ {
+  "uf": "TO",
+  "nome": "Campeonato Tocantinense",
+  "formato": {
+   "tipo": "liga",
+   "classificam": 4,
+   "mata": [
+    {
+     "nome": "Semifinal",
+     "idaVolta": false
+    },
+    {
+     "nome": "Final",
+     "idaVolta": true
+    }
+   ]
+  },
+  "times": [
+   "tocantinopolis",
+   "araguaina",
+   "capital-to",
+   "interporto",
+   "uniao-to",
+   "gurupi",
+   "palmas",
+   "tocantins"
+  ],
+  "premio": 250000,
+  "vagasCdb": 1,
+  "vagasD": 1,
+  "fonte": "clubes do estado nas competições nacionais + lista editorial de clubes tradicionais (elencos gerados)"
  }
 ]

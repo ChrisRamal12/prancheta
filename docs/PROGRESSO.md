@@ -88,6 +88,19 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Voltar** no cabeçalho de todas as telas do jogo e **Sair da carreira** no Painel, na barra lateral e no menu "Mais" (salva e volta ao início).
 - Janelas (modais e a tela de dias) renderizadas no `body`, para não ficarem presas ao cabeçalho com desfoque.
 
+## Conferência com a SPEC (§2–§15)
+
+| Seção | Situação |
+|---|---|
+| §2 Stack | TS, React + Vite, Tailwind, Zustand; Supabase (Postgres, Auth, Realtime, Edge Function `cadastro`); motor TS determinístico (Vitest); partida 2D em Canvas; Playwright; Vercel. |
+| §3 Início | Mundo em 01/01/2026, calendário 2026 completo, elencos atuais com data de coleta no JSON. |
+| §4 Competições | Séries A–D, **27 estaduais** (AP, MS, RN e TO completados por `scripts/import/estaduais-complemento.ts`, elencos gerados e marcados), Copa do Brasil, Libertadores, Sul-Americana, Nordeste, Verde, Supercopa, **Recopa** (Flamengo × Lanús), Copinha, Sub-20. Ligas estrangeiras só como mercado (20 ligas). |
+| §5 Seleções | 48 da Copa + CONMEBOL, ranking dinâmico, Copa 2026, datas FIFA, convocação de 26 com liberação. **Desvio pedido pelo usuário:** o técnico não escolhe seleção no início; recebe convite pelo desempenho. |
+| §6 Multiplayer | Convite por link, maioria, trava, forçar avanço, expulsar, backup/restauração, chat, ranking (E2E com 2 treinadores passando). **Desvio pedido pelo usuário:** editor de elencos travado nas ligas (também no servidor, migração 0005). |
+| §7–§11 | Carreira, imprensa, notícias, hall da fama, prêmios individuais; elenco/tática completos; partida 2D com velocidades, pausa e pós-jogo; mercado completo com IA negociando; base, CT e finanças (SAF, organizada). |
+| §12 Dados | 21 mil jogadores reais (Wikipedia/Wikidata) validados por zod; C/D completadas com gerados; imagens só por URL/pasta local ignorada. |
+| §15 Conclusão | Deploy no ar (Vercel + Supabase), 20 temporadas só com IA sem erros e economia estável, build, lint, Vitest e E2E (solo + multiplayer) passando, README atualizado. |
+
 ## Como jogar com os amigos
 1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.
 2. **Nova liga** → escolha o clube → na sala, copie o link de convite e mande aos amigos (seleções chegam por convite durante o jogo).

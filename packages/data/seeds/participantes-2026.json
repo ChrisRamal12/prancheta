@@ -568,7 +568,10 @@
   "flamengo",
   "corinthians"
  ],
- "recopa": null,
+ "recopa": [
+  "flamengo",
+  "club-atletico-lanus"
+ ],
  "copa2026": [
   [
    "MEX",

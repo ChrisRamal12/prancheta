@@ -30275,5 +30275,467 @@
   "fundacao": 1971,
   "sitelinks": 14,
   "wiki": "en:C.D. Técnico Universitario"
+ },
+ {
+  "id": "santana",
+  "nome": "Santana Esporte Clube",
+  "curto": "Santana",
+  "sigla": "SAN",
+  "pais": "BRA",
+  "uf": "AP",
+  "cidade": "Santana",
+  "cores": [
+   "#d4202c",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Santana",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "ypiranga-ap",
+  "nome": "Ypiranga Clube",
+  "curto": "Ypiranga-AP",
+  "sigla": "YPI",
+  "pais": "BRA",
+  "uf": "AP",
+  "cidade": "Macapá",
+  "cores": [
+   "#f2c200",
+   "#0a5c2c"
+  ],
+  "estadio": {
+   "nome": "Estádio de Macapá",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "santos-ap",
+  "nome": "Santos Futebol Clube (AP)",
+  "curto": "Santos-AP",
+  "sigla": "SAP",
+  "pais": "BRA",
+  "uf": "AP",
+  "cidade": "Macapá",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Macapá",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "oratorio",
+  "nome": "Oratório Recreativo Clube",
+  "curto": "Oratório",
+  "sigla": "ORA",
+  "pais": "BRA",
+  "uf": "AP",
+  "cidade": "Macapá",
+  "cores": [
+   "#1b4fa0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Macapá",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "macapa",
+  "nome": "Esporte Clube Macapá",
+  "curto": "Macapá",
+  "sigla": "MAC",
+  "pais": "BRA",
+  "uf": "AP",
+  "cidade": "Macapá",
+  "cores": [
+   "#0a5c2c",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Macapá",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "sao-paulo-ap",
+  "nome": "São Paulo Futebol Clube (AP)",
+  "curto": "São Paulo-AP",
+  "sigla": "SPA",
+  "pais": "BRA",
+  "uf": "AP",
+  "cidade": "Macapá",
+  "cores": [
+   "#d4202c",
+   "#111111"
+  ],
+  "estadio": {
+   "nome": "Estádio de Macapá",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "costa-rica-ms",
+  "nome": "Costa Rica Esporte Clube",
+  "curto": "Costa Rica-MS",
+  "sigla": "CRE",
+  "pais": "BRA",
+  "uf": "MS",
+  "cidade": "Costa Rica",
+  "cores": [
+   "#1b4fa0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Costa Rica",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "corumbaense",
+  "nome": "Corumbaense Futebol Clube",
+  "curto": "Corumbaense",
+  "sigla": "COR",
+  "pais": "BRA",
+  "uf": "MS",
+  "cidade": "Corumbá",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Corumbá",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "dourados",
+  "nome": "Dourados Atlético Clube",
+  "curto": "Dourados",
+  "sigla": "DOU",
+  "pais": "BRA",
+  "uf": "MS",
+  "cidade": "Dourados",
+  "cores": [
+   "#d4202c",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Dourados",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "aquidauanense",
+  "nome": "Clube Esportivo Aquidauanense",
+  "curto": "Aquidauanense",
+  "sigla": "AQU",
+  "pais": "BRA",
+  "uf": "MS",
+  "cidade": "Aquidauana",
+  "cores": [
+   "#0a5c2c",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Aquidauana",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "novo",
+  "nome": "Novo Esporte Clube",
+  "curto": "Novo",
+  "sigla": "NOV",
+  "pais": "BRA",
+  "uf": "MS",
+  "cidade": "Campo Grande",
+  "cores": [
+   "#f28c00",
+   "#111111"
+  ],
+  "estadio": {
+   "nome": "Estádio de Campo Grande",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "baraunas",
+  "nome": "Associação Cultural Esporte Clube Baraúnas",
+  "curto": "Baraúnas",
+  "sigla": "BAR",
+  "pais": "BRA",
+  "uf": "RN",
+  "cidade": "Mossoró",
+  "cores": [
+   "#1b4fa0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Mossoró",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "potiguar",
+  "nome": "Associação Desportiva Potiguar",
+  "curto": "Potiguar",
+  "sigla": "POT",
+  "pais": "BRA",
+  "uf": "RN",
+  "cidade": "Mossoró",
+  "cores": [
+   "#d4202c",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Mossoró",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "santa-cruz-rn",
+  "nome": "Santa Cruz Esporte Clube (RN)",
+  "curto": "Santa Cruz-RN",
+  "sigla": "SCR",
+  "pais": "BRA",
+  "uf": "RN",
+  "cidade": "Santa Cruz",
+  "cores": [
+   "#d4202c",
+   "#111111"
+  ],
+  "estadio": {
+   "nome": "Estádio de Santa Cruz",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "forca-e-luz",
+  "nome": "Força e Luz Futebol e Cultura",
+  "curto": "Força e Luz",
+  "sigla": "FEL",
+  "pais": "BRA",
+  "uf": "RN",
+  "cidade": "Natal",
+  "cores": [
+   "#f2c200",
+   "#111111"
+  ],
+  "estadio": {
+   "nome": "Estádio de Natal",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "globo",
+  "nome": "Globo Futebol Clube",
+  "curto": "Globo",
+  "sigla": "GLO",
+  "pais": "BRA",
+  "uf": "RN",
+  "cidade": "Ceará-Mirim",
+  "cores": [
+   "#1b4fa0",
+   "#f2c200"
+  ],
+  "estadio": {
+   "nome": "Estádio de Ceará-Mirim",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "interporto",
+  "nome": "Interporto Futebol Clube",
+  "curto": "Interporto",
+  "sigla": "INT",
+  "pais": "BRA",
+  "uf": "TO",
+  "cidade": "Porto Nacional",
+  "cores": [
+   "#d4202c",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Porto Nacional",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "uniao-to",
+  "nome": "União Atlético Clube",
+  "curto": "União-TO",
+  "sigla": "UNI",
+  "pais": "BRA",
+  "uf": "TO",
+  "cidade": "Araguaína",
+  "cores": [
+   "#1b4fa0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Araguaína",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "gurupi",
+  "nome": "Gurupi Esporte Clube",
+  "curto": "Gurupi",
+  "sigla": "GUR",
+  "pais": "BRA",
+  "uf": "TO",
+  "cidade": "Gurupi",
+  "cores": [
+   "#0a5c2c",
+   "#f2c200"
+  ],
+  "estadio": {
+   "nome": "Estádio de Gurupi",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "palmas",
+  "nome": "Palmas Futebol e Regatas",
+  "curto": "Palmas",
+  "sigla": "PAL",
+  "pais": "BRA",
+  "uf": "TO",
+  "cidade": "Palmas",
+  "cores": [
+   "#0a5c2c",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Palmas",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
+ },
+ {
+  "id": "tocantins",
+  "nome": "Tocantins Esporte Clube",
+  "curto": "Tocantins",
+  "sigla": "TOC",
+  "pais": "BRA",
+  "uf": "TO",
+  "cidade": "Miracema do Tocantins",
+  "cores": [
+   "#f28c00",
+   "#1b4fa0"
+  ],
+  "estadio": {
+   "nome": "Estádio de Miracema do Tocantins",
+   "cap": 4000
+  },
+  "torcida": 8,
+  "rep": 14,
+  "divisao": null,
+  "tipo": "brasileiro",
+  "sitelinks": 0
  }
 ]

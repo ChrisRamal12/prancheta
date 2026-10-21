@@ -544,7 +544,12 @@ async function main() {
     copinha: ids(copinha),
     sub20: [...A].sort((a, b) => repDe(b) - repDe(a)),
     supercopa: ['flamengo', 'corinthians'].every((x) => clubes.some((c) => c.id === x)) ? (['flamengo', 'corinthians'] as [string, string]) : null,
-    recopa: ['flamengo', 'lanus'].every((x) => clubes.some((c) => c.id === x)) ? (['flamengo', 'lanus'] as [string, string]) : null,
+    // Recopa 2026: campeão da Libertadores 2025 (Flamengo) × campeão da Sul-Americana 2025 (Lanús)
+    recopa: (() => {
+      const lib = clubes.find((c) => c.id === 'flamengo')?.id;
+      const sul = clubes.find((c) => /lan[uú]s/i.test(c.nome) && c.pais === 'ARG')?.id;
+      return lib && sul ? ([lib, sul] as [string, string]) : null;
+    })(),
     copa2026: GRUPOS_COPA_2026,
   };
 
