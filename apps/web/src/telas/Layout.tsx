@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
 import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
@@ -35,7 +35,7 @@ function LinkNav({ i, onClick }: { i: ItemNav; onClick?: () => void }) {
     <NavLink
       to={i.to}
       onClick={onClick}
-      className={({ isActive }) => `flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition ${isActive ? 'bg-canario-suave font-semibold text-canario' : 'text-giz-2 hover:bg-lousa-3 hover:text-giz'}`}
+      className={({ isActive }) => `flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm transition lg:py-2 ${isActive ? 'bg-canario-suave font-semibold text-canario' : 'text-giz-2 hover:bg-lousa-3 hover:text-giz'}`}
     >
       {({ isActive }) => (
         <>
@@ -53,15 +53,26 @@ export function Layout() {
   const r = useJogo((s) => s.resumo);
   const modo = useJogo((s) => s.modo);
   const avisos = useJogo((s) => s.avisos);
+  const foco = useJogo((s) => s.foco);
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  // o menu "Mais" fecha ao trocar de tela (inclusive pelo botão voltar) e com Esc
+  useEffect(() => setMenu(false), [pathname]);
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [menu]);
   // nas ligas o editor de elencos fica travado (o mundo é compartilhado)
   const grupos = modo === 'liga' ? [{ nome: 'Liga', itens: [ITEM_LIGA] }, ...GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => i.to !== '/editor') }))] : GRUPOS;
   const secundarios = grupos.flatMap((g) => g.itens).filter((i) => !PRINCIPAIS.includes(i));
+  const naSecundaria = secundarios.some((i) => pathname === i.to || pathname.startsWith(i.to + '/'));
   return (
     <div className="flex min-h-full">
       {/* barra lateral (desktop) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-borda bg-lousa-2 px-4 py-5 lg:flex" aria-label="Menu">
+      <aside className={`sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-borda bg-lousa-2 px-4 py-5 ${foco ? '' : 'lg:flex'}`} aria-label="Menu">
         <button className="mb-4 flex items-center gap-2.5 px-2 text-left" onClick={() => nav('/jogo')}>
           <span className="titulo-placar flex h-8 w-8 items-center justify-center rounded-[9px] bg-canario text-2xl text-[#1a1600]">P</span>
           <span className="titulo-placar text-[26px] leading-none tracking-wider text-giz">Prancheta</span>
@@ -87,7 +98,7 @@ export function Layout() {
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-borda bg-lousa/85 backdrop-blur-md">
+        <header className={`sticky top-0 z-30 border-b border-borda bg-lousa/85 backdrop-blur-md ${foco ? 'hidden' : ''}`}>
           <div className="mx-auto flex max-w-[1180px] items-center gap-2 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               {r?.clube && <Escudo id={r.clube.asset} cores={r.clube.cores} sigla={r.clube.sigla} tamanho={34} />}
@@ -112,12 +123,12 @@ export function Layout() {
             <BarraAvanco />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-10">
+        <main className={`mx-auto w-full max-w-[1180px] flex-1 px-4 sm:px-6 lg:pb-10 ${foco ? 'pb-6 pt-3' : 'pb-28 pt-5'}`}>
           <Outlet />
         </main>
       </div>
       {/* barra inferior (mobile) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-borda bg-lousa-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden" aria-label="Navegação principal">
+      <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-borda bg-lousa-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden ${foco ? 'hidden' : ''}`} aria-label="Navegação principal">
         <div className="mx-auto grid max-w-lg grid-cols-6">
           {PRINCIPAIS.map((i) => (
             <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${isActive ? 'text-canario' : 'text-giz-3'}`}>
@@ -125,7 +136,7 @@ export function Layout() {
               {i.nome}
             </NavLink>
           ))}
-          <button onClick={() => setMenu(true)} className="flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium text-giz-3">
+          <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} className={`flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${menu || naSecundaria ? 'text-canario' : 'text-giz-3'}`}>
             <Icone nome="mais" />
             Mais
           </button>
@@ -133,14 +144,14 @@ export function Layout() {
       </nav>
       {menu && (
         <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onClick={() => setMenu(false)}>
-          <div className="cartao surgir absolute inset-x-3 bottom-24 grid grid-cols-1 gap-0.5 p-2" onClick={(e) => e.stopPropagation()}>
+          <div className="cartao surgir rolagem-fina absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] grid max-h-[70dvh] grid-cols-1 gap-0.5 overflow-y-auto p-2" role="menu" onClick={(e) => e.stopPropagation()}>
             {secundarios.map((i) => (
               <LinkNav key={i.to} i={i} onClick={() => setMenu(false)} />
             ))}
           </div>
         </div>
       )}
-      <div className="pointer-events-none fixed inset-x-0 top-14 z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
         {avisos.map((a) => (
           <div key={a.id} className={`surgir pointer-events-auto max-w-md rounded-xl px-4 py-2 text-sm font-medium shadow-lg ${a.tipo === 'erro' ? 'bg-tijolo text-white' : a.tipo === 'ok' ? 'bg-grama text-black' : 'border border-linha bg-lousa-3 text-giz'}`}>
             {a.texto}

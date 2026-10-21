@@ -50,22 +50,23 @@ const cacheEscudo = new Map<string, string>();
 export function Escudo({ id, cores, sigla, tamanho = 32, className = '' }: { id: string; cores: string[]; sigla: string; tamanho?: number; className?: string }) {
   const m = useManifest();
   const real = m?.clubes[id];
-  const [falhou, setFalhou] = useState(false);
+  // guarda a URL que falhou (e não um booleano) para não herdar a falha quando o mesmo componente recebe outro id
+  const [falhou, setFalhou] = useState<string | null>(null);
   let src: string;
-  if (real && !falhou) src = real;
+  if (real && falhou !== real) src = real;
   else {
     const k = id + cores.join('') + sigla;
     src = cacheEscudo.get(k) ?? svgDataUri(escudoSVG(id, cores, sigla));
     cacheEscudo.set(k, src);
   }
-  return <img src={src} alt="" width={tamanho} height={tamanho} referrerPolicy="no-referrer" className={`shrink-0 object-contain ${className}`} style={{ width: tamanho, height: tamanho }} onError={() => setFalhou(true)} loading="lazy" />;
+  return <img src={src} alt="" width={tamanho} height={tamanho} referrerPolicy="no-referrer" className={`shrink-0 object-contain ${className}`} style={{ width: tamanho, height: tamanho }} onError={() => setFalhou(real ?? null)} loading="lazy" />;
 }
 
 export function Rosto({ id, cores = ['#1d6b3a', '#ffffff'], nac = 'BRA', tamanho = 40, className = '' }: { id: string; cores?: string[]; nac?: string; tamanho?: number; className?: string }) {
   const m = useManifest();
   const real = m?.jogadores[id];
-  const [falhou, setFalhou] = useState(false);
-  const foto = !!real && !falhou;
+  const [falhou, setFalhou] = useState<string | null>(null);
+  const foto = !!real && falhou !== real;
   const src = foto ? real : svgDataUri(rostoSVG(id, cores[0], cores[1] ?? '#ffffff', nac));
   return (
     <img
@@ -76,7 +77,7 @@ export function Rosto({ id, cores = ['#1d6b3a', '#ffffff'], nac = 'BRA', tamanho
       referrerPolicy="no-referrer"
       className={`shrink-0 rounded-full object-cover ${foto ? 'bg-lousa-4 object-[50%_20%]' : ''} ${className}`}
       style={{ width: tamanho, height: tamanho }}
-      onError={() => setFalhou(true)}
+      onError={() => setFalhou(real ?? null)}
       loading="lazy"
     />
   );

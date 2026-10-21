@@ -21,6 +21,8 @@ interface Estado {
   versao: number;
   ocupado: string | null;
   avisos: Aviso[];
+  /** modo foco (partida ao vivo): esconde cabeçalho e navegação para não sair sem querer */
+  foco: boolean;
   /** envia o comando também ao servidor (multiplayer) */
   enviarServidor: ((cmd: Comando) => Promise<boolean>) | null;
   setCarregado(modo: ModoJogo, slot: string | null, ligaId?: string | null): Promise<void>;
@@ -28,6 +30,7 @@ interface Estado {
   comando(cmd: Comando, opts?: { silencioso?: boolean; admin?: boolean }): Promise<{ ok: boolean; msg: string }>;
   avisar(texto: string, tipo?: Aviso['tipo']): void;
   setOcupado(t: string | null): void;
+  setFoco(f: boolean): void;
   sair(): void;
   setEnviarServidor(f: Estado['enviarServidor']): void;
 }
@@ -43,6 +46,7 @@ export const useJogo = create<Estado>((set, get) => ({
   versao: 0,
   ocupado: null,
   avisos: [],
+  foco: false,
   enviarServidor: null,
   async setCarregado(modo, slot, ligaId = null) {
     set({ carregado: true, modo, slot, ligaId });
@@ -73,6 +77,9 @@ export const useJogo = create<Estado>((set, get) => ({
   },
   setOcupado(t) {
     set({ ocupado: t });
+  },
+  setFoco(foco) {
+    set({ foco });
   },
   sair() {
     set({ carregado: false, resumo: null, slot: null, ligaId: null, enviarServidor: null });

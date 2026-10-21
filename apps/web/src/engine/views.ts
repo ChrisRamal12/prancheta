@@ -533,29 +533,71 @@ function caixaEntrada(w: WorldState, h: string) {
   };
 }
 
-function mercadoBusca(w: WorldState, h: string, a: { texto?: string; pos?: Pos | ''; idadeMax?: number; ovrMin?: number; valorMax?: number; regiao?: string; livres?: boolean; listados?: boolean; shortlist?: boolean; limite?: number }) {
+export type OrdemMercado = 'ovr' | 'pot' | 'valor' | 'idade' | 'salario';
+
+export interface FiltroMercado {
+  texto?: string;
+  /** uma posição (compatibilidade) ou várias */
+  pos?: Pos | '';
+  posicoes?: Pos[];
+  /** conta também quem joga a posição como secundária */
+  posSecundaria?: boolean;
+  idadeMin?: number;
+  idadeMax?: number;
+  ovrMin?: number;
+  potMin?: number;
+  valorMax?: number;
+  salarioMax?: number;
+  nac?: string;
+  regiao?: string;
+  livres?: boolean;
+  listados?: boolean;
+  /** contrato termina em até 6 meses (chega livre ou barato) */
+  contratoAcabando?: boolean;
+  shortlist?: boolean;
+  ordem?: OrdemMercado;
+  limite?: number;
+}
+
+function mercadoBusca(w: WorldState, h: string, a: FiltroMercado) {
   const coach = meuCoach(w, h);
   const meu = coach?.clube ? w.clubs[coach.clube] : undefined;
   const txt = (a.texto ?? '').trim().toLowerCase();
+  const nac = (a.nac ?? '').trim().toUpperCase();
+  const posicoes = new Set<Pos>(a.posicoes?.length ? a.posicoes : a.pos ? [a.pos] : []);
   const out: LinhaJogador[] = [];
   for (const p of Object.values(w.players)) {
     if (p.aposentado || (p.base && p.base !== 'S20')) continue;
     if (meu && p.clube === meu.id) continue;
     if (a.shortlist && !meu?.shortlist.includes(p.id)) continue;
-    if (a.pos && p.pos !== a.pos) continue;
+    if (posicoes.size && !posicoes.has(p.pos) && !(a.posSecundaria && p.posSec.some((x) => posicoes.has(x)))) continue;
     if (a.livres && p.clube) continue;
     if (a.listados && !p.listado) continue;
+    if (nac && p.nac !== nac) continue;
     if (txt && !p.apelido.toLowerCase().includes(txt) && !p.nome.toLowerCase().includes(txt) && !(p.clube && nomeTime(w, p.clube).toLowerCase().includes(txt))) continue;
     const idade = ageAt(p.nasc, w.dia);
+    if (a.idadeMin && idade < a.idadeMin) continue;
     if (a.idadeMax && idade > a.idadeMax) continue;
     if (a.valorMax && p.valor > a.valorMax) continue;
+    if (a.salarioMax && p.contrato.salario > a.salarioMax) continue;
+    if (a.contratoAcabando && (!p.clube || p.contrato.fim - w.dia > 183)) continue;
     if (a.regiao && regiaoJogador(w, p) !== a.regiao) continue;
     const l = linhaJogador(w, p, meu);
     if (a.ovrMin && l.ovr < a.ovrMin) continue;
+    if (a.potMin && (l.pot?.[1] ?? l.ovr) < a.potMin) continue;
     out.push(l);
   }
-  out.sort((x, y) => y.ovr - x.ovr);
-  return out.slice(0, a.limite ?? 150);
+  // ordena antes de cortar, para o limite não esconder quem deveria aparecer
+  const ordem: Record<OrdemMercado, (x: LinhaJogador, y: LinhaJogador) => number> = {
+    ovr: (x, y) => y.ovr - x.ovr,
+    pot: (x, y) => (y.pot?.[1] ?? y.ovr) - (x.pot?.[1] ?? x.ovr) || y.ovr - x.ovr,
+    valor: (x, y) => x.valor - y.valor || y.ovr - x.ovr,
+    idade: (x, y) => x.idade - y.idade || y.ovr - x.ovr,
+    salario: (x, y) => x.salario - y.salario || y.ovr - x.ovr,
+  };
+  out.sort(ordem[a.ordem ?? 'ovr']);
+  const limite = a.limite ?? 150;
+  return { lista: out.slice(0, limite), total: out.length };
 }
 
 function base(w: WorldState, h: string) {
@@ -694,6 +736,8 @@ function rankingTreinadores(w: WorldState) {
         rep: Math.round(c.rep),
         clube: c.clube ? nomeTime(w, c.clube) : null,
         selecao: c.selecao ? nomeTime(w, c.selecao) : null,
+        clubeRef: c.clube ? timeRef(w, c.clube) : null,
+        selecaoRef: c.selecao ? timeRef(w, c.selecao) : null,
         trofeus: h.conquistas.length,
         ativo: h.ativo,
       };

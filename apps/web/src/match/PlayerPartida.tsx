@@ -110,6 +110,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   const [fim, setFim] = useState(false);
   const [painel, setPainel] = useState(false);
   const [statsVivo, setStatsVivo] = useState<MatchStats | null>(null);
+  const [cheia, setCheia] = useState(false);
   const cmds = useRef<TimedCommand[]>([]);
   const narrado = useRef(-1);
   const largura = useRef(600);
@@ -183,10 +184,13 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
     return () => cancelAnimationFrame(raf);
   }, [pausado, vel, melhores, fim, modo, sim, input, finalizar]);
 
-  // dimensiona o canvas
+  // dimensiona o canvas (em tela cheia ele também precisa caber na altura)
   useEffect(() => {
     const ajustar = () => {
-      const w = caixa.current?.clientWidth ?? 600;
+      const cx = caixa.current;
+      let w = cx?.clientWidth ?? 600;
+      if (cheia && cx) w = Math.min(w, (cx.clientHeight * W) / H);
+      w = Math.floor(w);
       largura.current = w;
       const cv = canvas.current;
       if (!cv) return;
@@ -198,64 +202,136 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
       cv.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     ajustar();
+    const obs = new ResizeObserver(ajustar);
+    if (caixa.current) obs.observe(caixa.current);
     window.addEventListener('resize', ajustar);
-    return () => window.removeEventListener('resize', ajustar);
+    return () => {
+      obs.disconnect();
+      window.removeEventListener('resize', ajustar);
+    };
+  }, [cheia]);
+
+  // mantém a tela do celular acesa enquanto a bola rola
+  useEffect(() => {
+    if (pausado || fim || !('wakeLock' in navigator)) return;
+    let trava: WakeLockSentinel | null = null;
+    let ativo = true;
+    const pedir = () =>
+      navigator.wakeLock
+        .request('screen')
+        .then((t) => (ativo ? (trava = t) : void t.release()))
+        .catch(() => {});
+    void pedir();
+    const aoVoltar = () => document.visibilityState === 'visible' && void pedir();
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => {
+      ativo = false;
+      document.removeEventListener('visibilitychange', aoVoltar);
+      void trava?.release().catch(() => {});
+    };
+  }, [pausado, fim]);
+
+  // tela cheia: usa a API do navegador quando existe (Android/desktop) e gira para deitado; no iPhone fica só o modo CSS
+  const alternarCheia = async () => {
+    if (!cheia) {
+      setCheia(true);
+      try {
+        await document.documentElement.requestFullscreen?.();
+        await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+      } catch {
+        /* sem suporte: segue no modo CSS */
+      }
+    } else {
+      setCheia(false);
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    }
+  };
+  useEffect(() => {
+    const sair = () => !document.fullscreenElement && setCheia(false);
+    document.addEventListener('fullscreenchange', sair);
+    return () => {
+      document.removeEventListener('fullscreenchange', sair);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
   }, []);
 
   const placar = quadro?.placar ?? [0, 0];
   const stats = statsVivo ?? statsFinais;
   return (
     <div className="space-y-3">
-      <div className="cartao overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-2 bg-black/30 px-3 py-2">
-          <span className="min-w-0 flex-1 truncate text-right font-semibold">{input.casa.nome}</span>
+      <div className={cheia ? 'fixed inset-0 z-[45] flex h-dvh flex-col overflow-hidden bg-black pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'cartao overflow-hidden p-0'}>
+        <div className={`flex items-center justify-between gap-2 bg-black/30 px-3 ${cheia ? 'py-1' : 'py-2'}`}>
+          <span className="min-w-0 flex-1 truncate text-right font-semibold">
+            <span className="sm:hidden">{input.casa.sigla}</span>
+            <span className="hidden sm:inline">{input.casa.nome}</span>
+          </span>
           <span className="num rounded-lg bg-black/50 px-3 py-0.5 text-2xl font-extrabold text-canario">
             {placar[0]} – {placar[1]}
           </span>
-          <span className="min-w-0 flex-1 truncate font-semibold">{input.fora.nome}</span>
+          <span className="min-w-0 flex-1 truncate font-semibold">
+            <span className="sm:hidden">{input.fora.sigla}</span>
+            <span className="hidden sm:inline">{input.fora.nome}</span>
+          </span>
           <span className="num w-12 text-right text-sm text-giz-2">{quadro ? `${quadro.minuto}'` : "0'"}</span>
         </div>
-        <div ref={caixa} className="w-full">
+        <div ref={caixa} className={cheia ? 'flex min-h-0 w-full flex-1 items-center justify-center' : 'w-full'}>
           <canvas ref={canvas} aria-label="Partida em 2D" role="img" />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 bg-black/25 p-2">
-          <button className="btn btn-primario px-3 py-1.5" onClick={() => setPausado((p) => !p)} disabled={fim}>
-            {pausado ? '▶ Jogar' : '❚❚ Pausar'}
-          </button>
-          {[1, 2, 4].map((v) => (
-            <button key={v} className={`btn px-2.5 py-1.5 ${vel === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setVel(v)}>
-              {v}x
+        {/* em tela cheia os controles viram uma faixa só de ícones, para sobrar altura para o campo */}
+        <div className={cheia ? 'flex flex-wrap items-center justify-center gap-1.5 bg-black/25 p-1.5' : 'flex flex-col gap-1.5 bg-black/25 p-2 sm:flex-row sm:flex-wrap sm:items-center'}>
+          <div className={cheia ? 'contents' : 'flex items-center gap-1.5'}>
+            <button className="btn btn-primario min-w-24 px-3 py-1.5" onClick={() => setPausado((p) => !p)} disabled={fim}>
+              {pausado ? '▶ Jogar' : '❚❚ Pausar'}
             </button>
-          ))}
-          <button className={`btn px-2.5 py-1.5 ${melhores ? 'btn-primario' : 'btn-sec'}`} onClick={() => setMelhores((m) => !m)} title="Pular para os lances importantes">
-            ★ Melhores momentos
-          </button>
-          {modo === 'aovivo' && meuTime !== null && !fim && (
-            <button
-              className="btn btn-sec px-2.5 py-1.5"
-              onClick={() => {
-                setPausado(true);
-                setPainel(true);
-              }}
-            >
-              ⚙ Tática / substituições
+            {[1, 2, 4].map((v) => (
+              <button key={v} className={`btn min-w-11 px-2.5 py-1.5 ${vel === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setVel(v)}>
+                {v}x
+              </button>
+            ))}
+            <button className={`btn ml-auto px-2.5 py-1.5 sm:ml-0 ${melhores ? 'btn-primario' : 'btn-sec'}`} onClick={() => setMelhores((m) => !m)} title="Pular para os lances importantes" aria-label="Melhores momentos" aria-pressed={melhores}>
+              ★<span className={cheia ? 'hidden' : 'hidden sm:inline'}> Melhores momentos</span>
             </button>
-          )}
-          {!fim && (
-            <button
-              className="btn btn-fantasma ml-auto px-2.5 py-1.5 text-xs"
-              onClick={() => {
-                if (modo === 'aovivo' && sim) {
-                  let guard = 0;
-                  while (!sim.terminado && guard++ < 20000) coreo.current.adicionar(sim.step());
-                }
-                relogio.current = coreo.current.duracao() + 2;
-                setPausado(false);
-              }}
-            >
-              Ir para o fim ⏭
+          </div>
+          <div className={cheia ? 'contents' : 'flex items-center gap-1.5 sm:contents'}>
+            {modo === 'aovivo' && meuTime !== null && !fim && (
+              <button
+                className={`btn btn-sec px-2.5 py-1.5 ${cheia ? '' : 'flex-1 sm:flex-none'}`}
+                aria-label="Tática e substituições"
+                onClick={() => {
+                  setPausado(true);
+                  setPainel(true);
+                }}
+              >
+                {cheia ? (
+                  '⚙'
+                ) : (
+                  <span>
+                    ⚙ Tática<span className="sm:hidden"> e trocas</span>
+                    <span className="hidden sm:inline"> / substituições</span>
+                  </span>
+                )}
+              </button>
+            )}
+            <button className="btn btn-sec px-2.5 py-1.5" onClick={() => void alternarCheia()} aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'} title={cheia ? 'Sair da tela cheia' : 'Tela cheia (gire o celular)'}>
+              {cheia ? '✕' : '⛶'}
             </button>
-          )}
+            {!fim && (
+              <button
+                className={`btn btn-fantasma px-2.5 py-1.5 text-xs ${cheia ? '' : 'ml-auto'}`}
+                aria-label="Ir para o fim"
+                onClick={() => {
+                  if (modo === 'aovivo' && sim) {
+                    let guard = 0;
+                    while (!sim.terminado && guard++ < 20000) coreo.current.adicionar(sim.step());
+                  }
+                  relogio.current = coreo.current.duracao() + 2;
+                  setPausado(false);
+                }}
+              >
+                <span className={cheia ? 'hidden' : 'hidden min-[380px]:inline'}>Ir para o fim</span> ⏭
+              </button>
+            )}
+          </div>
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
@@ -407,13 +483,13 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
           {!sai ? (
             <>
               <p className="mb-2 text-xs text-giz-3">Toque em quem sai: os reservas aparecem ordenados para a posição dele.</p>
-              <ul className="max-h-80 space-y-1 overflow-y-auto pr-1 text-sm">
+              <ul className="space-y-1 pr-1 text-sm sm:max-h-80 sm:overflow-y-auto">
                 {emCampo.map(({ id, i }) => {
                   const c = cond[id] ?? 100;
                   const al = alerta(id);
                   return (
                     <li key={id}>
-                      <button className="linha-lista flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition hover:bg-lousa-4 disabled:opacity-50" onClick={() => setSai(id)} disabled={restam <= 0}>
+                      <button className="linha-lista flex w-full items-center gap-2 px-2.5 py-2.5 text-left transition hover:bg-lousa-4 disabled:opacity-50 sm:py-1.5" onClick={() => setSai(id)} disabled={restam <= 0}>
                         <span className="num w-9 text-xs font-bold text-giz-3">{slots[i]?.pos}</span>
                         <span className="min-w-0 flex-1 truncate">
                           {nome(id)} {(amarelos[id] ?? 0) > 0 && <span className="ml-1 inline-block h-3 w-2 rounded-[2px] bg-canario align-middle" title="Cartão amarelo" />}
@@ -435,14 +511,14 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
                 <span>
                   Sai <b>{nome(sai)}</b> <span className="text-giz-3">({posDoSlot(sai)} · {cond[sai]}%)</span>
                 </span>
-                <button className="text-xs text-giz-3 hover:text-giz" onClick={() => setSai(null)}>
+                <button className="btn btn-fantasma px-2 py-1 text-xs" onClick={() => setSai(null)}>
                   ← voltar
                 </button>
               </div>
-              <ul className="max-h-80 space-y-1 overflow-y-auto pr-1 text-sm">
+              <ul className="space-y-1 pr-1 text-sm sm:max-h-80 sm:overflow-y-auto">
                 {candidatos(sai).map((id, k) => (
                   <li key={id}>
-                    <button className={`linha-lista flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition hover:bg-lousa-4 ${k === 0 ? 'ring-1 ring-canario/60' : ''}`} onClick={() => trocar(sai, id)}>
+                    <button className={`linha-lista flex w-full items-center gap-2 px-2.5 py-2.5 text-left transition hover:bg-lousa-4 sm:py-1.5 ${k === 0 ? 'ring-1 ring-canario/60' : ''}`} onClick={() => trocar(sai, id)}>
                       <span className="num w-9 text-xs font-bold text-giz-3">{sheet.jogadores[id]?.pos}</span>
                       <span className="min-w-0 flex-1 truncate">
                         {nome(id)} {k === 0 && <span className="ml-1 text-[10px] font-semibold uppercase text-canario">melhor opção</span>}
@@ -479,7 +555,7 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
               <div className="etiqueta mb-1">{rot}</div>
               <div className="flex flex-wrap gap-1">
                 {vals.map((v, i) => (
-                  <button key={v} className={`rounded-lg px-2 py-1 text-xs font-semibold ${tat[k] === v ? 'bg-canario text-black' : 'bg-lousa-3'}`} onClick={() => mudar({ [k]: v } as Partial<Tatica>)}>
+                  <button key={v} className={`rounded-lg px-2 py-1 text-xs font-semibold pointer-coarse:min-h-10 pointer-coarse:px-3 pointer-coarse:text-sm ${tat[k] === v ? 'bg-canario text-black' : 'bg-lousa-3'}`} onClick={() => mudar({ [k]: v } as Partial<Tatica>)}>
                     {nomes[i]}
                   </button>
                 ))}

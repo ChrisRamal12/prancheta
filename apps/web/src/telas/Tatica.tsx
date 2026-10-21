@@ -3,7 +3,7 @@ import type React from 'react';
 import { FORMACOES, NOMES_FORMACAO, NOMES_PAPEL, PAPEIS_POR_POS, type Escalacao, type Formacao, type Papel, type Tatica as TaticaT } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
-import { Cartao, Carregando, Ovr, PosBadge, Seletor, Vazio } from '../ui/comp';
+import { Abas, Cartao, Carregando, Ovr, PosBadge, Seletor, Vazio } from '../ui/comp';
 import { corOvr } from '../ui/format';
 import { Rosto } from '../ui/assets';
 import type { LinhaJogador } from '../engine/views';
@@ -109,6 +109,8 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const [mudou, setMudou] = useState(false);
   const [predefs, setPredefs] = useState<Predefinicao[]>([]);
   const [nomePred, setNomePred] = useState('');
+  // no celular a tela é dividida em abas (no desktop tudo aparece lado a lado)
+  const [abaM, setAbaM] = useState<'escalacao' | 'estilo' | 'papeis'>('escalacao');
   const chave = dados ? chavePred(alvo, dados.time.id) : '';
   useEffect(() => {
     if (chave) setPredefs(lerPred(chave));
@@ -186,8 +188,8 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     const v = sel !== null ? naPos(j, sel) : j.ovr;
     return (
       <li key={j.id}>
-        <div className={`linha-lista flex items-center gap-2 px-2 py-1.5 text-sm transition ${ativo ? 'ring-1 ring-canario' : ''} ${indisponivel(j, alvo) ? 'opacity-50' : ''}`}>
-          <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={onClick}>
+        <div className={`linha-lista flex items-center gap-2 px-2 py-2 text-sm transition sm:py-1.5 ${ativo ? 'ring-1 ring-canario' : ''} ${indisponivel(j, alvo) ? 'opacity-50' : ''}`}>
+          <button className="-my-2 flex min-w-0 flex-1 items-center gap-2 self-stretch py-2 text-left sm:-my-1.5 sm:py-1.5" onClick={onClick}>
             <Rosto id={j.asset ?? j.id} nac={j.nac} tamanho={30} />
             <PosBadge pos={j.pos} />
             <span className="min-w-0 flex-1 truncate font-medium">
@@ -206,6 +208,11 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     await comando({ tipo: 'tatica', alvo, tatica: t }, { silencioso: true });
     await comando({ tipo: 'escalacao', alvo, escalacao: esc }, { silencioso: true });
     useJogo.getState().avisar('Tática e escalação salvas.', 'ok');
+    setMudou(false);
+  }
+  function descartar() {
+    setSel(null);
+    setSelBanco(null);
     setMudou(false);
   }
   function salvarPredefinicao() {
@@ -263,9 +270,21 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     </label>
   );
 
+  const so = (aba: typeof abaM) => (abaM === aba ? '' : 'hidden lg:block');
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,420px)_1fr]">
-      <div className="space-y-3">
+    <div className={`grid gap-3 lg:grid-cols-[minmax(0,420px)_1fr] ${mudou || sel !== null ? 'pb-20 lg:pb-0' : ''}`}>
+      <div className="lg:hidden">
+        <Abas
+          abas={[
+            { id: 'escalacao', nome: 'Escalação' },
+            { id: 'estilo', nome: 'Estilo de jogo' },
+            { id: 'papeis', nome: 'Papéis e cobradores' },
+          ]}
+          atual={abaM}
+          onChange={setAbaM}
+        />
+      </div>
+      <div className={`space-y-3 ${so('escalacao')}`}>
         <Cartao
           titulo={alvo === 'selecao' ? `Seleção — ${dados.time.nome}` : 'Escalação'}
           acao={
@@ -304,13 +323,13 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
           <Campo formacao={t.formacao} titulares={esc.titulares} jogadores={porId} selecionado={sel} onSlot={clicarSlot} cores={dados.time.cores} />
           <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque numa sugestão, em outra posição para trocar ou no elenco abaixo.` : 'Toque num jogador para ver substitutos da mesma posição.'}</p>
           {sel !== null && (
-            <div className="surgir mt-3 rounded-xl border border-canario/40 bg-canario-suave p-3">
+            <div className="surgir rolagem-fina fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 max-h-[40dvh] overflow-y-auto rounded-xl border border-canario/40 bg-[#1f1d0a] p-3 shadow-2xl lg:static lg:z-auto lg:mt-3 lg:max-h-none lg:bg-canario-suave lg:shadow-none">
               <div className="mb-2 flex items-center justify-between gap-2 text-sm">
                 <span>
                   <b className="text-canario">Opções para {slots[sel].pos}</b>
                   {atualSel && <span className="text-giz-2"> · hoje: {atualSel.apelido} ({naPos(atualSel, sel)})</span>}
                 </span>
-                <button className="text-xs text-giz-3 hover:text-giz" onClick={() => setSel(null)}>
+                <button className="btn btn-fantasma px-2 py-1 text-xs" onClick={() => setSel(null)}>
                   fechar
                 </button>
               </div>
@@ -383,7 +402,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
         </Cartao>
       </div>
       <div className="space-y-3">
-        <Cartao titulo="Estilo de jogo">
+        <Cartao titulo="Estilo de jogo" className={so('estilo')}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Seletor rotulo="Mentalidade" valor={t.mentalidade} onChange={(v) => upd({ mentalidade: v })} opcoes={[{ v: 1, nome: 'Retranca' }, { v: 2, nome: 'Defensiva' }, { v: 3, nome: 'Equilibrada' }, { v: 4, nome: 'Ofensiva' }, { v: 5, nome: 'Tudo ao ataque' }]} />
             <Seletor rotulo="Linha defensiva" valor={t.linha} onChange={(v) => upd({ linha: v })} opcoes={[{ v: 1, nome: 'Baixa' }, { v: 2, nome: 'Média' }, { v: 3, nome: 'Alta' }]} />
@@ -395,20 +414,20 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             <Seletor rotulo="Bola parada ofensiva" valor={t.bolaParada} onChange={(v) => upd({ bolaParada: v })} opcoes={[{ v: 'area', nome: 'Na área' }, { v: 'curta', nome: 'Curta' }, { v: 'segundo_pau', nome: '2º pau' }]} />
           </div>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-10 items-center gap-2">
               <input type="checkbox" checked={t.contraAtaque} onChange={(e) => upd({ contraAtaque: e.target.checked })} /> Contra-ataque
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-10 items-center gap-2">
               <input type="checkbox" checked={t.subsAuto} onChange={(e) => upd({ subsAuto: e.target.checked })} /> Substituições automáticas (assistente)
             </label>
           </div>
         </Cartao>
-        <Cartao titulo="Papéis">
+        <Cartao titulo="Papéis" className={so('papeis')}>
           <div className="grid gap-2 sm:grid-cols-2">
             {slots.map((s, i) => (
               <label key={i} className="flex items-center gap-2 text-sm">
                 <PosBadge pos={s.pos} />
-                <span className="w-24 truncate text-giz-2">{porId[esc.titulares[i]]?.apelido ?? '—'}</span>
+                <span className="w-24 shrink-0 truncate text-giz-2">{porId[esc.titulares[i]]?.apelido ?? '—'}</span>
                 <select
                   className="campo-input py-1 text-sm"
                   value={t.papeis[i] ?? 'padrao'}
@@ -428,7 +447,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             ))}
           </div>
         </Cartao>
-        <Cartao titulo="Capitão e cobradores">
+        <Cartao titulo="Capitão e cobradores" className={so('papeis')}>
           <div className="grid gap-2 sm:grid-cols-2">
             {cobrador('capitao', 'Capitão')}
             {cobrador('penalti', 'Pênaltis')}
@@ -436,7 +455,8 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             {cobrador('escanteio', 'Escanteios')}
           </div>
         </Cartao>
-        <Cartao titulo="Titulares">
+        {/* no celular o campo já mostra os titulares */}
+        <Cartao titulo="Titulares" className="hidden lg:block">
           <ul className="grid gap-1 text-sm sm:grid-cols-2">
             {esc.titulares.map((id, i) => {
               const j = porId[id];
@@ -452,6 +472,17 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
           </ul>
         </Cartao>
       </div>
+      {mudou && sel === null && (
+        <div className="surgir fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-xl border border-canario/40 bg-lousa-3 p-2 pl-3 shadow-2xl lg:inset-x-auto lg:bottom-5 lg:right-6 lg:w-[26rem]" role="status">
+          <span className="min-w-0 flex-1 text-sm text-giz-2">Alterações não salvas</span>
+          <button className="btn btn-fantasma px-3" onClick={descartar}>
+            Descartar
+          </button>
+          <button className="btn btn-primario px-4" onClick={salvar}>
+            Salvar
+          </button>
+        </div>
+      )}
     </div>
   );
 }

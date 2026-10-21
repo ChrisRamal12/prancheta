@@ -13,7 +13,7 @@
   --color-linha: #2b3a33; /* border/strong */
   --color-giz: #f2f5f0;
   --color-giz-2: #a9b6ae;
-  --color-giz-3: #6e7d75;
+  --color-giz-3: #7d8c84; /* ~5:1 sobre as superfícies (texto pequeno legível) */
   --color-canario: #ffd400;
   --color-canario-2: #ffe55c;
   --color-canario-suave: #2b2706;
@@ -39,11 +39,17 @@ body {
   background-image:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgb(29 110 64 / 0.22), transparent 70%),
     radial-gradient(ellipse 60% 40% at 100% 110%, rgb(255 212 0 / 0.04), transparent 70%);
-  background-attachment: fixed;
   color: var(--color-giz);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* o degradê fixo trava a rolagem no iOS: só em telas com mouse */
+@media (hover: hover) and (pointer: fine) {
+  body {
+    background-attachment: fixed;
+  }
 }
 
 /* traço de giz sutil */
@@ -128,16 +134,20 @@ body {
   color: #1a1600;
   box-shadow: 0 6px 20px -8px rgb(255 212 0 / 0.55);
 }
-.btn-primario:hover {
-  background: var(--color-canario-2);
+@media (hover: hover) {
+  .btn-primario:hover {
+    background: var(--color-canario-2);
+  }
 }
 .btn-sec {
   background: var(--color-lousa-3);
   color: var(--color-giz);
   border: 1px solid var(--color-linha);
 }
-.btn-sec:hover {
-  background: var(--color-lousa-4);
+@media (hover: hover) {
+  .btn-sec:hover {
+    background: var(--color-lousa-4);
+  }
 }
 .btn-perigo {
   background: color-mix(in srgb, var(--color-tijolo) 85%, black);
@@ -146,8 +156,19 @@ body {
 .btn-fantasma {
   color: var(--color-giz-2);
 }
-.btn-fantasma:hover {
-  background: rgb(255 255 255 / 0.06);
+@media (hover: hover) {
+  .btn-fantasma:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+}
+.btn-fantasma:active {
+  background: rgb(255 255 255 / 0.08);
+}
+/* no toque, botões com pelo menos 44px de altura */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
 }
 
 .campo-input {
@@ -158,6 +179,12 @@ body {
   padding: 0.55rem 0.75rem;
   color: var(--color-giz);
   font-size: 0.95rem;
+}
+/* abaixo de 16px o Safari do iPhone dá zoom ao focar o campo */
+@media (max-width: 639px) {
+  .campo-input {
+    font-size: 16px;
+  }
 }
 .campo-input:focus {
   outline: 2px solid var(--color-canario);
@@ -194,12 +221,32 @@ body {
   padding: 0.45rem 0.4rem;
   border-bottom: 1px solid rgb(255 255 255 / 0.035);
 }
-.tabela tr.clicavel:hover td {
-  background: rgb(255 255 255 / 0.04);
+.tabela tr.clicavel {
   cursor: pointer;
+}
+@media (hover: hover) {
+  .tabela tr.clicavel:hover td {
+    background: rgb(255 255 255 / 0.04);
+  }
+}
+.tabela tr.clicavel:active td {
+  background: rgb(255 255 255 / 0.07);
 }
 .tabela tr.destaque td {
   background: rgb(255 212 0 / 0.1);
+}
+
+/* retorno visual ao toque nas linhas de lista */
+button.linha-lista:active,
+.linha-lista > button:active {
+  background: var(--color-lousa-4);
+}
+
+input[type='checkbox'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--color-canario);
+  flex-shrink: 0;
 }
 
 :focus-visible {
