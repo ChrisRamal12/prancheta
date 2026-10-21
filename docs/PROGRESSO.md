@@ -109,6 +109,8 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - Servidor: migração `0006_lobby_auto_avanco.sql` (`listar_lobby`, `entrar_liga_publica`, `configurar_liga`, `auto_avancar`); a senha fica só como hash bcrypt numa tabela sem leitura para ninguém.
 - E2E `e2e/lobby.spec.ts`; o avanço agendado foi conferido no banco (turno 0 → 1 pelo agendador e próximo horário marcado).
 
+- **20 temporadas no código final** (com lobby, proteção de cargo por aproveitamento e correção da Libertadores): nenhuma competição presa; ~32 mil jogadores; caixa mediano da Série A R$ 164–476 mi; dívida média ~R$ 1 mi; folha/receita 0,27–0,62; 2,3–2,7 gols por jogo; 11 campeões brasileiros diferentes em 20 anos.
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |
