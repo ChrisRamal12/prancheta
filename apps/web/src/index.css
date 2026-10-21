@@ -300,3 +300,33 @@ input[type='checkbox'] {
 .barra-carregando {
   animation: barra-vai-vem 1.1s ease-in-out infinite;
 }
+
+/* régua de valor (slider) */
+.regua {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-canario) var(--pct, 0%), var(--color-fundo-inset) var(--pct, 0%));
+  outline: none;
+  font-size: 16px;
+}
+.regua::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--color-canario);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+  cursor: grab;
+}
+.regua::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--color-canario);
+  cursor: grab;
+}

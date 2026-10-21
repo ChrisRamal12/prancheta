@@ -195,3 +195,71 @@ export function Confirmar({ aberto, texto, onSim, onNao, perigo = false }: { abe
     </Modal>
   );
 }
+
+/** Marcador de referência numa régua (ex.: valor estimado, pedida). */
+export interface MarcaRegua {
+  v: number;
+  rotulo: string;
+  cor?: string;
+}
+
+/**
+ * Régua de valor (slider) com marcadores de referência e botões −/+ para ajuste fino.
+ * Substitui campos digitáveis em negociações.
+ */
+export function Regua({ rotulo, valor, onChange, min, max, passo, formatar = (v) => String(v), marcas = [], dica }: { rotulo: string; valor: number; onChange: (v: number) => void; min: number; max: number; passo: number; formatar?: (v: number) => string; marcas?: MarcaRegua[]; dica?: ReactNode }) {
+  const lim = (v: number) => Math.max(min, Math.min(max, Math.round(v / passo) * passo));
+  const pct = (v: number) => (max > min ? ((v - min) / (max - min)) * 100 : 0);
+  return (
+    <div className="rounded-xl border border-borda bg-lousa-3 p-3">
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <span className="etiqueta">{rotulo}</span>
+        <span className="num text-2xl font-bold leading-none text-giz">{formatar(valor)}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" className="btn btn-sec h-11 w-11 shrink-0 p-0 text-lg" onClick={() => onChange(lim(valor - passo))} aria-label={`Diminuir ${rotulo}`}>
+          −
+        </button>
+        <div className="relative min-w-0 flex-1 pb-5 pt-2">
+          <input
+            type="range"
+            className="regua w-full"
+            min={min}
+            max={max}
+            step={passo}
+            value={valor}
+            onChange={(e) => onChange(Number(e.target.value))}
+            aria-label={rotulo}
+            style={{ ['--pct' as string]: `${pct(valor)}%` }}
+          />
+          {marcas
+            .filter((m) => m.v >= min && m.v <= max)
+            .map((m) => (
+              <button
+                type="button"
+                key={m.rotulo}
+                onClick={() => onChange(lim(m.v))}
+                className="absolute top-[30px] -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold leading-none"
+                style={{ left: `${pct(m.v)}%`, color: m.cor ?? 'var(--color-giz-3)' }}
+                title={`${m.rotulo}: ${formatar(m.v)}`}
+              >
+                <span className="mx-auto mb-0.5 block h-2 w-0.5 rounded" style={{ background: m.cor ?? 'var(--color-giz-3)' }} />
+                {m.rotulo}
+              </button>
+            ))}
+        </div>
+        <button type="button" className="btn btn-sec h-11 w-11 shrink-0 p-0 text-lg" onClick={() => onChange(lim(valor + passo))} aria-label={`Aumentar ${rotulo}`}>
+          +
+        </button>
+      </div>
+      {dica && <div className="mt-1 text-xs text-giz-3">{dica}</div>}
+    </div>
+  );
+}
+
+/** Passo redondo para réguas de dinheiro (≈1/100 da escala). */
+export function passoDinheiro(max: number): number {
+  const bruto = Math.max(1000, max / 100);
+  const ordem = 10 ** Math.floor(Math.log10(bruto));
+  return [1, 2, 5, 10].map((m) => m * ordem).find((p) => p >= bruto) ?? ordem * 10;
+}

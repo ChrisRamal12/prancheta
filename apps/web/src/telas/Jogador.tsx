@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { TreinoIndividual } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
-import { Barra, Cartao, Carregando, Modal, Ovr, PosBadge, Stat } from '../ui/comp';
+import { Barra, Cartao, Carregando, Modal, Ovr, PosBadge, Stat, Regua, passoDinheiro } from '../ui/comp';
 import { Rosto } from '../ui/assets';
 import { dinheiro, NOME_POS, corOvr } from '../ui/format';
 import { Status } from './Elenco';
@@ -276,19 +276,10 @@ function RenovarModal({ jogador, nome, ex, onFechar }: { jogador: string; nome: 
       <p className="mb-3 text-sm text-giz-2">
         Pedido do jogador: {dinheiro(ex.salario)}/mês, {ex.anos} anos, luvas de {dinheiro(ex.luvas)}.
       </p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label>
-          <span className="etiqueta">Salário mensal</span>
-          <input type="number" className="campo-input" value={salario} step={500} onChange={(e) => setSalario(Number(e.target.value))} />
-        </label>
-        <label>
-          <span className="etiqueta">Anos</span>
-          <input type="number" className="campo-input" min={1} max={5} value={anos} onChange={(e) => setAnos(Number(e.target.value))} />
-        </label>
-        <label>
-          <span className="etiqueta">Luvas</span>
-          <input type="number" className="campo-input" value={luvas} step={10000} onChange={(e) => setLuvas(Number(e.target.value))} />
-        </label>
+      <div className="space-y-3">
+        <Regua rotulo="Salário mensal" valor={salario} onChange={setSalario} min={0} max={Math.max(ex.salario * 2.5, 20_000)} passo={passoDinheiro(Math.max(ex.salario * 2.5, 20_000))} formatar={dinheiro} marcas={[{ v: ex.salario, rotulo: 'pedido', cor: 'var(--color-canario)' }]} />
+        <Regua rotulo="Contrato" valor={anos} onChange={setAnos} min={1} max={5} passo={1} formatar={(v) => `${v} ano${v > 1 ? 's' : ''}`} marcas={[{ v: ex.anos, rotulo: 'pedido', cor: 'var(--color-canario)' }]} />
+        <Regua rotulo="Luvas" valor={luvas} onChange={setLuvas} min={0} max={Math.max(ex.luvas * 2.5, 100_000)} passo={passoDinheiro(Math.max(ex.luvas * 2.5, 100_000))} formatar={dinheiro} marcas={[{ v: ex.luvas, rotulo: 'pedido', cor: 'var(--color-canario)' }]} />
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <button className="btn btn-sec" onClick={onFechar}>

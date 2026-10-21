@@ -4,7 +4,7 @@ import type { Pos, TipoOferta } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import type React from 'react';
-import { Abas, Cartao, Carregando, Modal, Ovr, Seletor, useDebounce, Vazio } from '../ui/comp';
+import { Abas, Cartao, Carregando, Modal, Ovr, passoDinheiro, Regua, Seletor, useDebounce, Vazio } from '../ui/comp';
 import { dinheiro } from '../ui/format';
 import { Bandeira, Rosto } from '../ui/assets';
 import type { LinhaJogador, OrdemMercado } from '../engine/views';
@@ -38,6 +38,7 @@ export function PropostaModal({ jogadorId, onFechar }: { jogadorId: string; onFe
   const [salario, setSalario] = useState(0);
   const [luvas, setLuvas] = useState(0);
   const [anos, setAnos] = useState(3);
+  const caixa = useJogo((s) => s.resumo?.clube?.caixa ?? 0);
   useEffect(() => {
     if (dados) {
       setValor(dados.linha.clube ? Math.round((dados.precoPedido || dados.valorAtual) / 50_000) * 50_000 : 0);
@@ -100,69 +101,69 @@ export function PropostaModal({ jogadorId, onFechar }: { jogadorId: string; onFe
           ]}
         />
       )}
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        {!livre && tipo !== 'multa' && (
-          <label>
-            <span className="etiqueta">{tipo === 'emprestimo' ? 'Taxa de empréstimo' : 'Valor (R$)'}</span>
-            <input type="number" className="campo-input" step={50000} value={valor} onChange={(e) => setValor(Number(e.target.value))} />
-          </label>
-        )}
-        {!livre && (tipo === 'compra' || tipo === 'troca') && (
-          <label>
-            <span className="etiqueta">% de revenda ao vendedor</span>
-            <input type="number" className="campo-input" min={0} max={50} value={revenda} onChange={(e) => setRevenda(Number(e.target.value))} />
-          </label>
-        )}
-        {tipo === 'emprestimo' && (
-          <>
-            <label>
-              <span className="etiqueta">Duração (meses)</span>
-              <input type="number" className="campo-input" min={3} max={24} value={meses} onChange={(e) => setMeses(Number(e.target.value))} />
-            </label>
-            <label>
-              <span className="etiqueta">Opção de compra (R$, 0 = sem)</span>
-              <input type="number" className="campo-input" step={50000} value={opcao} onChange={(e) => setOpcao(Number(e.target.value))} />
-            </label>
-            <label>
-              <span className="etiqueta">% do salário pago pelo dono</span>
-              <input type="number" className="campo-input" min={0} max={100} value={pctSal} onChange={(e) => setPctSal(Number(e.target.value))} />
-            </label>
-          </>
-        )}
-        {tipo === 'troca' && (
-          <label className="sm:col-span-2">
-            <span className="etiqueta">Jogador oferecido em troca</span>
-            <select className="campo-input" value={troca} onChange={(e) => setTroca(e.target.value)}>
-              <option value="">Escolha…</option>
-              {meu?.jogadores.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.apelido} ({j.pos}, {j.ovr}) — {dinheiro(j.valor)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      {tipo !== 'emprestimo' && (
-        <div className="mt-3 rounded-xl bg-lousa-3/50 p-3">
-          <div className="etiqueta mb-2">Termos pessoais (opcional — se o jogador aceitar, fecha direto)</div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label>
-              <span className="etiqueta">Salário mensal</span>
-              <input type="number" className="campo-input" step={1000} value={salario} onChange={(e) => setSalario(Number(e.target.value))} />
-            </label>
-            <label>
-              <span className="etiqueta">Luvas</span>
-              <input type="number" className="campo-input" step={10000} value={luvas} onChange={(e) => setLuvas(Number(e.target.value))} />
-            </label>
-            <label>
-              <span className="etiqueta">Anos de contrato</span>
-              <input type="number" className="campo-input" min={1} max={5} value={anos} onChange={(e) => setAnos(Number(e.target.value))} />
-            </label>
+      {(() => {
+        const ref = Math.max(dados.valorAtual, dados.precoPedido || 0, 100_000);
+        const maxValor = Math.max(ref * 2.2, dados.multa && dados.multa < ref * 4 ? dados.multa : 0, 200_000);
+        const pv = passoDinheiro(maxValor);
+        const marcasValor = [
+          { v: dados.valorAtual, rotulo: 'valor', cor: 'var(--color-giz-2)' },
+          ...(dados.precoPedido ? [{ v: dados.precoPedido, rotulo: 'pedida', cor: 'var(--color-canario)' }] : []),
+          ...(caixa > 0 && caixa < maxValor ? [{ v: caixa, rotulo: 'seu caixa', cor: 'var(--color-tijolo)' }] : []),
+        ];
+        const salAtual = dados.linha.salario || 5_000;
+        const maxSal = Math.max(salAtual * 3, 20_000);
+        const maxLuvas = Math.max(salAtual * 24, 100_000);
+        const acimaDoCaixa = !livre && tipo !== 'emprestimo' && valor > caixa;
+        return (
+          <div className="mt-3 space-y-3">
+            {!livre && tipo !== 'multa' && (
+              <Regua
+                rotulo={tipo === 'emprestimo' ? 'Taxa de empréstimo' : 'Valor da proposta'}
+                valor={valor}
+                onChange={setValor}
+                min={0}
+                max={tipo === 'emprestimo' ? Math.max(ref * 0.5, 100_000) : maxValor}
+                passo={tipo === 'emprestimo' ? passoDinheiro(Math.max(ref * 0.5, 100_000)) : pv}
+                formatar={dinheiro}
+                marcas={tipo === 'emprestimo' ? [] : marcasValor}
+                dica={acimaDoCaixa ? <span className="text-tijolo">Acima do seu caixa ({dinheiro(caixa)}).</span> : dados.precoPedido && valor < dados.precoPedido * 0.85 ? 'Bem abaixo da pedida: o clube deve recusar ou contrapropor.' : undefined}
+              />
+            )}
+            {!livre && (tipo === 'compra' || tipo === 'troca') && (
+              <Regua rotulo="% de revenda ao vendedor" valor={revenda} onChange={setRevenda} min={0} max={50} passo={5} formatar={(v) => `${v}%`} dica="Parte de uma venda futura que fica com o clube vendedor (ajuda a baixar o preço)." />
+            )}
+            {tipo === 'emprestimo' && (
+              <>
+                <Regua rotulo="Duração do empréstimo" valor={meses} onChange={setMeses} min={3} max={24} passo={1} formatar={(v) => `${v} meses`} />
+                <Regua rotulo="Opção de compra" valor={opcao} onChange={setOpcao} min={0} max={Math.max(ref * 2.5, 200_000)} passo={passoDinheiro(Math.max(ref * 2.5, 200_000))} formatar={(v) => (v ? dinheiro(v) : 'sem opção')} marcas={[{ v: dados.valorAtual, rotulo: 'valor' }]} />
+                <Regua rotulo="Salário pago pelo clube dono" valor={pctSal} onChange={setPctSal} min={0} max={100} passo={10} formatar={(v) => `${v}%`} />
+              </>
+            )}
+            {tipo === 'troca' && (
+              <label className="block">
+                <span className="etiqueta">Jogador oferecido em troca</span>
+                <select className="campo-input" value={troca} onChange={(e) => setTroca(e.target.value)}>
+                  <option value="">Escolha…</option>
+                  {meu?.jogadores.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.apelido} ({j.pos}, {j.ovr}) — {dinheiro(j.valor)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {tipo !== 'emprestimo' && (
+              <div className="space-y-3 rounded-xl border border-borda p-3">
+                <div className="etiqueta">Termos pessoais — se o jogador aceitar, fecha direto</div>
+                <Regua rotulo="Salário mensal" valor={salario} onChange={setSalario} min={Math.round(salAtual * 0.5 / 500) * 500} max={maxSal} passo={passoDinheiro(maxSal)} formatar={dinheiro} marcas={[{ v: salAtual, rotulo: 'atual', cor: 'var(--color-giz-2)' }]} />
+                <Regua rotulo="Luvas" valor={luvas} onChange={setLuvas} min={0} max={maxLuvas} passo={passoDinheiro(maxLuvas)} formatar={dinheiro} />
+                <Regua rotulo="Contrato" valor={anos} onChange={setAnos} min={1} max={5} passo={1} formatar={(v) => `${v} ano${v > 1 ? 's' : ''}`} />
+                <p className="text-xs text-giz-3">Empresário: {dados.agente}.</p>
+              </div>
+            )}
           </div>
-          <p className="mt-1 text-xs text-giz-3">Salário atual: {dinheiro(dados.linha.salario)}/mês. Empresário: {dados.agente}.</p>
-        </div>
-      )}
+        );
+      })()}
       <div className="mt-4 flex justify-end gap-2">
         <button className="btn btn-sec" onClick={onFechar}>
           Cancelar
@@ -268,10 +269,15 @@ function Negociacoes() {
       </Cartao>
       {contra && (
         <Modal aberto onFechar={() => setContra(null)} titulo="Contraproposta">
-          <label>
-            <span className="etiqueta">Quanto você pede (R$)</span>
-            <input type="number" className="campo-input" step={50000} value={contra.valor} onChange={(e) => setContra({ ...contra, valor: Number(e.target.value) })} />
-          </label>
+          <Regua
+            rotulo="Quanto você pede"
+            valor={contra.valor}
+            onChange={(v) => setContra({ ...contra, valor: v })}
+            min={0}
+            max={Math.max(contra.valor * 3, 500_000)}
+            passo={passoDinheiro(Math.max(contra.valor * 3, 500_000))}
+            formatar={dinheiro}
+          />
           <div className="mt-3 flex justify-end">
             <button
               className="btn btn-primario"
@@ -297,19 +303,10 @@ function ContratoModal({ id, nome, ex, onFechar }: { id: string; nome: string; e
   const [anos, setAnos] = useState(ex?.anos ?? 3);
   return (
     <Modal aberto onFechar={onFechar} titulo={`Contrato de ${nome}`}>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label>
-          <span className="etiqueta">Salário</span>
-          <input type="number" className="campo-input" step={1000} value={salario} onChange={(e) => setSalario(Number(e.target.value))} />
-        </label>
-        <label>
-          <span className="etiqueta">Luvas</span>
-          <input type="number" className="campo-input" step={10000} value={luvas} onChange={(e) => setLuvas(Number(e.target.value))} />
-        </label>
-        <label>
-          <span className="etiqueta">Anos</span>
-          <input type="number" className="campo-input" min={1} max={5} value={anos} onChange={(e) => setAnos(Number(e.target.value))} />
-        </label>
+      <div className="space-y-3">
+        <Regua rotulo="Salário mensal" valor={salario} onChange={setSalario} min={0} max={Math.max((ex?.salario ?? 10_000) * 2.5, 20_000)} passo={passoDinheiro(Math.max((ex?.salario ?? 10_000) * 2.5, 20_000))} formatar={dinheiro} marcas={ex ? [{ v: ex.salario, rotulo: 'pedido', cor: 'var(--color-canario)' }] : []} />
+        <Regua rotulo="Luvas" valor={luvas} onChange={setLuvas} min={0} max={Math.max((ex?.luvas ?? 30_000) * 2.5, 100_000)} passo={passoDinheiro(Math.max((ex?.luvas ?? 30_000) * 2.5, 100_000))} formatar={dinheiro} marcas={ex ? [{ v: ex.luvas, rotulo: 'pedido', cor: 'var(--color-canario)' }] : []} />
+        <Regua rotulo="Contrato" valor={anos} onChange={setAnos} min={1} max={5} passo={1} formatar={(v) => `${v} ano${v > 1 ? 's' : ''}`} />
       </div>
       <div className="mt-3 flex justify-end">
         <button

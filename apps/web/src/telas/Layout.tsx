@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
 import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
@@ -112,8 +112,16 @@ export function Layout() {
               </div>
             </div>
             <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
-              {r?.data && <span className="chip">{r.data}</span>}
-              {r?.clube && <span className="chip">Caixa {dinheiro(r.clube.caixa)}</span>}
+              {r?.data && (
+                <Link to="/calendario" className="chip [@media(hover:hover)]:hover:border-linha">
+                  {r.data}
+                </Link>
+              )}
+              {r?.clube && (
+                <Link to="/clube" className="chip [@media(hover:hover)]:hover:border-linha">
+                  Caixa {dinheiro(r.clube.caixa)}
+                </Link>
+              )}
               {r?.janelaAberta && (
                 <span className="chip border-transparent bg-grama-suave text-grama">
                   <span className="h-1.5 w-1.5 rounded-full bg-grama" /> Janela aberta

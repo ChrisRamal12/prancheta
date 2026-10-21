@@ -67,7 +67,7 @@ function ProximoJogo() {
   if (!p) return <Cartao titulo="Próximo jogo"><Vazio>Nenhum jogo agendado.</Vazio></Cartao>;
   const hoje = r?.jogoHoje === p.id;
   const lado = (t: TimeRef, direita: boolean) => (
-    <div className={`flex min-w-0 flex-1 items-center gap-3 sm:gap-4 ${direita ? 'flex-row-reverse text-right' : ''}`}>
+    <Link to={t.tipo === 'clube' ? `/elenco/${t.id}` : '/selecao'} className={`flex min-w-0 flex-1 items-center gap-3 sm:gap-4 ${direita ? 'flex-row-reverse text-right' : ''}`} aria-label={`Elenco do ${t.nome}`}>
       <TimeMini t={t} tamanho={64} nome={false} />
       <div className="min-w-0">
         <div className={`titulo-placar truncate text-xl sm:text-3xl ${t.humano ? 'text-canario' : 'text-giz'}`}>
@@ -77,7 +77,7 @@ function ProximoJogo() {
         </div>
         <div className="text-xs text-giz-3">{t.id === p.casa.id ? 'mandante' : 'visitante'}</div>
       </div>
-    </div>
+    </Link>
   );
   return (
     <section
@@ -87,10 +87,10 @@ function ProximoJogo() {
       <div className="mb-5 flex flex-wrap items-center gap-2.5">
         <span className={`rounded-full px-3 py-1 text-xs font-bold tracking-wide ${hoje ? 'bg-canario text-[#1a1600]' : 'bg-black/30 text-giz'}`}>{hoje ? 'JOGO HOJE' : 'PRÓXIMO JOGO'}</span>
         {p.classico && <span className="rounded-full bg-tijolo px-3 py-1 text-xs font-bold tracking-wide text-white">CLÁSSICO</span>}
-        <span className="text-sm text-giz-2">
+        <Link to={`/competicao/${p.comp}`} className="text-sm text-giz-2 underline-offset-2 hover:underline">
           {p.compNome} · {p.fase}
-          {p.grupo ? ` · ${p.grupo}` : ''}
-        </span>
+          {p.grupo ? ` · ${p.grupo}` : ''} ›
+        </Link>
       </div>
       <div className="flex items-center gap-3 sm:gap-6">
         {lado(p.casa, false)}
@@ -114,13 +114,17 @@ function ProximoJogo() {
   );
 }
 
-function Indicador({ rotulo, valor, sub, cor = 'text-giz' }: { rotulo: string; valor: React.ReactNode; sub?: React.ReactNode; cor?: string }) {
+/** Indicador do painel: é um atalho para a tela do assunto (ex.: Caixa → finanças). */
+function Indicador({ rotulo, valor, sub, cor = 'text-giz', para }: { rotulo: string; valor: React.ReactNode; sub?: React.ReactNode; cor?: string; para: string }) {
   return (
-    <div className="cartao px-4 py-3.5 sm:px-5 sm:py-4">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-giz-3">{rotulo}</div>
+    <Link to={para} className="cartao group block px-4 py-3.5 transition sm:px-5 sm:py-4 [@media(hover:hover)]:hover:border-linha" aria-label={`${rotulo}: abrir`}>
+      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-giz-3">
+        {rotulo}
+        <span className="text-giz-3 transition group-hover:translate-x-0.5 group-hover:text-canario">›</span>
+      </div>
       <div className={`num mt-1 text-[28px] font-bold leading-tight sm:text-4xl ${cor}`}>{valor}</div>
       {sub && <div className="mt-0.5 truncate text-xs text-giz-2">{sub}</div>}
-    </div>
+    </Link>
   );
 }
 
@@ -131,6 +135,7 @@ function Indicadores() {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Indicador
+        para="/calendario"
         rotulo="Forma recente"
         valor={
           forma.length ? (
@@ -148,12 +153,12 @@ function Indicadores() {
         sub={forma.length ? 'últimos jogos' : 'temporada começando'}
       />
       {r.clube ? (
-        <Indicador rotulo="Moral do elenco" valor={`${r.clube.moral}%`} sub={r.clube.moral >= 70 ? 'grupo confiante' : r.clube.moral >= 50 ? 'clima normal' : 'ambiente pesado'} cor={r.clube.moral >= 70 ? 'text-grama' : r.clube.moral >= 50 ? 'text-giz' : 'text-tijolo'} />
+        <Indicador para="/elenco" rotulo="Moral do elenco" valor={`${r.clube.moral}%`} sub={r.clube.moral >= 70 ? 'grupo confiante' : r.clube.moral >= 50 ? 'clima normal' : 'ambiente pesado'} cor={r.clube.moral >= 70 ? 'text-grama' : r.clube.moral >= 50 ? 'text-giz' : 'text-tijolo'} />
       ) : (
-        <Indicador rotulo="Ranking FIFA" valor={`${r.selecao?.ranking ?? '—'}º`} sub={r.selecao?.nome} />
+        <Indicador para="/selecao" rotulo="Ranking FIFA" valor={`${r.selecao?.ranking ?? '—'}º`} sub={r.selecao?.nome} />
       )}
-      {r.clube ? <Indicador rotulo="Caixa" valor={dinheiro(r.clube.caixa)} sub={<>dívida <span className="text-tijolo">{dinheiro(r.clube.divida)}</span></>} /> : <Indicador rotulo="Federação" valor={`${r.selecao?.confianca ?? 0}%`} sub="confiança" />}
-      <Indicador rotulo="Reputação" valor={r.coach.rep} sub={r.coach.rep >= 80 ? 'treinador de elite' : r.coach.rep >= 60 ? 'treinador nacional' : 'em ascensão'} cor="text-canario" />
+      {r.clube ? <Indicador para="/clube" rotulo="Caixa" valor={dinheiro(r.clube.caixa)} sub={<>dívida <span className="text-tijolo">{dinheiro(r.clube.divida)}</span></>} /> : <Indicador para="/selecao" rotulo="Federação" valor={`${r.selecao?.confianca ?? 0}%`} sub="confiança" />}
+      <Indicador para="/carreira" rotulo="Reputação" valor={r.coach.rep} sub={r.coach.rep >= 80 ? 'treinador de elite' : r.coach.rep >= 60 ? 'treinador nacional' : 'em ascensão'} cor="text-canario" />
     </div>
   );
 }
@@ -166,39 +171,39 @@ function Situacao() {
       <div className="space-y-3.5 text-sm">
         {r.clube && (
           <>
-            <Linha rotulo="Diretoria" v={r.clube.confianca} />
-            <Linha rotulo="Torcida" v={r.clube.humorTorcida} />
+            <Linha para="/clube" rotulo="Diretoria" v={r.clube.confianca} />
+            <Linha para="/clube" rotulo="Torcida" v={r.clube.humorTorcida} />
           </>
         )}
-        <Linha rotulo="Elenco" v={r.coach.rel.elenco} />
-        <Linha rotulo="Imprensa" v={r.coach.rel.imprensa} />
-        {r.selecao && <Linha rotulo={`Federação (${r.selecao.nome})`} v={r.selecao.confianca} />}
-        <div className="flex justify-between pt-1 text-giz-2">
-          <span>Reputação</span>
+        <Linha para="/elenco" rotulo="Elenco" v={r.coach.rel.elenco} />
+        <Linha para="/carreira" rotulo="Imprensa" v={r.coach.rel.imprensa} />
+        {r.selecao && <Linha para="/selecao" rotulo={`Federação (${r.selecao.nome})`} v={r.selecao.confianca} />}
+        <Link to="/carreira" className="-mx-2 flex justify-between rounded-lg px-2 pt-1 text-giz-2 [@media(hover:hover)]:hover:bg-lousa-3">
+          <span>Reputação ›</span>
           <b className="num text-lg text-canario">{r.coach.rep}</b>
-        </div>
+        </Link>
         {r.clube && (
-          <div className="flex justify-between text-giz-2">
-            <span>Caixa / dívida</span>
+          <Link to="/clube" className="-mx-2 flex justify-between rounded-lg px-2 py-1 text-giz-2 [@media(hover:hover)]:hover:bg-lousa-3">
+            <span>Caixa / dívida ›</span>
             <b>
               {dinheiro(r.clube.caixa)} / <span className="text-tijolo">{dinheiro(r.clube.divida)}</span>
             </b>
-          </div>
+          </Link>
         )}
       </div>
     </Cartao>
   );
 }
 
-function Linha({ rotulo, v }: { rotulo: string; v: number }) {
+function Linha({ rotulo, v, para }: { rotulo: string; v: number; para: string }) {
   return (
-    <div>
+    <Link to={para} className="-mx-2 block rounded-lg px-2 py-1 transition [@media(hover:hover)]:hover:bg-lousa-3">
       <div className="mb-1.5 flex justify-between text-[13px] text-giz-2">
-        <span>{rotulo}</span>
+        <span>{rotulo} ›</span>
         <span className="num text-[15px] font-bold text-giz">{Math.round(v)}%</span>
       </div>
       <Barra v={v} />
-    </div>
+    </Link>
   );
 }
 
@@ -313,7 +318,7 @@ function MeusJogos() {
     <Cartao titulo="Meus jogos" recolhivel="painel-jogos" acao={<Link className="-my-2 inline-flex min-h-10 items-center px-1 text-xs font-semibold text-canario hover:underline" to="/calendario">calendário →</Link>}>
       <div className="space-y-2">
         {futuros.map((f) => (
-          <LinhaJogo key={f.id} f={f} />
+          <LinhaJogo key={f.id} f={f} onClick={() => nav(`/partida/${f.id}`)} />
         ))}
       </div>
       {passados.length > 0 && <div className="etiqueta mb-2 mt-4 px-1">Últimos resultados</div>}

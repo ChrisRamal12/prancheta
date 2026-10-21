@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { TreinoColetivo } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
-import { Abas, Barra, Cartao, Carregando, Seletor, Stat } from '../ui/comp';
+import { Abas, Barra, Cartao, Carregando, Seletor, Stat, Regua } from '../ui/comp';
 import { dinheiro, inteiro } from '../ui/format';
 
 function Estrutura() {
@@ -109,11 +109,8 @@ function Financas() {
       <div className="grid gap-3 md:grid-cols-2">
         <Cartao titulo="Bilheteria" recolhivel="clube-bilheteria">
           <p className="mb-2 text-sm text-giz-2">Ingresso mais caro rende mais por torcedor, mas reduz o público (e a pressão sobre o adversário).</p>
-          <div className="flex items-end gap-2">
-            <label className="flex-1">
-              <span className="etiqueta">Preço médio do ingresso (R$)</span>
-              <input type="number" className="campo-input" value={ingresso ?? dados.ingresso} onChange={(e) => setIngresso(Number(e.target.value))} />
-            </label>
+          <div className="space-y-2">
+            <Regua rotulo="Preço médio do ingresso" valor={ingresso ?? dados.ingresso} onChange={setIngresso} min={5} max={300} passo={5} formatar={(v) => `R$ ${v}`} marcas={[{ v: dados.ingresso, rotulo: 'atual' }]} />
             <button className="btn btn-primario" onClick={() => ingresso !== null && comando({ tipo: 'ingresso', valor: ingresso })}>
               Salvar
             </button>
@@ -123,11 +120,8 @@ function Financas() {
           <p className="mb-2 text-sm text-giz-2">
             {inteiro(dados.socios)} sócios (tendência: {inteiro(dados.alvoSocios)}). A adesão depende do humor da torcida e do preço.
           </p>
-          <div className="flex items-end gap-2">
-            <label className="flex-1">
-              <span className="etiqueta">Mensalidade (R$)</span>
-              <input type="number" className="campo-input" value={socio ?? dados.precoSocio} onChange={(e) => setSocio(Number(e.target.value))} />
-            </label>
+          <div className="space-y-2">
+            <Regua rotulo="Mensalidade do sócio" valor={socio ?? dados.precoSocio} onChange={setSocio} min={5} max={200} passo={5} formatar={(v) => `R$ ${v}`} marcas={[{ v: dados.precoSocio, rotulo: 'atual' }]} />
             <button className="btn btn-primario" onClick={() => socio !== null && comando({ tipo: 'preco_socio', valor: socio })}>
               Salvar
             </button>
