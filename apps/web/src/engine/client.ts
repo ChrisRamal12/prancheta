@@ -48,6 +48,15 @@ class MotorClient {
     return this.call('definirHumano', { humano });
   }
 
+  /** Estado já serializado e comprimido no worker (save solo com comLog; cache/snapshot da liga sem). */
+  exportarComprimido(comLog: boolean) {
+    return this.call<{ blob: Blob; dia: number } | null>('exportarComprimido', { comLog });
+  }
+
+  carregarComprimido(blob: Blob, humano: string, comLog: boolean) {
+    return this.call<{ ok: boolean; dia: number; turno: number }>('carregarComprimido', { blob, humano, comLog });
+  }
+
   exportar() {
     return this.call<{ estado: WorldState; log: ComandoEnviado[] }>('exportar');
   }

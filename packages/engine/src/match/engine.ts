@@ -304,17 +304,27 @@ export class MatchSim {
   /** Recebedor do passe: sorteado entre os 3 companheiros mais próximos do alvo (peso pela proximidade). */
   private recebedor(tm: 0 | 1, x: number, y: number, excluir: string): string | null {
     const T = this.teams[tm];
-    const cands: { id: string; d: number }[] = [];
+    // os 3 mais próximos sem ordenar a lista toda (é chamado a cada passe de todas as partidas do mundo);
+    // empate mantém a ordem do elenco, como a ordenação estável fazia — o sorteio fica idêntico
+    const ids: string[] = [];
+    const ds: number[] = [];
     for (let i = 0; i < T.campo.length; i++) {
       const id = T.campo[i];
       if (!id || id === excluir || T.slots[i].pos === 'GOL') continue;
       const [px, py] = this.posDin(tm, i);
-      cands.push({ id, d: Math.sqrt((px - x) * (px - x) + (py - y) * (py - y)) });
+      const d = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
+      let k = ds.length;
+      while (k > 0 && d < ds[k - 1]) k--;
+      if (k >= 3) continue;
+      ids.splice(k, 0, id);
+      ds.splice(k, 0, d);
+      if (ds.length > 3) {
+        ids.pop();
+        ds.pop();
+      }
     }
-    if (!cands.length) return null;
-    cands.sort((a, b) => a.d - b.d);
-    const top = cands.slice(0, 3);
-    return top[this.rng.weightedIndex(top.map((c) => 1 / (c.d + 4)))].id;
+    if (!ids.length) return null;
+    return ids[this.rng.weightedIndex(ds.map((d) => 1 / (d + 4)))];
   }
 
   /** Espaço que o time concede por atacar (mentalidade/linha/pressão altas); 0 quando joga retraído. */

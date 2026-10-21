@@ -269,7 +269,10 @@ export function avaliarDiretorias(w: WorldState): void {
     const sp = spellAtual(coach, club.id);
     if (!sp || sp.j < 6) continue;
     const limite = 8 + (20 - club.diretoria.paciencia) * 0.6;
-    if (club.diretoria.confianca < limite) {
+    // aproveitamento de 60% ou mais segura o cargo (a confiança baixa vira só pressão)
+    const aproveitamento = (sp.v * 3 + sp.e) / (sp.j * 3);
+    const garantido = sp.j >= 10 && aproveitamento >= 0.6;
+    if (club.diretoria.confianca < limite && !garantido) {
       if (coach.humano && !w.settings.demissoes) continue;
       demitir(w, club.id, `Sequência ruim e confiança da diretoria em ${Math.round(club.diretoria.confianca)}%.`);
     } else if (coach.humano && club.diretoria.confianca < limite + 12) {

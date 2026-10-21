@@ -226,6 +226,8 @@ export function validarEscalacao(esc: Escalacao | undefined, disponiveis: Player
 /** Média dos titulares na posição em que jogariam, para cada formação. */
 export function avaliarFormacoes(jogadores: Player[]): { formacao: Formacao; media: number }[] {
   const porId = new Map(jogadores.map((p) => [p.id, p]));
+  // os 4 melhores do elenco (na posição deles) não dependem da formação
+  const craques = [...jogadores].sort((a, b) => ratingAt(b.a, b.pos) - ratingAt(a.a, a.pos)).slice(0, 4);
   return (Object.keys(FORMACOES) as Formacao[])
     .map((f) => {
       const esc = escalarAuto(jogadores, f);
@@ -233,7 +235,6 @@ export function avaliarFormacoes(jogadores: Player[]): { formacao: Formacao; med
       const soma = esc.titulares.reduce((s, id, i) => s + overallAt(porId.get(id)!, slots[i].pos), 0);
       const media = esc.titulares.length ? soma / 11 : 0;
       // deixar um dos 4 melhores do elenco (na posição dele) fora do time custa caro
-      const craques = [...jogadores].sort((a, b) => ratingAt(b.a, b.pos) - ratingAt(a.a, a.pos)).slice(0, 4);
       const penal = craques.filter((p) => !esc.titulares.includes(p.id)).reduce((s, p) => s + Math.max(0, ratingAt(p.a, p.pos) - media) * 0.15, 0);
       return { formacao: f, media: media - penal };
     })

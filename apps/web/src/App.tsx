@@ -2,8 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Carregamento } from './ui/Carregamento';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { gravarSessao, lerSessao, useJogo } from './store';
-import { carregarSave } from './persist';
-import { motor } from './engine/client';
+import { carregarSaveNoMotor } from './persist';
 import { Layout } from './telas/Layout';
 import { Inicio } from './telas/Inicio';
 import { NovoJogo } from './telas/NovoJogo';
@@ -39,9 +38,7 @@ function useRetomarSessao(): boolean {
     void (async () => {
       try {
         if (s?.modo === 'solo' && s.slot) {
-          const dados = await carregarSave(s.slot);
-          if (!dados) throw new Error('save não encontrado');
-          await motor.carregar(dados.estado, 'solo', dados.log);
+          if (!(await carregarSaveNoMotor(s.slot))) throw new Error('save não encontrado');
           await useJogo.getState().setCarregado('solo', s.slot);
         } else if (s?.modo === 'liga' && s.ligaId) {
           const { abrirLiga } = await import('./liga/sync');

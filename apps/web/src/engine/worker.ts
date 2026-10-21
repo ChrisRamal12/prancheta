@@ -63,6 +63,24 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
     reiniciarPreview();
     return { hash: hashValue(base), dia: base.dia, turno: base.turno };
   },
+  /**
+   * Save/cache comprimido gerado aqui no worker: converter ~25 MB de estado em texto na tela principal
+   * travava a interface a cada salvamento (e copiar o objeto entre threads também custa caro).
+   * comLog: formato do save solo ({ estado, log }); sem ele, só o estado (cache e snapshot da liga).
+   */
+  async exportarComprimido(a: { comLog?: boolean }) {
+    if (!base) return null;
+    const blob = await gzip(JSON.stringify(a.comLog ? { estado: base, log } : base));
+    return { blob, dia: base.dia };
+  },
+  async carregarComprimido(a: { blob: Blob; humano: string; comLog?: boolean }) {
+    const dados = JSON.parse(await gunzip(a.blob)) as { estado: WorldState; log?: ComandoEnviado[] } | WorldState;
+    if (a.comLog) {
+      const d = dados as { estado: WorldState; log?: ComandoEnviado[] };
+      return handlers.carregar({ estado: d.estado, log: d.log, humano: a.humano });
+    }
+    return handlers.carregar({ estado: dados as WorldState, humano: a.humano });
+  },
   carregar(a: { estado: WorldState; log?: ComandoEnviado[]; humano: string }) {
     base = a.estado;
     humano = a.humano;
@@ -144,6 +162,13 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
     return fn(preview, humano, a.args ?? {});
   },
 };
+
+async function gzip(texto: string): Promise<Blob> {
+  return new Response(new Blob([texto]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+}
+async function gunzip(blob: Blob): Promise<string> {
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
 
 self.onmessage = async (ev: MessageEvent<Msg>) => {
   const { id, tipo, args } = ev.data;

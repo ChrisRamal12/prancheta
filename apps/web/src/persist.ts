@@ -1,5 +1,4 @@
 import { del, get, keys, set } from 'idb-keyval';
-import type { WorldState, ComandoEnviado } from '@prancheta/engine';
 import { motor } from './engine/client';
 
 export interface SlotInfo {
@@ -18,14 +17,10 @@ async function comprimir(texto: string): Promise<Blob> {
   return await new Response(stream).blob();
 }
 
-export async function descomprimir(blob: Blob): Promise<string> {
+async function descomprimir(blob: Blob): Promise<string> {
   const ds = new DecompressionStream('gzip');
   const stream = blob.stream().pipeThrough(ds);
   return await new Response(stream).text();
-}
-
-export async function comprimirEstado(estado: unknown): Promise<Blob> {
-  return comprimir(JSON.stringify(estado));
 }
 
 let salvando: Promise<void> | null = null;
@@ -39,10 +34,10 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
   }
   salvando = (async () => {
     if (!imediato) await new Promise((r) => setTimeout(r, 600));
-    const { estado, log } = await motor.exportar();
-    if (!estado) return;
-    const blob = await comprimir(JSON.stringify({ estado, log }));
-    await set(`save:${slot}`, blob);
+    // serializado e comprimido no worker: na tela principal travava a interface a cada salvamento
+    const r = await motor.exportarComprimido(true);
+    if (!r) return;
+    await set(`save:${slot}`, r.blob);
     const resumo = await motor.view('resumo');
     const info: SlotInfo = {
       id: slot,
@@ -76,10 +71,12 @@ export async function listarSaves(): Promise<SlotInfo[]> {
   return out.sort((a, b) => b.atualizado - a.atualizado);
 }
 
-export async function carregarSave(slot: string): Promise<{ estado: WorldState; log: ComandoEnviado[] } | null> {
+/** Abre o save no motor (descompactado e lido no worker). Retorna false se o save não existe. */
+export async function carregarSaveNoMotor(slot: string): Promise<boolean> {
   const blob = await get<Blob>(`save:${slot}`);
-  if (!blob) return null;
-  return JSON.parse(await descomprimir(blob));
+  if (!blob) return false;
+  await motor.carregarComprimido(blob, 'solo', true);
+  return true;
 }
 
 export async function apagarSave(slot: string): Promise<void> {

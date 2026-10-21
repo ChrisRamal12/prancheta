@@ -1,11 +1,10 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import type { Comando, ComandoEnviado, WorldState } from '@prancheta/engine';
+import type { Comando, ComandoEnviado } from '@prancheta/engine';
 import { get, set, del } from 'idb-keyval';
 import { exigirSupabase } from './supabase';
 import { motor } from '../engine/client';
 import { useJogo } from '../store';
 import { useLiga } from './ligaStore';
-import { comprimirEstado, descomprimir } from '../persist';
 
 export interface LigaInfo {
   id: string;
@@ -94,10 +93,9 @@ async function salvarCache(): Promise<void> {
   const id = liga?.id;
   const turno = turnoLocal;
   if (!id) return;
-  const { estado } = await motor.exportar();
-  if (!estado || liga?.id !== id) return;
-  const blob = await comprimirEstado(estado);
-  await set(`liga:${id}`, { turno, blob } satisfies Cache);
+  const r = await motor.exportarComprimido(false);
+  if (!r || liga?.id !== id) return;
+  await set(`liga:${id}`, { turno, blob: r.blob } satisfies Cache);
 }
 
 /** Snapshot a cada N turnos (o estado comprimido tem alguns MB; poupa banda e o Storage gratuito). */
@@ -109,26 +107,25 @@ async function enviarSnapshot(turno: number): Promise<void> {
   const sb = exigirSupabase();
   const { data: existe } = await sb.from('snapshots').select('turno').eq('league_id', id).eq('turno', turno).maybeSingle();
   if (existe) return;
-  const { estado } = await motor.exportar();
+  const r = await motor.exportarComprimido(false);
   // o mundo local pode ter avançado ou a liga pode ter sido fechada enquanto esperávamos
-  if (!estado || liga?.id !== id || turnoLocal !== turno) return;
+  if (!r || liga?.id !== id || turnoLocal !== turno) return;
   const caminho = `${id}/t${(turno / INTERVALO_SNAPSHOT) % 3}.json.gz`;
-  const blob = await comprimirEstado(estado);
-  const up = await sb.storage.from('snapshots').upload(caminho, blob, { upsert: true, contentType: 'application/gzip' });
+  const up = await sb.storage.from('snapshots').upload(caminho, r.blob, { upsert: true, contentType: 'application/gzip' });
   if (up.error) return;
   const hash = (await motor.hash()) ?? '';
-  await sb.from('snapshots').upsert({ league_id: id, turno, caminho, hash, dia: estado.dia, criado_por: userId });
+  await sb.from('snapshots').upsert({ league_id: id, turno, caminho, hash, dia: r.dia, criado_por: userId });
 }
 
-async function baixarSnapshot(): Promise<{ turno: number; estado: WorldState } | null> {
+async function baixarSnapshot(): Promise<{ turno: number; blob: Blob } | null> {
   const sb = exigirSupabase();
   const { data } = await sb.from('snapshots').select('turno,caminho').eq('league_id', liga!.id).lte('turno', liga!.turno).order('turno', { ascending: false }).limit(1);
   const s = data?.[0];
   if (!s) return null;
   const arq = await sb.storage.from('snapshots').download(s.caminho as string);
   if (arq.error || !arq.data) return null;
-  const texto = await descomprimir(arq.data);
-  return { turno: s.turno as number, estado: JSON.parse(texto) as WorldState };
+  // lido e descompactado no worker (carregarComprimido)
+  return { turno: s.turno as number, blob: arq.data };
 }
 
 /** Processa turnos fechados até alcançar o turno aberto do servidor. */
@@ -200,8 +197,7 @@ export async function abrirLiga(ligaId: string): Promise<void> {
     let carregado = false;
     if (cache && cache.turno <= liga.turno) {
       try {
-        const estado = JSON.parse(await descomprimir(cache.blob)) as WorldState;
-        await motor.carregar(estado, userId);
+        await motor.carregarComprimido(cache.blob, userId, false);
         turnoLocal = cache.turno;
         carregado = true;
       } catch {
@@ -212,7 +208,7 @@ export async function abrirLiga(ligaId: string): Promise<void> {
     if (!carregado || turnoLocal < liga.turno - 2) {
       const snap = await baixarSnapshot();
       if (snap && snap.turno > turnoLocal) {
-        await motor.carregar(snap.estado, userId);
+        await motor.carregarComprimido(snap.blob, userId, false);
         turnoLocal = snap.turno;
         carregado = true;
       }

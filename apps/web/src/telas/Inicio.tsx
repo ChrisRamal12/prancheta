@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apagarSave, baixarSave, carregarSave, importarSaveArquivo, listarSaves, type SlotInfo } from '../persist';
-import { motor } from '../engine/client';
+import { apagarSave, baixarSave, carregarSaveNoMotor, importarSaveArquivo, listarSaves, type SlotInfo } from '../persist';
 import { useJogo } from '../store';
 import { Confirmar } from '../ui/comp';
 import { Icone } from '../ui/icones';
@@ -19,9 +18,7 @@ export function Inicio() {
   async function continuar(slot: string) {
     setCarregando(slot);
     try {
-      const dados = await carregarSave(slot);
-      if (!dados) throw new Error('Save não encontrado.');
-      await motor.carregar(dados.estado, 'solo', dados.log);
+      if (!(await carregarSaveNoMotor(slot))) throw new Error('Save não encontrado.');
       await useJogo.getState().setCarregado('solo', slot);
       nav('/jogo');
     } catch (e) {

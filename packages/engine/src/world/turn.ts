@@ -2,7 +2,6 @@ import type { WorldState } from '../types';
 import type { TimedCommand } from '../match/types';
 import { aplicarComando, COMANDOS_PRE, type ComandoEnviado, type ResultadoComando } from './commands';
 import { fimDoDia, inicioDoDia, partidasDoDia, resolverConflitos } from './day';
-import { hashValue } from '../core/hash';
 
 /** Marcos que interrompem o avanço (decisões humanas). */
 const MARCOS_PARADA = ['janela_abre', 'janela_fecha', 'convocacao:', 'fim_temporada'];
@@ -39,7 +38,6 @@ export interface ResultadoTurno {
   diaInicial: number;
   diaFinal: number;
   resultados: { seq: number; humano: string; tipo: string; ok: boolean; msg: string }[];
-  hash: string;
 }
 
 /**
@@ -90,7 +88,8 @@ export function processarTurno(w: WorldState, comandos: ComandoEnviado[]): Resul
   // prepara o dia de parada: resolve conflitos para que a agenda mostrada seja a definitiva
   resolverConflitos(w, w.dia);
   w.turno++;
-  return { diaInicial, diaFinal: w.dia, resultados, hash: hashValue(w) };
+  // o hash do mundo (conferência entre clientes da liga) é pedido à parte: calcular a cada turno custava ~20% do avanço
+  return { diaInicial, diaFinal: w.dia, resultados };
 }
 
 /** Avança N dias sem humanos (simulação de IA). */
