@@ -90,25 +90,33 @@ async function buscarComandos(turno: number): Promise<ComandoEnviado[]> {
 }
 
 async function salvarCache(): Promise<void> {
+  const id = liga?.id;
+  const turno = turnoLocal;
+  if (!id) return;
   const { estado } = await motor.exportar();
-  if (!estado) return;
+  if (!estado || liga?.id !== id) return;
   const blob = await comprimirEstado(estado);
-  await set(`liga:${liga!.id}`, { turno: turnoLocal, blob } satisfies Cache);
+  await set(`liga:${id}`, { turno, blob } satisfies Cache);
 }
 
+/** Snapshot a cada N turnos (o estado comprimido tem alguns MB; poupa banda e o Storage gratuito). */
+const INTERVALO_SNAPSHOT = 5;
+
 async function enviarSnapshot(turno: number): Promise<void> {
+  const id = liga?.id;
+  if (!id || turno % INTERVALO_SNAPSHOT !== 0) return;
   const sb = exigirSupabase();
-  const { data: existe } = await sb.from('snapshots').select('turno').eq('league_id', liga!.id).eq('turno', turno).maybeSingle();
+  const { data: existe } = await sb.from('snapshots').select('turno').eq('league_id', id).eq('turno', turno).maybeSingle();
   if (existe) return;
   const { estado } = await motor.exportar();
-  if (!estado) return;
-  const caminho = `${liga!.id}/t${turno % 3}.json.gz`;
+  // o mundo local pode ter avançado ou a liga pode ter sido fechada enquanto esperávamos
+  if (!estado || liga?.id !== id || turnoLocal !== turno) return;
+  const caminho = `${id}/t${(turno / INTERVALO_SNAPSHOT) % 3}.json.gz`;
   const blob = await comprimirEstado(estado);
   const up = await sb.storage.from('snapshots').upload(caminho, blob, { upsert: true, contentType: 'application/gzip' });
   if (up.error) return;
   const hash = (await motor.hash()) ?? '';
-  await sb.from('snapshots').upsert({ league_id: liga!.id, turno, caminho, hash, dia: estado.dia, criado_por: userId });
-  await sb.from('snapshots').delete().eq('league_id', liga!.id).eq('caminho', caminho).lt('turno', turno);
+  await sb.from('snapshots').upsert({ league_id: id, turno, caminho, hash, dia: estado.dia, criado_por: userId });
 }
 
 async function baixarSnapshot(): Promise<{ turno: number; estado: WorldState } | null> {
@@ -128,7 +136,8 @@ async function alcancar(): Promise<void> {
   processando = (async () => {
     const st = useJogo.getState();
     try {
-      while (liga && turnoLocal < liga.turno) {
+      const id = liga?.id;
+      while (liga && liga.id === id && turnoLocal < liga.turno) {
         st.setOcupado(`Processando rodada ${turnoLocal + 1}…`);
         const cmds = await buscarComandos(turnoLocal);
         await motor.processarTurnoOficial(cmds);

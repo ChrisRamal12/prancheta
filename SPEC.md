@@ -94,13 +94,14 @@ Detalhes técnicos em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 | D12 | Clubes estrangeiros | Clubes da Libertadores/Sul-Americana 2026 são jogáveis só nessas copas; demais clubes estrangeiros só como mercado | "Ligas estrangeiras só como mercado" |
 | D13 | Datas FIFA 2026 | 23–31/mar, 1–9/jun, 21–29/set, 5–13/out, 9–17/nov; Copa 11/jun–19/jul. Calendário de clubes pausa nesses períodos | Spec §5 |
 | D14 | Avanço | Turno = até o próximo dia com partida humana ou marco (máx. 7 dias); maioria estrita (> 50%) dos humanos ativos | Spec §6 |
+| D16 | Snapshots | A cada 5 turnos, rotação de 3 arquivos no Storage | Estado comprimido tem alguns MB; poupa banda/armazenamento gratuitos |
 | D15 | Nome/identidade | "Prancheta", visual de lousa tática, verde-escuro + giz + amarelo-canário | Identidade própria |
 
 ## 17. Plano de execução por fases (detalhado)
 
 - **F0** ✅ arquitetura, decisões, viabilidade das fontes (Wikipedia/Wikidata testadas).
-- **F1 Motor** (`packages/engine`): datas/RNG/hash; tipos do mundo; calendário 2026 + gerador de anos seguintes; competições (pontos corridos, grupos, mata-mata ida/volta, jogo único, pênaltis, playoffs, cruzamento entre grupos); motor de partida stepper; IA de escalação/tática/substituição; evolução/treino/lesões/cartões; finanças mensais; mercado (propostas, contrapropostas, empréstimos, multa, livres, renovações, IA × IA); base/peneiras; CT; seleções (convocação 26, liberação, ranking FIFA, Copa, eliminatórias, continentais); carreira do treinador; notícias; histórico/hall da fama; comandos humanos; turnos. Testes Vitest.
-- **F2 Dados** (`packages/data`, `scripts/`): schemas zod; importador Wikipedia/Wikidata; seeds de clubes BR, estrangeiros, seleções; geração de jogadores faltantes; construtor do mundo; escudos/rostos procedurais; script local de imagens reais.
-- **F3 UI single-player** (`apps/web`): todas as telas, partida 2D, editor de elencos, saves locais.
-- **F4 Multiplayer**: Supabase (migrations/RLS/RPCs), auth, ligas, convite por link, prontos/maioria/trava/forçar, chat, realtime, admin, backup/restauração.
-- **F5 Polimento**: simulação de 20 temporadas (economia estável), performance, mobile, acessibilidade, E2E Playwright, deploy Vercel + Supabase.
+- **F1 Motor** ✅ (`packages/engine`): datas/RNG/hash; tipos do mundo; calendário 2026 + gerador de anos seguintes; competições (pontos corridos, grupos, mata-mata ida/volta, jogo único, pênaltis, playoffs, cruzamento entre grupos); motor de partida stepper; IA de escalação/tática/substituição; evolução/treino/lesões/cartões; finanças mensais; mercado (propostas, contrapropostas, empréstimos, multa, livres, renovações, IA × IA); base/peneiras; CT; seleções (convocação 26, liberação, ranking FIFA, Copa, eliminatórias, continentais); carreira do treinador; notícias; histórico/hall da fama; comandos humanos; turnos. Testes Vitest.
+- **F2 Dados** ✅ (`packages/data`, `scripts/`): schemas zod; importador Wikipedia/Wikidata; seeds de clubes BR, estrangeiros, seleções; geração de jogadores faltantes; construtor do mundo; escudos/rostos procedurais; script local de imagens reais.
+- **F3 UI single-player** ✅ (`apps/web`): todas as telas, partida 2D, editor de elencos, saves locais.
+- **F4 Multiplayer** ✅: Supabase (migrations/RLS/RPCs), auth, ligas, convite por link, prontos/maioria/trava/forçar, chat, realtime, admin, backup/restauração.
+- **F5 Polimento** ✅: simulação de 20 temporadas (economia estável), performance, mobile, acessibilidade, E2E Playwright, deploy Vercel + Supabase.

@@ -2,7 +2,7 @@ import type { Club, WorldState } from '../types';
 import { toCivil } from '../core/date';
 
 export type CatReceita = 'bilheteria' | 'tv' | 'socios' | 'patrocinio' | 'premios' | 'vendas' | 'investidor' | 'outros';
-export type CatDespesa = 'salarios' | 'compras' | 'estrutura' | 'obras' | 'base' | 'juros' | 'luvas' | 'comissoes' | 'operacional' | 'olheiros' | 'outros';
+export type CatDespesa = 'salarios' | 'compras' | 'estrutura' | 'obras' | 'base' | 'juros' | 'luvas' | 'comissoes' | 'operacional' | 'olheiros' | 'bichos' | 'outros';
 
 export const NOMES_RECEITA: Record<CatReceita, string> = {
   bilheteria: 'Bilheteria',
@@ -26,6 +26,7 @@ export const NOMES_DESPESA: Record<CatDespesa, string> = {
   comissoes: 'Comissões de empresários',
   operacional: 'Custos operacionais',
   olheiros: 'Rede de olheiros',
+  bichos: 'Bichos e premiações ao elenco',
   outros: 'Outras despesas',
 };
 

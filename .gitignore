@@ -13,3 +13,6 @@ scripts/.cache/
 .vercel
 e2e/capturas/
 supabase/.temp/
+
+.vercel
+.env*

@@ -1,17 +1,17 @@
 # Prancheta — Registro de progresso
 
-Atualizado em 21/10/2026. Estado: **F0, F1, F2, F3 concluídas (funcionando no navegador); F4 com código pronto, falta backend Supabase; F5 parcial.**
+Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em https://prancheta-kappa.vercel.app (Vercel + Supabase).**
 
 ## Resumo por fase
 
 | Fase | Status | Observação |
 |------|--------|------------|
 | F0 Planejamento | ✅ | SPEC.md (decisões D1–D15) e docs/ARQUITETURA.md; fontes de dados testadas |
-| F1 Motor | ✅ | 23 testes Vitest passando; lint/tsc OK |
+| F1 Motor | ✅ | 27 testes Vitest (motor + dados) passando; lint/tsc OK |
 | F2 Dados | ✅ | Importador Wikipedia/Wikidata rodou; 1.131 clubes, 15.891 jogadores reais |
 | F3 UI single-player | ✅ | Fluxo testado no navegador (Playwright + capturas) |
-| F4 Multiplayer | 🟡 | Migration SQL, Edge Function, cliente/sync e telas escritos; **backend não criado** |
-| F5 Polimento | 🟡 | Calibração em andamento; faltam sim de 20 temporadas com dados reais, E2E formais, README, deploy |
+| F4 Multiplayer | ✅ | Supabase `prancheta` (sa-east-1) com 4 migrations + função `cadastro`; E2E com 2 contas reais passa em produção |
+| F5 Polimento | ✅ | Motor calibrado, 20 temporadas estáveis, E2E (solo, mobile, multiplayer), README, deploy |
 
 ## F0 — Planejamento
 - Leitura do SPEC e pesquisa das regras reais de 2026 (Séries A–D, Copa do Brasil de 126 clubes, Libertadores/Sul-Americana, regionais, Copa do Mundo de 48 seleções, datas FIFA).
@@ -42,24 +42,24 @@ Atualizado em 21/10/2026. Estado: **F0, F1, F2, F3 concluídas (funcionando no n
 - Identidade "lousa tática" (verde-escuro, giz, amarelo-canário), mobile-first com barra inferior, 100% pt-BR.
 - **Testado no navegador:** novo jogo → painel → avanço → jogo ao vivo → relatório, sem erros de console (capturas em `e2e/capturas`, ignoradas pelo git).
 
-## F4 — Multiplayer (escrito, não implantado)
-- `supabase/migrations/0001_prancheta.sql`: tabelas, RLS, RPCs (criar/entrar liga, enviar comando, marcar pronto com **maioria > 50% e trava**, forçar avanço, expulsar, modo, hashes de sincronização, restauração), realtime, bucket de snapshots.
-- `supabase/functions/cadastro`: cria conta já confirmada.
-- Cliente (`apps/web/src/liga`): sync com realtime, processamento de turnos oficiais, hash por turno e alerta de divergência, snapshots, chat, backup; telas de login, ligas, convite por link e sala (prontos, chat, admin).
-- **Bloqueio:** a criação do projeto Supabase falhou — a conta atingiu o limite de **2 projetos gratuitos ativos**. Preciso que você pause/exclua um dos projetos inativos ("LOUVOR", "casamento" ou "TESTE CURSOR") ou autorize outro caminho.
+## F4 — Multiplayer (no ar)
+- Projeto Supabase **prancheta** (sa-east-1): `0001` tabelas/RLS/RPCs/realtime/bucket de snapshots; `0002` RPCs só para usuários autenticados (aviso do linter de segurança); `0003` código de convite com `gen_random_uuid` (no Supabase o pgcrypto fica no schema `extensions` e o `criar_liga` original falhava); `0004` `restaurar_liga` (comandos + membros do backup).
+- Edge Function `cadastro` (conta já confirmada; o SMTP grátis tem limite baixo).
+- Web: restauração de backup na tela de ligas; snapshots a cada 5 turnos (rotação de 3); correções de corrida ao sair da liga com upload em andamento; correção do chat (no Chromium recente `scrollIntoView` devolve Promise e o efeito do React quebrava a tela).
+- E2E `e2e/multiplayer.spec.ts`: 2 contas, convite, clubes e seleções diferentes, 1/2 pronto não avança, 2/2 avança, trava, forçar avanço, chat, sem divergência de hash, backup → restauração. Passa local e em produção.
 
-## F5 — Em andamento
-- Simulação de uma temporada real: tabelas plausíveis (Flamengo 74, Corinthians 71… rebaixados com ~31–33 pts), ~2,5 gols/jogo na Série A, artilheiro com 38 gols.
-- Ajuste em curso: motor ainda favorece demais o time forte (Flamengo × Vasco ≈ 84% vitórias); calibração das táticas da IA.
-- Build de produção do web gera (chunks lazy; JSON de jogadores só no worker).
+## F5 — Polimento
+- **Motor de partida:** mando de campo reduzido (era ~+9 pontos de atributo efetivo) e custo defensivo real para mentalidade/linha/pressão altas (espaço nas costas, dribles e finalizações mais fáceis para o adversário). Flamengo × Vasco: 85% → 56% de vitórias em casa; ~2,3–2,4 gols/jogo no 1º ano.
+- **Economia:** custos de estrutura/operação proporcionais à divisão; IA investe o excedente em obras e folha (orçamento usa a sobra de caixa em 2 anos); endividados apertam a folha; juros 0,4%/mês; recuperação judicial quando a dívida passa de 3× a receita; bichos/premiações ao elenco quando o caixa passa de 80% da receita anual.
+- **Evolução:** realimentação suave (se a média do top-300 sobe acima da referência inicial, o crescimento dos jovens desacelera) — nível estável por décadas.
+- **Simulação de 20 temporadas** (`npm run sim:20`, dados reais, ~13 min): sem erros e sem competições presas; ~30 mil jogadores estáveis; top-100 87–88; folha/receita da Série A 0,5–0,8; dívida média ~1 M.
+- **Testes:** temporada completa 2026 com 2 humanos (clube + seleção) em lockstep; seeds (zod, consistência entre arquivos, calibração); E2E solo, mobile 390 px (sem rolagem horizontal, botões com nome acessível) e multiplayer.
+- README com setup, importação, editor de elencos, imagens reais, Supabase e deploy. O `overrides.json` versionado do editor agora vale também nos mundos web.
 
-## Falta fazer
-1. Criar o backend Supabase (depende do limite de projetos) e aplicar migration + função; testar 2 usuários no navegador.
-2. Fechar calibração do motor; rodar **20 temporadas** só com IA com dados reais e verificar economia (`npm run sim:20`).
-3. README (setup, importação, editor, imagens reais), SPEC atualizado.
-4. Testes E2E Playwright formais e testes dos dados.
-5. Deploy na Vercel; checagens de acessibilidade/performance no celular.
-6. Commit das fases F2–F5 (último commit: F1; todo o resto está sem commit).
+## Como jogar com os amigos
+1. Acesse https://prancheta-kappa.vercel.app → **Ligas entre amigos** → crie a conta.
+2. **Nova liga** → escolha clube (e seleção) → na sala, copie o link de convite e mande aos amigos.
+3. Cada um entra pelo link, cria a conta e escolhe um clube livre. Marquem **Pronto**: com mais da metade pronta o turno avança; o admin pode travar/forçar.
 
 ## Comandos úteis
-- `npm run import:data` · `npx tsx scripts/build-world.ts [dias]` · `npm run sim:20` · `npm run dev` · `npm test` · `npm run lint`
+- `npm run import:data` · `npx tsx scripts/build-world.ts [dias]` · `npm run sim:20` · `npx tsx scripts/calib-jogo.ts` · `npx tsx scripts/econ.ts` · `npm run dev` · `npm test` · `npm run test:e2e` · `npm run lint`

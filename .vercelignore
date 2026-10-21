@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+apps/web/dist
+scripts/.cache
+e2e/capturas
+test-results
+playwright-report
+apps/web/public/assets-local
+.claude
+supabase/.temp
+.env.local
+apps/web/.env.local

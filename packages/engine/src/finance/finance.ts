@@ -189,6 +189,9 @@ export function fechamentoMensal(w: WorldState): void {
       ajusteSalarialIA(w, c);
       investimentoIA(w, c);
     }
+    // bichos/premiações ao elenco: clubes com caixa muito acima da receita anual distribuem parte do excedente
+    const excedente = c.fin.caixa - c.fin.divida - estimarReceitaAnual(c) * 0.8;
+    if (excedente > 0 && (!c.tecnico || !w.coaches[c.tecnico]?.humano)) despesa(w, c, 'bichos', excedente * 0.04);
     // fair play financeiro simples
     const anual = estimarReceitaAnual(c);
     if (c.fin.divida > anual * 2.5) {
