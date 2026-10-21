@@ -97,7 +97,7 @@ O servidor não simula o mundo: guarda ligas, membros, turnos, comandos ordenado
    ```
 3. Copie `apps/web/.env.example` para `apps/web/.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave *publishable*/anon — é pública por design; a segurança está nas políticas RLS e nas RPCs).
 
-Regras (validadas em RPC no Postgres): o turno avança quando **mais da metade** dos treinadores ativos marca "Pronto"; o admin pode **travar** o avanço automático, **forçar** o avanço, mudar o modo (clube + seleção ou exclusivo), expulsar, baixar backup (log completo de comandos) e restaurar numa liga nova. Cada clube e cada seleção só pode ter um humano. Convite por link (`/#/convite/CODIGO`), chat em tempo real e aviso de "dia de rodada".
+Regras (validadas em RPC no Postgres): o turno avança quando **mais da metade** dos treinadores ativos marca "Pronto"; o admin pode **travar** o avanço pela maioria, **forçar** o avanço, **agendar o avanço automático** (a cada 30 min a 1 dia, ou em horários fixos como 13:00 e 14:00 — roda no servidor via `pg_cron`, mesmo com todos offline), deixar a liga **pública no lobby** ou privada, com **senha** opcional e limite de vagas, mudar o modo (clube + seleção ou exclusivo), expulsar, baixar backup (log completo de comandos) e restaurar numa liga nova. Cada clube e cada seleção só pode ter um humano. Lobby com as ligas públicas, convite por link (`/#/convite/CODIGO`, dispensa a senha), chat em tempo real e aviso de "dia de rodada".
 
 ## Deploy (Vercel)
 

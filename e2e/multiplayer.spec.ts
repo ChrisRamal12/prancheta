@@ -34,8 +34,8 @@ test('liga com 2 treinadores: convite, clubes diferentes, maioria, trava e forç
   await expect(turno(amigo)).toHaveText(/turno 1/);
 
   // admin trava: maioria não avança mais
-  await admin.getByRole('button', { name: 'Travar avanço automático' }).click();
-  await expect(admin.getByRole('button', { name: 'Destravar avanço automático' })).toBeVisible();
+  await admin.getByRole('button', { name: 'Travar avanço pela maioria' }).click();
+  await expect(admin.getByRole('button', { name: 'Destravar avanço pela maioria' })).toBeVisible();
   await admin.getByRole('button', { name: /^Pronto/ }).click({ timeout: 180_000 });
   await amigo.getByRole('button', { name: /^Pronto/ }).click({ timeout: 180_000 });
   await expect(amigo.getByRole('button', { name: /Pronto.*2\/2/ })).toBeVisible();

@@ -54,7 +54,7 @@ export async function api<T>(caminho: string): Promise<T> {
     break;
   }
   // só o limite diário interrompe; outras restrições do plano (ex.: página máxima) são erros comuns
-  if (/request limit|requests? (for|per) (the|a) day|quota/i.test(erros)) throw new LimiteAtingido(erros);
+  if (/request limit|requests? (for|per) (the|a) day|quota|suspended/i.test(erros)) throw new LimiteAtingido(erros);
   if (erros) throw new Error(`API-Football: ${erros}`);
   usadas++;
   writeFileSync(arq, JSON.stringify(j));

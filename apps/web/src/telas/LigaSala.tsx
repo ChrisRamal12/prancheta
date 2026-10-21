@@ -1,11 +1,139 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiga } from '../liga/ligaStore';
-import { backupLiga, definirModo, definirTrava, enviarMensagem, expulsar, historicoChat, meuId, ouvirChat, ressincronizar, sairDaLiga, type Mensagem } from '../liga/sync';
+import { backupLiga, configurarLiga, definirModo, definirTrava, enviarMensagem, expulsar, historicoChat, meuId, ouvirChat, ressincronizar, sairDaLiga, textoAgenda, type LigaInfo, type Mensagem } from '../liga/sync';
 import { useJogo } from '../store';
 import { Cartao, Confirmar } from '../ui/comp';
 import { useView } from '../ui/hooks';
 import { TimeMini } from './Painel';
+
+const INTERVALOS: [number, string][] = [
+  [30, '30 min'],
+  [60, '1 hora'],
+  [120, '2 horas'],
+  [180, '3 horas'],
+  [360, '6 horas'],
+  [720, '12 horas'],
+  [1440, '1 dia'],
+];
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** Painel do admin: lobby (pública/privada), senha, vagas e avanço automático por intervalo ou horários fixos. */
+function ConfigLiga({ liga }: { liga: LigaInfo }) {
+  const [publica, setPublica] = useState(liga.publica);
+  const [senha, setSenha] = useState('');
+  const [tirarSenha, setTirarSenha] = useState(false);
+  const [max, setMax] = useState(liga.max_membros);
+  const [modo, setModo] = useState(liga.auto_modo);
+  const [intervalo, setIntervalo] = useState(liga.auto_intervalo ?? 60);
+  const [horarios, setHorarios] = useState<number[]>(liga.auto_horarios);
+  const [novoHorario, setNovoHorario] = useState('13:30');
+  const [salvando, setSalvando] = useState(false);
+  const alternar = (m: number) => setHorarios((h) => (h.includes(m) ? h.filter((x) => x !== m) : [...h, m].sort((a, b) => a - b)));
+  async function salvar() {
+    setSalvando(true);
+    try {
+      await configurarLiga({ publica, senha: tirarSenha ? '' : senha || null, max, autoModo: modo, autoIntervalo: intervalo, autoHorarios: horarios });
+      setSenha('');
+      setTirarSenha(false);
+      useJogo.getState().avisar('Configuração da liga salva.', 'ok');
+    } catch (e) {
+      useJogo.getState().avisar(e instanceof Error ? e.message : String(e), 'erro');
+    } finally {
+      setSalvando(false);
+    }
+  }
+  return (
+    <div className="mt-4 space-y-4 border-t border-borda pt-4">
+      <div>
+        <h3 className="etiqueta mb-2">Acesso</h3>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={publica} onChange={(e) => setPublica(e.target.checked)} /> Aparecer no lobby (liga aberta)
+        </label>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <label className="block">
+            <span className="etiqueta">{liga.tem_senha ? 'Trocar senha' : 'Senha (opcional)'}</span>
+            <input className="campo-input" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} disabled={tirarSenha} maxLength={40} autoComplete="new-password" placeholder={liga.tem_senha ? 'Mantém a atual' : 'Sem senha'} aria-label="Senha da liga" />
+          </label>
+          <label className="block">
+            <span className="etiqueta">Vagas: {max}</span>
+            <input type="range" className="regua w-full" min={2} max={12} value={max} onChange={(e) => setMax(Number(e.target.value))} aria-label="Vagas de treinadores" />
+          </label>
+        </div>
+        {liga.tem_senha && (
+          <label className="mt-1 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={tirarSenha} onChange={(e) => setTirarSenha(e.target.checked)} /> Remover a senha
+          </label>
+        )}
+        <p className="mt-1 text-xs text-giz-3">Quem tem o código de convite entra sem senha; a senha vale para quem entra pelo lobby.</p>
+      </div>
+      <div>
+        <h3 className="etiqueta mb-2">Avanço automático</h3>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Avanço automático">
+          {(
+            [
+              ['off', 'Desligado'],
+              ['intervalo', 'A cada…'],
+              ['horarios', 'Em horários fixos'],
+            ] as const
+          ).map(([v, t]) => (
+            <button key={v} role="radio" aria-checked={modo === v} className={`btn px-3 py-1.5 text-sm ${modo === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setModo(v)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {modo === 'intervalo' && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {INTERVALOS.map(([m, t]) => (
+              <button key={m} className={`chip ${intervalo === m ? 'border-canario text-canario' : ''}`} onClick={() => setIntervalo(m)} aria-pressed={intervalo === m}>
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+        {modo === 'horarios' && (
+          <div className="mt-2 space-y-2">
+            <div className="grid grid-cols-6 gap-1 sm:grid-cols-12">
+              {Array.from({ length: 24 }, (_, h) => h * 60).map((m) => (
+                <button key={m} className={`chip justify-center px-0 text-xs ${horarios.includes(m) ? 'border-canario bg-canario-suave text-canario' : ''}`} onClick={() => alternar(m)} aria-pressed={horarios.includes(m)}>
+                  {String(m / 60).padStart(2, '0')}h
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <input type="time" className="campo-input w-32" value={novoHorario} onChange={(e) => setNovoHorario(e.target.value)} aria-label="Outro horário" />
+              <button
+                className="btn btn-sec px-3 py-1.5 text-sm"
+                onClick={() => {
+                  const [h, m] = novoHorario.split(':').map(Number);
+                  if (Number.isFinite(h) && Number.isFinite(m) && !horarios.includes(h * 60 + m)) alternar(h * 60 + m);
+                }}
+              >
+                Adicionar horário
+              </button>
+              {horarios.some((m) => m % 60) && <span className="text-xs text-giz-3">também: {horarios.filter((m) => m % 60).map(hhmm).join(', ')}</span>}
+            </div>
+            <p className="text-xs text-giz-3">Horário de Brasília.</p>
+          </div>
+        )}
+        <p className="mt-2 text-xs text-giz-3">No horário, a rodada avança mesmo com gente sem marcar “Pronto” (e mesmo que ninguém esteja online). A maioria e o admin continuam podendo avançar antes; cada avanço reinicia a contagem.</p>
+      </div>
+      <button className="btn btn-primario" onClick={salvar} disabled={salvando || (modo === 'horarios' && !horarios.length)}>
+        {salvando ? 'Salvando…' : 'Salvar configuração'}
+      </button>
+    </div>
+  );
+}
+
+/** "hoje às 14:00" / "amanhã às 13:00" / "22/10 às 09:00". */
+function quando(iso: string): string {
+  const d = new Date(iso);
+  const amanha = new Date(Date.now() + 86_400_000);
+  const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return `hoje às ${h}`;
+  if (d.toDateString() === amanha.toDateString()) return `amanhã às ${h}`;
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${h}`;
+}
 
 function Chat() {
   const [msgs, setMsgs] = useState<Mensagem[]>([]);
@@ -81,7 +209,15 @@ export default function LigaSala() {
             )}
           </div>
           <p className="mb-2 text-sm text-giz-2">
-            A rodada avança quando <b>mais da metade</b> dos treinadores ativos marcar “Pronto”{liga.trava ? ' — avanço automático TRAVADO pelo admin' : ''}. O admin pode forçar o avanço a qualquer momento.
+            A rodada avança quando <b>mais da metade</b> dos treinadores ativos marcar “Pronto”{liga.trava ? ' — avanço pela maioria TRAVADO pelo admin' : ''}. O admin pode forçar o avanço a qualquer momento.
+          </p>
+          <p className="mb-2 flex flex-wrap gap-1.5 text-xs">
+            <span className="chip">{liga.publica ? (liga.tem_senha ? '🔒 no lobby, com senha' : 'no lobby, aberta') : 'privada (só convite)'}</span>
+            <span className="chip">até {liga.max_membros} treinadores</span>
+            <span className="chip">
+              avanço automático: {textoAgenda(liga)}
+              {liga.auto_modo !== 'off' && liga.auto_proximo ? ` · próximo ${quando(liga.auto_proximo)}` : ''}
+            </span>
           </p>
           <ul className="divide-y divide-white/5">
             {l.membros
@@ -119,7 +255,7 @@ export default function LigaSala() {
                 Forçar avanço
               </button>
               <button className="btn btn-sec" onClick={() => definirTrava(!liga.trava).catch((e) => useJogo.getState().avisar(String(e.message), 'erro'))}>
-                {liga.trava ? 'Destravar avanço automático' : 'Travar avanço automático'}
+                {liga.trava ? 'Destravar avanço pela maioria' : 'Travar avanço pela maioria'}
               </button>
               <button className="btn btn-sec" onClick={() => definirModo(liga.modo === 'acumula' ? 'exclusivo' : 'acumula').catch((e) => useJogo.getState().avisar(String(e.message), 'erro'))}>
                 Mudar para {liga.modo === 'acumula' ? 'modo exclusivo' : 'clube + seleção'}
@@ -129,6 +265,7 @@ export default function LigaSala() {
               </button>
             </div>
             <p className="mt-2 text-xs text-giz-3">O backup contém todos os comandos de todos os turnos: com ele é possível reconstruir o mundo inteiro numa liga nova.</p>
+            <ConfigLiga key={liga.id} liga={liga} />
           </Cartao>
         )}
         <Cartao titulo="Ranking de treinadores da liga">

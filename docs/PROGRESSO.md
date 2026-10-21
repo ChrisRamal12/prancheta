@@ -102,6 +102,13 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 
 - **Temporada completa no site publicado** (`URL=https://prancheta-kappa.vercel.app TEMPORADA=1 npx playwright test e2e/temporada-liga.spec.ts`): 2 contas novas criadas pelo cadastro, mesma liga por código de convite, Flamengo e Palmeiras, os dois marcando "Pronto" a cada turno. 100 turnos (8,6 min) de 01/01/2026 a 03/01/2027, os dois navegadores sempre no mesmo dia, sem alerta de divergência, e a temporada 2026 registrada igual na História dos dois.
 
+## Lobby, senha e avanço automático (21/10/2026)
+- **Lobby** na tela "Jogar com amigos": lista as ligas públicas (nome, admin, vagas, turno, data do jogo, agenda de avanço), busca, cadeado nas com senha. Senha errada é recusada no servidor; quem tem o código de convite entra sem senha.
+- **Criar liga**: pública ou privada, senha opcional e número de vagas (2–12).
+- **Painel do admin**: muda visibilidade, senha (trocar/remover) e vagas; **avanço automático** desligado, a cada 30 min / 1 h / 2 h / 3 h / 6 h / 12 h / 1 dia, ou em horários fixos (ex.: 13:00 e 14:00, horário de Brasília). Roda no servidor (`pg_cron`, a cada minuto), então avança mesmo com todo mundo offline; os navegadores alcançam os turnos quando abrem. Qualquer avanço (maioria, admin ou agenda) reinicia a contagem.
+- Servidor: migração `0006_lobby_auto_avanco.sql` (`listar_lobby`, `entrar_liga_publica`, `configurar_liga`, `auto_avancar`); a senha fica só como hash bcrypt numa tabela sem leitura para ninguém.
+- E2E `e2e/lobby.spec.ts`; o avanço agendado foi conferido no banco (turno 0 → 1 pelo agendador e próximo horário marcado).
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

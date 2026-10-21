@@ -18,6 +18,82 @@ export interface LigaInfo {
   status: string;
   versao_dados: string | null;
   dia: number;
+  /** aparece no lobby */
+  publica: boolean;
+  tem_senha: boolean;
+  max_membros: number;
+  /** avanço automático agendado pelo admin (horários em minutos do dia, horário de Brasília) */
+  auto_modo: 'off' | 'intervalo' | 'horarios';
+  auto_intervalo: number | null;
+  auto_horarios: number[];
+  auto_proximo: string | null;
+}
+
+export interface ConfigLiga {
+  publica: boolean;
+  /** null = mantém a senha atual; '' = remove */
+  senha: string | null;
+  max: number;
+  autoModo: LigaInfo['auto_modo'];
+  autoIntervalo: number | null;
+  autoHorarios: number[];
+}
+
+/** Painel do admin: visibilidade no lobby, senha, vagas e avanço automático. */
+export async function configurarLiga(c: ConfigLiga, ligaId = liga?.id): Promise<LigaInfo> {
+  const { data, error } = await exigirSupabase().rpc('configurar_liga', {
+    p_league: ligaId,
+    p_publica: c.publica,
+    p_senha: c.senha,
+    p_max: c.max,
+    p_auto_modo: c.autoModo,
+    p_auto_intervalo: c.autoModo === 'intervalo' ? c.autoIntervalo : null,
+    p_auto_horarios: c.autoModo === 'horarios' ? c.autoHorarios : [],
+  });
+  if (error) throw new Error(error.message);
+  if (liga && (data as LigaInfo).id === liga.id) {
+    liga = data as LigaInfo;
+    atualizarEstadoUI();
+  }
+  return data as LigaInfo;
+}
+
+export interface LigaLobby {
+  id: string;
+  nome: string;
+  admin: string;
+  membros: number;
+  max_membros: number;
+  turno: number;
+  dia: number;
+  tem_senha: boolean;
+  modo: 'acumula' | 'exclusivo';
+  auto_modo: LigaInfo['auto_modo'];
+  auto_intervalo: number | null;
+  auto_horarios: number[];
+  sou_membro: boolean;
+}
+
+export async function listarLobby(): Promise<LigaLobby[]> {
+  const { data, error } = await exigirSupabase().rpc('listar_lobby');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as LigaLobby[];
+}
+
+export async function entrarLigaPublica(id: string, senha: string | null, nomeTecnico: string): Promise<LigaInfo> {
+  const { data, error } = await exigirSupabase().rpc('entrar_liga_publica', { p_league: id, p_senha: senha, p_nome_tecnico: nomeTecnico });
+  if (error) throw new Error(error.message);
+  return data as LigaInfo;
+}
+
+/** "a cada 1 h", "às 13:00 e 14:00" — texto curto da agenda de avanço. */
+export function textoAgenda(l: Pick<LigaInfo, 'auto_modo' | 'auto_intervalo' | 'auto_horarios'>): string {
+  if (l.auto_modo === 'intervalo' && l.auto_intervalo) return l.auto_intervalo < 60 ? `a cada ${l.auto_intervalo} min` : `a cada ${+(l.auto_intervalo / 60).toFixed(1)} h`;
+  if (l.auto_modo === 'horarios' && l.auto_horarios.length) {
+    const hs = l.auto_horarios.map((m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    return `às ${hs.length > 1 ? hs.slice(0, -1).join(', ') + ' e ' + hs[hs.length - 1] : hs[0]}`;
+  }
+  return 'manual';
 }
 
 export interface Membro {

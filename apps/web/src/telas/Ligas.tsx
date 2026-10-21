@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { cadastrar, entrar, exigirSupabase, supabase, supabaseConfigurado } from '../liga/supabase';
-import { abrirLiga, type LigaInfo } from '../liga/sync';
+import { abrirLiga, configurarLiga, entrarLigaPublica, listarLobby, textoAgenda, type LigaInfo, type LigaLobby } from '../liga/sync';
 import { motor } from '../engine/client';
-import { Cartao, Carregando, Vazio } from '../ui/comp';
+import { Cartao, Carregando, Modal, Vazio } from '../ui/comp';
+import { fmtDate } from '@prancheta/engine';
 import { EscolhaClube, type ListaClubes } from './NovoJogo';
 import { useJogo } from '../store';
 import { Escudo } from '../ui/assets';
@@ -79,6 +80,9 @@ export default function Ligas() {
   const [nomeLiga, setNomeLiga] = useState('');
   const [nomeTec, setNomeTec] = useState('');
   const [modoLiga, setModoLiga] = useState<'acumula' | 'exclusivo'>('acumula');
+  const [publica, setPublica] = useState(true);
+  const [senhaLiga, setSenhaLiga] = useState('');
+  const [maxLiga, setMaxLiga] = useState(8);
   const [convite, setConvite] = useState(codigo ?? '');
   const [erro, setErro] = useState<string | null>(null);
   const [escolha, setEscolha] = useState<{ liga: LigaInfo } | null>(null);
@@ -123,10 +127,21 @@ export default function Ligas() {
       const seed = (Date.now() % 2_000_000_000) | 0;
       const { data, error } = await exigirSupabase().rpc('criar_liga', { p_nome: nomeLiga, p_seed: seed, p_modo: modoLiga, p_nome_tecnico: nomeTec || 'Treinador', p_versao: null });
       if (error) throw new Error(error.message);
-      setEscolha({ liga: data as LigaInfo });
+      const nova = data as LigaInfo;
+      // visibilidade, senha e vagas escolhidas na criação (o admin muda depois no painel da liga)
+      if (publica || senhaLiga || maxLiga !== 8) await configurarLiga({ publica, senha: senhaLiga || null, max: maxLiga, autoModo: 'off', autoIntervalo: null, autoHorarios: [] }, nova.id);
+      setEscolha({ liga: nova });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  async function entrarPeloLobby(l: LigaLobby, senha: string | null) {
+    setErro(null);
+    const nova = await entrarLigaPublica(l.id, senha, nomeTec || 'Treinador');
+    const jaTem = ligas.find((x) => x.league_id === nova.id && (x.clube || x.selecao));
+    if (jaTem) await abrir(nova.id);
+    else setEscolha({ liga: nova });
   }
 
   async function restaurarBackup(arquivo: File) {
@@ -215,6 +230,7 @@ export default function Ligas() {
               ))}
             </ul>
           </Cartao>
+          <Lobby onEntrar={entrarPeloLobby} />
           <div className="grid gap-4 md:grid-cols-2">
             <Cartao titulo="Entrar com convite">
               <label className="block">
@@ -249,6 +265,17 @@ export default function Ligas() {
                   <label className="block">
                     <span className="etiqueta">Seu nome de treinador</span>
                     <input className="campo-input" value={nomeTec} onChange={(e) => setNomeTec(e.target.value)} maxLength={40} />
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={publica} onChange={(e) => setPublica(e.target.checked)} /> Aparecer no lobby (qualquer um pode achar e entrar)
+                  </label>
+                  <label className="block">
+                    <span className="etiqueta">Senha da liga (opcional)</span>
+                    <input className="campo-input" type="password" value={senhaLiga} onChange={(e) => setSenhaLiga(e.target.value)} maxLength={40} autoComplete="new-password" placeholder="Sem senha" aria-label="Senha da liga" />
+                  </label>
+                  <label className="block">
+                    <span className="etiqueta">Vagas de treinadores: {maxLiga}</span>
+                    <input type="range" className="regua w-full" min={2} max={12} value={maxLiga} onChange={(e) => setMaxLiga(Number(e.target.value))} aria-label="Vagas de treinadores" />
                   </label>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={modoLiga === 'exclusivo'} onChange={(e) => setModoLiga(e.target.checked ? 'exclusivo' : 'acumula')} /> Modo exclusivo (clube OU seleção)
@@ -310,5 +337,94 @@ function EscolhaTime({ liga, onPronto }: { liga: LigaInfo; onPronto: () => void 
         </button>
       </div>
     </div>
+  );
+}
+
+/** Lobby: ligas públicas abertas; as com senha pedem a senha antes de entrar. */
+function Lobby({ onEntrar }: { onEntrar: (l: LigaLobby, senha: string | null) => Promise<void> }) {
+  const [lista, setLista] = useState<LigaLobby[] | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [pedindo, setPedindo] = useState<LigaLobby | null>(null);
+  const [senha, setSenha] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [busca, setBusca] = useState('');
+  const carregar = () => {
+    setErro(null);
+    listarLobby()
+      .then(setLista)
+      .catch((e: Error) => setErro(e.message));
+  };
+  useEffect(carregar, []);
+  async function entrar(l: LigaLobby, s: string | null) {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await onEntrar(l, s);
+      setPedindo(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  const filtradas = (lista ?? []).filter((l) => !busca || l.nome.toLowerCase().includes(busca.toLowerCase()) || l.admin.toLowerCase().includes(busca.toLowerCase()));
+  return (
+    <Cartao
+      titulo="Lobby: ligas abertas"
+      acao={
+        <button className="btn btn-fantasma px-2 py-1 text-xs" onClick={carregar}>
+          Atualizar
+        </button>
+      }
+    >
+      <input className="campo-input mb-2" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por liga ou admin" aria-label="Buscar no lobby" />
+      {erro && !pedindo && <p className="mb-2 rounded-lg bg-tijolo/20 p-2 text-sm text-tijolo">{erro}</p>}
+      {!lista ? (
+        <p className="text-sm text-giz-3">Carregando…</p>
+      ) : !filtradas.length ? (
+        <Vazio>Nenhuma liga aberta agora. Crie uma e marque “Aparecer no lobby”.</Vazio>
+      ) : (
+        <ul className="divide-y divide-white/5">
+          {filtradas.map((l) => {
+            const cheia = l.membros >= l.max_membros;
+            return (
+              <li key={l.id} className="flex flex-wrap items-center gap-2 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 truncate font-semibold">
+                    {l.tem_senha && (
+                      <span title="Com senha" aria-label="Com senha">
+                        🔒
+                      </span>
+                    )}
+                    <span className="truncate">{l.nome}</span>
+                  </div>
+                  <div className="text-xs text-giz-3">
+                    admin {l.admin} · {l.membros}/{l.max_membros} treinadores · turno {l.turno} · {fmtDate(l.dia)} · avanço {textoAgenda(l)}
+                  </div>
+                </div>
+                <button className="btn btn-primario" disabled={(cheia && !l.sou_membro) || ocupado} onClick={() => (l.sou_membro || !l.tem_senha ? entrar(l, null) : (setSenha(''), setErro(null), setPedindo(l)))}>
+                  {l.sou_membro ? 'Abrir' : cheia ? 'Cheia' : 'Entrar'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Modal aberto={!!pedindo} onFechar={() => setPedindo(null)} titulo={pedindo ? `Senha de “${pedindo.nome}”` : ''}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pedindo) void entrar(pedindo, senha);
+          }}
+          className="space-y-3"
+        >
+          <input className="campo-input" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoFocus aria-label="Senha da liga" autoComplete="off" />
+          {erro && <p className="rounded-lg bg-tijolo/20 p-2 text-sm text-tijolo">{erro}</p>}
+          <button className="btn btn-primario w-full" disabled={!senha || ocupado}>
+            {ocupado ? 'Entrando…' : 'Entrar na liga'}
+          </button>
+        </form>
+      </Modal>
+    </Cartao>
   );
 }
