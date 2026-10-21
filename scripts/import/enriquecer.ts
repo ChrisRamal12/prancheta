@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import type { ClubeSeed, JogadorSeed } from '../../packages/data/src/schema';
 import { getJSON } from './http';
 import { LIGA_PAIS, SELECOES } from './tabelas';
+import { aplicarCuradoria } from './curadoria';
 
 type Pos = JogadorSeed['pos'];
 type JogadorBase = JogadorSeed & { ovrSitelinks?: number; potSitelinks?: number };
@@ -266,5 +267,7 @@ if (process.argv[1]?.endsWith('enriquecer.ts')) {
   const clubes = JSON.parse(readFileSync(join(dir, 'clubes.json'), 'utf8')) as ClubeSeed[];
   const r = await enriquecerJogadores(jogadores, clubes);
   console.log(`posições corrigidas: ${r.posicoes} · jogadores com visualizações: ${r.comVisitas}`);
+  const cur = aplicarCuradoria(jogadores);
+  console.log(`curadoria: ${cur.aplicados} jogadores${cur.naoEncontrados.length ? ` · não encontrados: ${cur.naoEncontrados.join(', ')}` : ''}`);
   writeFileSync(join(dir, 'jogadores.json'), JSON.stringify(jogadores));
 }

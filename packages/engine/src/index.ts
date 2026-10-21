@@ -24,6 +24,7 @@ export * from './nations/nations';
 export * from './ai/lineup';
 export * from './finance/ledger';
 export * from './finance/finance';
+export * from './season/premios';
 export * from './market/market';
 export * from './market/scouting';
 export * from './youth/youth';

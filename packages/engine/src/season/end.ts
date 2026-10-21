@@ -12,6 +12,7 @@ import { gerarJogador } from '../player/generate';
 import { agenteAleatorio } from '../youth/youth';
 import { nextId } from '../competition/progress';
 import { limparScouting } from '../market/scouting';
+import { premiosDaTemporada } from './premios';
 import type { Pos } from '../types';
 
 function artilheiro(w: WorldState, c: Competition): TemporadaHist['artilheiros'][number] | null {
@@ -61,6 +62,9 @@ export function endSeason(w: WorldState): void {
       if (best.car.g >= 0) w.historico.hallDaFama.push({ jogador: best.id, nome: best.apelido, motivo: `Craque do Brasileirão ${ano}`, ano });
     }
   }
+  hist.premios = premiosDaTemporada(w, ano);
+  const bo = hist.premios.find((p) => p.id === 'bola_de_ouro');
+  if (bo?.jogador) w.historico.hallDaFama.push({ jogador: bo.jogador, nome: bo.nomeJogador ?? '', motivo: `Bola de Ouro ${ano}`, ano });
   w.historico.temporadas.push(hist);
 
   // metas e reputação dos clubes

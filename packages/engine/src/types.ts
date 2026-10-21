@@ -48,6 +48,21 @@ export interface StatLinha {
   /** cartões vermelhos */ cv: number;
   /** soma das notas (média = nota / j) */ nota: number;
   /** minutos */ min: number;
+  /** goleiros: gols sofridos e jogos sem sofrer gol (só quem jogou ≥ 45 min no gol) */ gs?: number;
+  sg?: number;
+}
+
+/** Prêmio individual (fim de temporada ou de torneio). */
+export interface Premio {
+  ano: number;
+  /** id do prêmio, ex.: 'bola_de_ouro', 'craque_BRA_A', 'artilheiro_BRA_A' */
+  id: string;
+  nome: string;
+  jogador?: string;
+  nomeJogador?: string;
+  time?: string;
+  /** valor que justificou (gols, média, etc.) */
+  valor?: string;
 }
 
 export interface Contrato {
@@ -113,6 +128,8 @@ export interface Player {
   temp: Record<string, StatLinha>;
   /** carreira (no mundo do jogo) */
   car: { j: number; g: number; a: number; titulos: number };
+  /** prêmios individuais conquistados */
+  premios?: { ano: number; nome: string }[];
   /** seleção: jogos / gols */
   sel: { j: number; g: number };
   /** histórico resumido de clubes */
@@ -643,6 +660,8 @@ export interface TemporadaHist {
   artilheiros: { comp: string; jogador: string; nome: string; time: string; gols: number }[];
   bolaDeOuro?: { jogador: string; nome: string; time: string };
   tecnicoDoAno?: string;
+  /** prêmios individuais da temporada (Bola de Ouro, craque, artilheiro, garçom, luva, revelação, seleção do campeonato) */
+  premios?: Premio[];
 }
 
 export interface Historico {

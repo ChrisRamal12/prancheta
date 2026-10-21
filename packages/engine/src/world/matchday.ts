@@ -213,6 +213,12 @@ export function aplicarResultado(w: WorldState, f: Fixture, input: MatchInput, o
         st.nota = Math.round((st.nota + nota) * 10) / 10;
         st.g += gols[pid] ?? 0;
         st.a += assists[pid] ?? 0;
+        // goleiro em campo por ao menos meio jogo: gols sofridos / jogo sem sofrer gol
+        if (p.pos === 'GOL' && (out.minutos[pid] ?? 0) >= 45) {
+          const sofridos = side === 0 ? out.res.gf : out.res.gc;
+          st.gs = (st.gs ?? 0) + sofridos;
+          if (sofridos === 0) st.sg = (st.sg ?? 0) + 1;
+        }
         if (comp.selecoes) {
           p.sel.j++;
           p.sel.g += gols[pid] ?? 0;
