@@ -200,7 +200,7 @@ export async function enriquecerJogadores(jogadores: JogadorSeed[], clubes: Club
   for (const j of jogadores) {
     const x = info.get(j.id);
     if (!x) continue;
-    const nova = posicaoDoInfobox(x.pos, j.pos, j.pe);
+    const nova = posicaoDoInfobox(x.pos, j.pos, j.pe ?? 'D');
     if (nova && nova !== j.pos) {
       j.pos = nova;
       posicoes++;
