@@ -42,6 +42,8 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
 
   // próximo jogo: simular rápido mostra o popup de resultado com o craque do jogo
   await page.goto('/#/jogo');
+  // espera o painel carregar antes de decidir se precisa avançar (o calendário muda com a semente do jogo)
+  await expect(page.getByRole('button', { name: /Avançar|Jogo hoje/ })).toBeVisible({ timeout: 60_000 });
   for (let i = 0; i < 8 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
     await page.getByRole('button', { name: /Avançar/ }).click();
     await page.getByRole('button', { name: /pular/ }).click({ timeout: 1500 }).catch(() => {});
