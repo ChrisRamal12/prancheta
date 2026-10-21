@@ -6,7 +6,7 @@ import { humanosDoTime, noticia, nomeTime } from '../news/news';
 import { gerarNomeTreinador } from '../player/names';
 import { taticaPadrao } from '../match/formations';
 import type { Formacao } from '../types';
-import { elencoProfissional, forcaElenco } from '../ai/lineup';
+import { elencoProfissional, forcaElenco, melhorFormacao } from '../ai/lineup';
 
 export function coachDoTime(w: WorldState, time: string): Coach | undefined {
   const id = w.clubs[time]?.tecnico ?? w.nations[time]?.tecnico;
@@ -200,6 +200,8 @@ export function assumirTime(w: WorldState, coach: Coach, tipo: 'clube' | 'seleca
     coach.clube = time;
     club.diretoria.confianca = 60;
     if (!coach.humano) club.tatica = { ...taticaPadrao(coach.estilo, coach.mentalidade) };
+    // humano chega com a formação que melhor aproveita o elenco atual (pode mudar na tela de Tática)
+    else club.tatica = { ...taticaPadrao(melhorFormacao(elencoProfissional(w, time)), club.tatica.mentalidade) };
   } else {
     const n = w.nations[time];
     const ant = n.tecnico ? w.coaches[n.tecnico] : undefined;

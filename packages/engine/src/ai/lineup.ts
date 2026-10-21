@@ -149,25 +149,40 @@ export function validarEscalacao(esc: Escalacao | undefined, disponiveis: Player
   };
 }
 
-/** Escolhe formação compatível com o elenco (IA). */
+/** Média dos titulares na posição em que jogariam, para cada formação. */
+export function avaliarFormacoes(jogadores: Player[]): { formacao: Formacao; media: number }[] {
+  const porId = new Map(jogadores.map((p) => [p.id, p]));
+  return (Object.keys(FORMACOES) as Formacao[])
+    .map((f) => {
+      const esc = escalarAuto(jogadores, f);
+      const slots = FORMACOES[f];
+      const soma = esc.titulares.reduce((s, id, i) => s + overallAt(porId.get(id)!, slots[i].pos), 0);
+      return { formacao: f, media: esc.titulares.length ? soma / 11 : 0 };
+    })
+    .sort((a, b) => b.media - a.media);
+}
+
+/** Formação que melhor aproveita o elenco. */
+export function melhorFormacao(jogadores: Player[]): Formacao {
+  return avaliarFormacoes(jogadores)[0]?.formacao ?? '4-4-2';
+}
+
+/** Formação da IA: mantém o estilo do treinador, salvo quando outra aproveita claramente melhor o elenco. */
 export function formacaoIA(preferida: Formacao, jogadores: Player[]): Formacao {
-  const conta = (pos: Pos[]) => jogadores.filter((p) => pos.includes(p.pos) || p.posSec.some((s) => pos.includes(s))).length;
-  const pontas = conta(['PD', 'PE']);
-  const zag = conta(['ZAG']);
-  if ((preferida === '4-3-3' || preferida === '4-2-3-1' || preferida === '3-4-3') && pontas < 2) return '4-4-2';
-  if ((preferida === '3-5-2' || preferida === '5-3-2' || preferida === '3-4-3') && zag < 4) return '4-4-2';
-  return preferida;
+  const notas = avaliarFormacoes(jogadores);
+  const pref = notas.find((n) => n.formacao === preferida);
+  return pref && notas[0].media - pref.media < 0.8 ? preferida : notas[0].formacao;
 }
 
 export function taticaIA(base: Tatica, forcaPropria: number, forcaAdv: number, casa: boolean, formacao: Formacao): Tatica {
   const diff = forcaPropria - forcaAdv + (casa ? 2 : -2);
   let ment: Tatica['mentalidade'] = 3;
-  if (diff > 9) ment = 4;
-  else if (diff < -12) ment = 2;
+  if (diff > 12) ment = 4;
+  else if (diff < -14) ment = 2;
   const t = base.formacao === formacao ? { ...base } : taticaPadrao(formacao);
   t.mentalidade = ment;
-  t.pressao = diff > 6 ? 3 : 2;
-  t.linha = diff > 8 ? 3 : diff < -12 ? 1 : 2;
+  t.pressao = diff > 9 ? 3 : 2;
+  t.linha = diff > 11 ? 3 : diff < -14 ? 1 : 2;
   t.contraAtaque = diff < -4;
   t.subsAuto = true;
   return t;

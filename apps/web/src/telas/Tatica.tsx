@@ -181,6 +181,14 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     setPredefs(lista);
     gravarPred(chave, lista);
   }
+  // aplica a formação já com escalação automática (o motor escolhe os melhores para cada vaga)
+  async function usarFormacao(formacao: Formacao) {
+    if (!t) return;
+    await comando({ tipo: 'tatica', alvo, tatica: { ...t, formacao, papeis: FORMACOES[formacao].map(() => 'padrao' as Papel) } }, { silencioso: true });
+    await comando({ tipo: 'escalacao', alvo, escalacao: { titulares: [], reservas: [] } }, { silencioso: true });
+    setMudou(false);
+    useJogo.getState().avisar(`Formação ${NOMES_FORMACAO[formacao]} aplicada com escalação automática.`, 'ok');
+  }
   async function automatica() {
     await comando({ tipo: 'escalacao', alvo, escalacao: { titulares: [], reservas: [] } }, { silencioso: true });
     setMudou(false);
@@ -223,6 +231,21 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             </div>
           }
         >
+          {(() => {
+            const melhor = dados.formacoes[0];
+            const atual = dados.formacoes.find((x) => x.formacao === t.formacao);
+            if (!melhor || !atual || melhor.formacao === t.formacao || melhor.media - atual.media < 0.5) return null;
+            return (
+              <div className="mb-2 flex items-center gap-2 rounded-xl border border-ceu/30 bg-ceu-suave px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1 text-giz-2">
+                  Seu elenco rende mais no <b className="text-ceu">{NOMES_FORMACAO[melhor.formacao]}</b> (média {melhor.media} × {atual.media} no atual).
+                </span>
+                <button className="btn btn-sec shrink-0 px-3 py-1 text-xs" onClick={() => usarFormacao(melhor.formacao)}>
+                  Usar
+                </button>
+              </div>
+            );
+          })()}
           <select className="campo-input mb-2" value={t.formacao} onChange={(e) => upd({ formacao: e.target.value as Formacao, papeis: FORMACOES[e.target.value as Formacao].map(() => 'padrao') })}>
             {(Object.keys(FORMACOES) as Formacao[]).map((f) => (
               <option key={f} value={f}>

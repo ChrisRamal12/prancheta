@@ -334,7 +334,7 @@ export class MatchSim {
     const p = this.teams[tm].ps[id];
     const v = p.mp.a[attr] * p.f * (0.9 + 0.1 * this.teams[tm].sheet.entrosamento);
     // compressão: diferenças de atributo pesam menos em cada disputa (evita efeito composto exagerado)
-    return (62 + (v - 62) * 0.5) * (1 + this.teams[tm].mando) * this.teams[tm].dia;
+    return (62 + (v - 62) * 0.35) * (1 + this.teams[tm].mando) * this.teams[tm].dia;
   }
 
   private kickoffPlayer(tm: 0 | 1): string {

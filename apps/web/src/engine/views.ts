@@ -15,6 +15,7 @@ import {
   fmtDate,
   groupStandings,
   isClubHuman,
+  avaliarFormacoes,
   lideresDaCompeticao,
   mediaMoralClube,
   isNationHuman,
@@ -350,7 +351,9 @@ function tatica(w: WorldState, h: string, a: { alvo: 'clube' | 'selecao' }) {
     .filter((p): p is Player => !!p && !p.aposentado && (a.alvo === 'selecao' || p.clube === tid));
   const disponiveis = jogadores.filter((p) => !p.lesao && !(a.alvo === 'clube' && p.convocado));
   const esc = validarEscalacao(team.escalacao, disponiveis, team.tatica.formacao);
+  const formacoes = avaliarFormacoes(disponiveis).map((x) => ({ formacao: x.formacao, media: Math.round(x.media * 10) / 10 }));
   return {
+    formacoes,
     time: timeRef(w, tid),
     tatica: team.tatica,
     escalacao: esc,
