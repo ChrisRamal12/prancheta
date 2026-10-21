@@ -4,7 +4,7 @@ import { useJogo } from '../store';
 import { motor } from '../engine/client';
 import { salvarJogo } from '../persist';
 import { useLiga } from '../liga/ligaStore';
-import { Modal } from '../ui/comp';
+import { PassandoDias } from './PassandoDias';
 import type { ResultadoTurno } from '@prancheta/engine';
 
 export function BarraAvanco() {
@@ -58,22 +58,19 @@ function AvancoSolo() {
           )}
         </button>
       )}
-      <Modal aberto={!!resultado} onFechar={() => setResultado(null)} titulo="Dias simulados">
-        {resultado && (
-          <div className="space-y-3 text-sm">
-            <p className="text-giz-2">
-              {resultado.diaFinal - resultado.diaInicial} dia(s) simulado(s). Agora: <b className="text-giz">{r?.data}</b>.
-            </p>
-            {resultado.resultados.filter((x) => !x.ok).length > 0 && (
-              <ul className="rounded-lg bg-tijolo/15 p-2 text-xs text-tijolo">
-                {resultado.resultados.filter((x) => !x.ok).map((x) => (
-                  <li key={x.seq}>
-                    {x.tipo}: {x.msg}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex justify-end gap-2">
+      {resultado && (
+        <PassandoDias
+          de={resultado.diaInicial}
+          ate={resultado.diaFinal}
+          onFim={() => {
+            setResultado(null);
+            nav('/jogo');
+          }}
+          extra={
+            <>
+              {resultado.resultados.filter((x) => !x.ok).length > 0 && (
+                <span className="mr-auto self-center text-xs text-tijolo">{resultado.resultados.filter((x) => !x.ok).map((x) => x.msg).join(' · ')}</span>
+              )}
               {jogoFeito && (
                 <button
                   className="btn btn-sec"
@@ -85,19 +82,10 @@ function AvancoSolo() {
                   Ver minha partida
                 </button>
               )}
-              <button
-                className="btn btn-primario"
-                onClick={() => {
-                  setResultado(null);
-                  nav('/jogo');
-                }}
-              >
-                Continuar
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+            </>
+          }
+        />
+      )}
     </>
   );
 }

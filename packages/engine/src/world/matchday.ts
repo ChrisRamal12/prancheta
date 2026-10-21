@@ -61,7 +61,7 @@ function taticaDoTime(w: WorldState, time: string): { tatica: Tatica; esc?: Esca
 }
 
 /** Monta a ficha de um time para a partida. */
-export function montarFicha(w: WorldState, f: Fixture, time: string, casa: boolean, adversario: string): TeamSheet {
+export function montarFicha(w: WorldState, f: Fixture, time: string, casa: boolean, adversario: string, somenteLeitura = false): TeamSheet {
   const comp = w.comps[f.comp];
   const info = taticaDoTime(w, time);
   let jogadores = disponiveis(w, time, comp, f.dia);
@@ -81,7 +81,8 @@ export function montarFicha(w: WorldState, f: Fixture, time: string, casa: boole
     if (ent?.formacaoIA && f.dia - ent.formacaoIA.dia < 7) form = ent.formacaoIA.f;
     else {
       form = formacaoIA(pref, jogadores);
-      if (ent) ent.formacaoIA = { f: form, dia: f.dia };
+      // em modo leitura (prévias na interface) nada é gravado: o estado do mundo precisa ficar idêntico entre clientes
+      if (ent && !somenteLeitura) ent.formacaoIA = { f: form, dia: f.dia };
     }
     const advJog = disponiveis(w, adversario, comp, f.dia);
     tatica = taticaIA(info.tatica, forcaElenco(jogadores), forcaElenco(advJog), casa, form);
@@ -92,11 +93,11 @@ export function montarFicha(w: WorldState, f: Fixture, time: string, casa: boole
   return sheetBase(time, info.nome, info.sigla, info.cores, tatica, esc, jogadores, !humano, entrosamento);
 }
 
-export function montarInput(w: WorldState, f: Fixture, eventos = false): MatchInput {
+export function montarInput(w: WorldState, f: Fixture, eventos = false, somenteLeitura = false): MatchInput {
   const comp = w.comps[f.comp];
   const stage = comp.fases[f.fase];
-  const casa = montarFicha(w, f, f.casa, true, f.fora);
-  const fora = montarFicha(w, f, f.fora, false, f.casa);
+  const casa = montarFicha(w, f, f.casa, true, f.fora, somenteLeitura);
+  const fora = montarFicha(w, f, f.fora, false, f.casa, somenteLeitura);
   const clubCasa = w.clubs[f.casa];
   const mando = f.neutro ? 0 : 0.01 + (clubCasa ? clamp(clubCasa.torcida / 40000, 0, 1) * 0.01 : 0.004);
   return {

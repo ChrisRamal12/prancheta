@@ -1,4 +1,5 @@
 import type React from 'react';
+import { SairCarreira } from '../ui/SairCarreira';
 import { Link, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
 import { useView } from '../ui/hooks';
@@ -346,9 +347,12 @@ export default function Painel() {
   }
   return (
     <div className="space-y-4">
-      <div>
-        <div className="text-sm text-giz-3">Bom trabalho, {r.coach.nome.split(' ')[0]}</div>
-        <h1 className="titulo-placar text-4xl text-giz">Painel</h1>
+      <div className="flex items-end justify-between gap-2">
+        <div>
+          <div className="text-sm text-giz-3">Bom trabalho, {r.coach.nome.split(' ')[0]}</div>
+          <h1 className="titulo-placar text-4xl text-giz">Painel</h1>
+        </div>
+        <SairCarreira className="btn btn-sec text-sm" rotulo="⏻ Sair" />
       </div>
       <ProximoJogo />
       <Indicadores />

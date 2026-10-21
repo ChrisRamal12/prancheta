@@ -82,6 +82,12 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - Fotos com várias fontes (API-Football e Wikimedia): se uma não carregar na rede do jogador, o jogo tenta a outra e, por fim, o rosto gerado.
 - Negociações com réguas de valor (sem digitar) e painel com atalhos clicáveis.
 
+## Fluxo de jogo (21/10/2026)
+- **Passando os dias**: ao avançar, uma tela mostra dia a dia o que aconteceu (meus jogos com placar, jogos no mundo, notícias e transferências), com barra de progresso e "pular".
+- **Dia de jogo**: "Hoje tem jogo" com os dois times e a posição na tabela, formação e mentalidade escolhidas ali mesmo, e as opções *Jogar e assistir* (2D ao vivo), *Simular rápido* (popup com placar, gols e craque do jogo) e *Ver prévia* (força dos titulares, formação, forma recente, destaque e tabela).
+- **Voltar** no cabeçalho de todas as telas do jogo e **Sair da carreira** no Painel, na barra lateral e no menu "Mais" (salva e volta ao início).
+- Janelas (modais e a tela de dias) renderizadas no `body`, para não ficarem presas ao cabeçalho com desfoque.
+
 ## Como jogar com os amigos
 1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.
 2. **Nova liga** → escolha o clube → na sala, copie o link de convite e mande aos amigos (seleções chegam por convite durante o jogo).

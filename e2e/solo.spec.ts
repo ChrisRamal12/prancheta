@@ -21,16 +21,37 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   const jogoHoje = page.getByRole('button', { name: /Jogo hoje/ });
   for (let i = 0; i < 6 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
     await page.getByRole('button', { name: /Avançar/ }).click();
+    // tela "Passando os dias": pula a animação e continua
+    await expect(page.getByText(/Passando os dias/)).toBeVisible({ timeout: 120_000 });
+    await page.getByRole('button', { name: /pular/ }).click({ timeout: 1500 }).catch(() => {});
     await page.getByRole('button', { name: 'Continuar' }).click({ timeout: 120_000 });
   }
   await expect(jogoHoje).toBeVisible();
   await jogoHoje.click();
-  await page.getByRole('button', { name: /Jogar ao vivo/ }).click();
+  // dia de jogo: formação, mentalidade e as opções de jogar/simular/prévia
+  await expect(page.getByText('Hoje tem jogo')).toBeVisible();
+  await page.getByRole('button', { name: 'Ver prévia' }).click();
+  await expect(page.getByText('Prévia do confronto')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Jogar e assistir/ }).click();
   await page.getByRole('button', { name: /Jogar$/ }).first().click();
   await page.getByRole('button', { name: '4x' }).click();
   await expect(page.locator('canvas').first()).toBeVisible();
   await page.getByRole('button', { name: /Ir para o fim/ }).click();
   await expect(page.getByText(/Estatísticas|Fim de jogo|Notas/).first()).toBeVisible({ timeout: 120_000 });
+
+  // próximo jogo: simular rápido mostra o popup de resultado com o craque do jogo
+  await page.goto('/#/jogo');
+  for (let i = 0; i < 8 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
+    await page.getByRole('button', { name: /Avançar/ }).click();
+    await page.getByRole('button', { name: /pular/ }).click({ timeout: 1500 }).catch(() => {});
+    await page.getByRole('button', { name: 'Continuar' }).click({ timeout: 120_000 });
+  }
+  await jogoHoje.click();
+  await page.getByRole('button', { name: 'Simular rápido' }).click();
+  await expect(page.getByRole('dialog').getByText('Fim de jogo')).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText('Craque do jogo')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
 
   // recarregar a página retoma o mesmo jogo na mesma tela
   await page.goto('/#/mercado');

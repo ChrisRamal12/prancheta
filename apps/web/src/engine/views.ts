@@ -512,6 +512,28 @@ function noticias(w: WorldState, h: string, a: { todas?: boolean; limite?: numbe
     .map((n) => ({ ...n, data: fmtDate(n.dia, { ano: false }), minha: !!n.humanos?.includes(h) }));
 }
 
+/** Resumo dia a dia de um avanço (tela "Passando os dias"): meus jogos, movimento do mundo, notícias e transferências. */
+function resumoDias(w: WorldState, h: string, a: { de: number; ate: number }) {
+  const coach = meuCoach(w, h);
+  const meus = new Set([coach?.clube, coach?.selecao].filter(Boolean) as string[]);
+  const out = [];
+  for (let d = a.de; d < a.ate && out.length < 14; d++) {
+    const ids = w.agenda['d' + d] ?? [];
+    const jogos = ids.map((id) => w.fixtures[id]).filter((f) => f?.res && !w.comps[f.comp]?.base);
+    const meusJogos = jogos.filter((f) => meus.has(f.casa) || meus.has(f.fora)).map((f) => fixtureView(w, f));
+    const noticiasDia = w.noticias
+      .filter((n) => n.dia === d && (n.humanos?.includes(h) || n.tipo === 'titulo' || n.tipo === 'geral'))
+      .slice(-4)
+      .map((n) => ({ id: n.id, tipo: n.tipo, titulo: n.titulo, minha: !!n.humanos?.includes(h) }));
+    const transf = w.transferencias
+      .filter((t) => t.dia === d && (meus.has(t.para) || (t.de && meus.has(t.de)) || t.valor >= 15_000_000))
+      .slice(-3)
+      .map((t) => ({ nome: t.nome, de: t.de ? nomeTime(w, t.de) : 'sem clube', para: nomeTime(w, t.para), valor: t.valor, minha: meus.has(t.para) || (!!t.de && meus.has(t.de)) }));
+    out.push({ dia: d, data: fmtDate(d, { semana: true }), jogosNoMundo: jogos.length, meusJogos, noticias: noticiasDia, transferencias: transf });
+  }
+  return out;
+}
+
 function caixaEntrada(w: WorldState, h: string) {
   const coach = meuCoach(w, h);
   const club = coach?.clube ? w.clubs[coach.clube] : undefined;
@@ -827,6 +849,40 @@ function partida(w: WorldState, _h: string, a: { id: string }) {
   };
 }
 
+/** Prévia de uma partida: força estimada dos titulares, forma recente e posição na tabela de cada time. */
+function previaPartida(w: WorldState, _h: string, a: { id: string }) {
+  const f = w.fixtures[a.id];
+  if (!f || f.res) return null;
+  const input = montarInput(w, f, false, true);
+  const comp = w.comps[f.comp];
+  const lado = (time: string, sheet: typeof input.casa) => {
+    const tit = sheet.escalacao.titulares.map((id) => sheet.jogadores[id]).filter(Boolean);
+    const forca = tit.length ? tit.reduce((acc, p) => acc + ratingAt(p.a, p.pos), 0) / tit.length : 0;
+    const destaque = [...tit].sort((x, y) => ratingAt(y.a, y.pos) - ratingAt(x.a, x.pos))[0];
+    const forma: ('V' | 'E' | 'D')[] = Object.values(w.fixtures)
+      .filter((x) => x.res && (x.casa === time || x.fora === time) && !w.comps[x.comp]?.base)
+      .sort((x, y) => y.dia - x.dia)
+      .slice(0, 5)
+      .reverse()
+      .map((x) => {
+        const m = x.casa === time ? x.res!.gc : x.res!.gf;
+        const o = x.casa === time ? x.res!.gf : x.res!.gc;
+        return m > o ? 'V' : m === o ? 'E' : 'D';
+      });
+    let posicao: { pos: number; total: number } | null = null;
+    const st = comp?.fases[f.fase];
+    if (st && st.tipo !== 'mata') {
+      const gi = st.grupos.findIndex((g) => g.times.includes(time));
+      if (gi >= 0) {
+        const tab = groupStandings(w, comp, f.fase, gi);
+        posicao = { pos: tab.findIndex((r) => r.time === time) + 1, total: tab.length };
+      }
+    }
+    return { forca: Math.round(forca * 10) / 10, formacao: sheet.tatica.formacao, destaque: destaque ? { nome: destaque.nome, ovr: Math.round(ratingAt(destaque.a, destaque.pos)) } : null, forma, posicao };
+  };
+  return { casa: lado(f.casa, input.casa), fora: lado(f.fora, input.fora), classico: !!f.classico, decisivo: !!f.decisivo };
+}
+
 /** Re-simula uma partida já jogada (com eventos) para o replay 2D. */
 function replay(w: WorldState, _h: string, a: { id: string }) {
   const f = w.fixtures[a.id];
@@ -867,6 +923,7 @@ void faseAlcancada;
 
 export const VIEWS = {
   resumo,
+  resumoDias,
   elenco,
   jogador,
   tatica,
@@ -889,6 +946,7 @@ export const VIEWS = {
   clubes,
   selecoesLista,
   partida,
+  previaPartida,
   replay,
   disponibilidade,
   editorBusca,

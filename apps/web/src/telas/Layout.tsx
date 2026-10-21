@@ -5,6 +5,7 @@ import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
 import { BarraAvanco } from './BarraAvanco';
 import { Icone, type NomeIcone } from '../ui/icones';
+import { SairCarreira } from '../ui/SairCarreira';
 
 interface ItemNav {
   to: string;
@@ -96,10 +97,23 @@ export function Layout() {
             </div>
           ))}
         </nav>
+        <div className="mt-auto pt-4">
+          <SairCarreira className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-giz-3 transition hover:bg-lousa-3 hover:text-tijolo" rotulo="⏻  Sair da carreira" />
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className={`sticky top-0 z-30 border-b border-borda bg-lousa/85 backdrop-blur-md ${foco ? 'hidden' : ''}`}>
           <div className="mx-auto flex max-w-[1180px] items-center gap-2 px-4 py-3 sm:px-6">
+            {pathname !== '/jogo' && (
+              <button
+                className="btn btn-sec h-11 w-11 shrink-0 p-0 text-lg"
+                aria-label="Voltar"
+                title="Voltar"
+                onClick={() => ((window.history.state as { idx?: number } | null)?.idx ? nav(-1) : nav('/jogo'))}
+              >
+                ←
+              </button>
+            )}
             <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               {r?.clube && <Escudo id={r.clube.asset} cores={r.clube.cores} sigla={r.clube.sigla} tamanho={34} />}
               {!r?.clube && r?.selecao && <Bandeira id={r.selecao.id} cores={r.selecao.cores} />}
@@ -156,6 +170,7 @@ export function Layout() {
             {secundarios.map((i) => (
               <LinkNav key={i.to} i={i} onClick={() => setMenu(false)} />
             ))}
+            <SairCarreira className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-tijolo" rotulo="⏻  Sair da carreira" onSair={() => setMenu(false)} />
           </div>
         </div>
       )}

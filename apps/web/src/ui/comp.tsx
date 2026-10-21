@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { COR_POS } from './format';
 
 function lerRecolhido(chave: string, padrao: boolean): boolean {
@@ -111,7 +112,8 @@ export function Modal({ aberto, onFechar, titulo, children, largo = false }: { a
     };
   }, [aberto, onFechar]);
   if (!aberto) return null;
-  return (
+  // portal no body: aberto de dentro do cabeçalho (backdrop-blur), o "fixed" ficaria preso a ele
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}>
       <div
         ref={ref}
@@ -129,7 +131,8 @@ export function Modal({ aberto, onFechar, titulo, children, largo = false }: { a
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
