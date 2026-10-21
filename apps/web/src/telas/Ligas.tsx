@@ -5,7 +5,7 @@ import { cadastrar, entrar, exigirSupabase, supabase, supabaseConfigurado } from
 import { abrirLiga, type LigaInfo } from '../liga/sync';
 import { motor } from '../engine/client';
 import { Cartao, Carregando, Vazio } from '../ui/comp';
-import { EscolhaClube, EscolhaSelecao, type ListaClubes, type ListaSelecoes } from './NovoJogo';
+import { EscolhaClube, type ListaClubes } from './NovoJogo';
 import { useJogo } from '../store';
 
 function Auth() {
@@ -262,10 +262,8 @@ export default function Ligas() {
 
 function EscolhaTime({ liga, onPronto }: { liga: LigaInfo; onPronto: () => void }) {
   const [clubes, setClubes] = useState<ListaClubes | null>(null);
-  const [selecoes, setSelecoes] = useState<ListaSelecoes>([]);
   const [ocupados, setOcupados] = useState<{ clubes: string[]; selecoes: string[] }>({ clubes: [], selecoes: [] });
   const [clube, setClube] = useState<string | null>(null);
-  const [selecao, setSelecao] = useState<string | null>(null);
   const [info, setInfo] = useState<LigaInfo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   useEffect(() => {
@@ -279,7 +277,6 @@ function EscolhaTime({ liga, onPronto }: { liga: LigaInfo; onPronto: () => void 
       setOcupados({ clubes: outros.map((m) => m.clube).filter(Boolean) as string[], selecoes: outros.map((m) => m.selecao).filter(Boolean) as string[] });
       await motor.criarBase({ seed: (l as LigaInfo).seed });
       setClubes(await motor.view('clubes', { jogaveis: true }));
-      setSelecoes(await motor.view('selecoesLista'));
     })();
   }, [liga.id]);
   async function confirmar() {
@@ -287,8 +284,7 @@ function EscolhaTime({ liga, onPronto }: { liga: LigaInfo; onPronto: () => void 
     const sb = exigirSupabase();
     const { data: s } = await sb.auth.getSession();
     const nome = (s.session?.user.user_metadata?.nome as string) ?? 'Treinador';
-    const exclusivo = info?.modo === 'exclusivo';
-    const cmd = { tipo: 'assumir', nome, clube: exclusivo && selecao ? undefined : (clube ?? undefined), selecao: selecao ?? undefined };
+    const cmd = { tipo: 'assumir', nome, clube: clube ?? undefined };
     const { error } = await sb.rpc('enviar_comando', { p_league: liga.id, p_turno: info!.turno, p_cmd: cmd });
     if (error) return setErro(error.message);
     useJogo.getState().avisar('Time escolhido! Ele passa a valer quando o primeiro turno avançar.', 'ok');
@@ -301,12 +297,9 @@ function EscolhaTime({ liga, onPronto }: { liga: LigaInfo; onPronto: () => void 
       <Cartao titulo={`Escolha seu clube — ${info?.nome ?? ''}`}>
         <EscolhaClube clubes={clubes} valor={clube} onChange={setClube} ocupados={ocupados.clubes} />
       </Cartao>
-      <Cartao titulo="Seleção (opcional)">
-        <EscolhaSelecao selecoes={selecoes.map((s) => ({ ...s, humano: ocupados.selecoes.includes(s.id) }))} valor={selecao} onChange={setSelecao} />
-        {info?.modo === 'exclusivo' && <p className="mt-2 text-xs text-giz-3">Esta liga está em modo exclusivo: se escolher uma seleção, o clube é ignorado.</p>}
-      </Cartao>
+      <p className="rounded-xl border border-borda bg-lousa-2 p-3 text-sm text-giz-2">Seleções não são escolhidas: as federações convidam os treinadores pelo desempenho no clube. Os convites chegam na caixa de entrada.</p>
       <div className="flex justify-end">
-        <button className="btn btn-primario px-6 py-3" onClick={confirmar} disabled={!clube && !selecao}>
+        <button className="btn btn-primario px-6 py-3" onClick={confirmar} disabled={!clube}>
           Confirmar e entrar
         </button>
       </div>

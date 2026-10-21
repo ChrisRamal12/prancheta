@@ -7,6 +7,7 @@ import { salvarJogo } from '../persist';
 import { Escudo, Bandeira } from '../ui/assets';
 import { Carregando, Seletor } from '../ui/comp';
 import { dinheiro, NOME_DIV } from '../ui/format';
+import { Icone } from '../ui/icones';
 
 export type ListaClubes = ViewData<'clubes'>;
 export type ListaSelecoes = ViewData<'selecoesLista'>;
@@ -81,11 +82,9 @@ export function EscolhaSelecao({ selecoes, valor, onChange }: { selecoes: ListaS
 export function NovoJogo() {
   const nav = useNavigate();
   const [clubes, setClubes] = useState<ListaClubes | null>(null);
-  const [selecoes, setSelecoes] = useState<ListaSelecoes>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [nome, setNome] = useState('');
   const [clube, setClube] = useState<string | null>(null);
-  const [selecao, setSelecao] = useState<string | null>(null);
   const [exclusivo, setExclusivo] = useState(false);
   const [criando, setCriando] = useState(false);
 
@@ -95,17 +94,16 @@ export function NovoJogo() {
       .criarBase({ seed })
       .then(async () => {
         setClubes(await motor.view('clubes', { jogaveis: true }));
-        setSelecoes(await motor.view('selecoesLista'));
       })
       .catch((e) => setErro(String(e?.message ?? e)));
   }, []);
 
   async function comecar() {
-    if (!clube && !selecao) return;
+    if (!clube) return;
     setCriando(true);
     try {
       if (exclusivo) await motor.aplicarNaBase([{ seq: 0, humano: 'solo', cmd: { tipo: 'admin_config', modo: 'exclusivo' }, admin: true }]);
-      const r = await motor.aplicarNaBase([{ seq: 1, humano: 'solo', cmd: { tipo: 'assumir', nome: nome.trim() || 'Professor', clube: exclusivo && selecao ? undefined : (clube ?? undefined), selecao: selecao ?? undefined } }]);
+      const r = await motor.aplicarNaBase([{ seq: 1, humano: 'solo', cmd: { tipo: 'assumir', nome: nome.trim() || 'Professor', clube } }]);
       if (!r[r.length - 1].ok) throw new Error(r[r.length - 1].msg);
       await motor.definirHumano('solo');
       const slot = 's' + Date.now().toString(36);
@@ -139,16 +137,20 @@ export function NovoJogo() {
             <h2 className="titulo-placar mb-2 text-xl">Clube</h2>
             <EscolhaClube clubes={clubes} valor={clube} onChange={setClube} />
           </section>
-          <section className="cartao p-4">
-            <h2 className="titulo-placar mb-1 text-xl">Seleção (opcional)</h2>
-            <p className="mb-2 text-sm text-giz-3">Você pode acumular o comando de uma seleção. Convocações valem nas datas FIFA e na Copa do Mundo (jun/jul).</p>
-            <EscolhaSelecao selecoes={selecoes} valor={selecao} onChange={setSelecao} />
-            <label className="mt-3 flex items-center gap-2 text-sm text-giz-2">
-              <input type="checkbox" checked={exclusivo} onChange={(e) => setExclusivo(e.target.checked)} /> Modo exclusivo (clube OU seleção)
-            </label>
+          <section className="cartao flex gap-3 p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ceu-suave text-ceu">
+              <Icone nome="selecao" />
+            </span>
+            <div>
+              <h2 className="titulo-placar text-xl">Seleções</h2>
+              <p className="text-sm text-giz-2">Ninguém começa numa seleção: as federações observam o seu trabalho no clube (aproveitamento, títulos e reputação) e mandam convites para a caixa de entrada. Quanto mais forte a seleção, maior a exigência.</p>
+              <label className="mt-3 flex items-center gap-2 text-sm text-giz-2">
+                <input type="checkbox" checked={exclusivo} onChange={(e) => setExclusivo(e.target.checked)} /> Modo exclusivo: aceitar uma seleção significa deixar o clube
+              </label>
+            </div>
           </section>
           <div className="flex justify-end">
-            <button className="btn btn-primario px-6 py-3 text-base" disabled={criando || (!clube && !selecao)} onClick={comecar}>
+            <button className="btn btn-primario px-6 py-3 text-base" disabled={criando || !clube} onClick={comecar}>
               {criando ? 'Preparando…' : 'Começar carreira'}
             </button>
           </div>

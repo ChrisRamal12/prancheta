@@ -13,10 +13,11 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "import:data": "tsx scripts/import/index.ts",
+    "import:data": "tsx scripts/import/index.ts && tsx scripts/import/enriquecer.ts && tsx scripts/import/assets-remotos.ts",
     "build:world": "tsx scripts/build-world.ts",
     "assets:local": "tsx scripts/download-assets.ts",
-    "sim:20": "tsx scripts/simulate-seasons.ts 20"
+    "sim:20": "tsx scripts/simulate-seasons.ts 20",
+    "import:enriquecer": "tsx scripts/import/enriquecer.ts && tsx scripts/import/assets-remotos.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

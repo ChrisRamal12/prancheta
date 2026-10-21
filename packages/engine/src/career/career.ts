@@ -1,6 +1,6 @@
-import type { Club, Coach, Competition, Entrevista, Fixture, Meta, OfertaEmprego, WorldState } from '../types';
+import type { Club, Coach, Competition, Entrevista, Fixture, Meta, Nation, OfertaEmprego, WorldState } from '../types';
 import { clamp, sigmoid } from '../core/math';
-import { rngFor } from '../core/rng';
+import { rngFor, type Rng } from '../core/rng';
 import { nextId, groupStandings, faseAlcancada } from '../competition/progress';
 import { humanosDoTime, noticia, nomeTime } from '../news/news';
 import { gerarNomeTreinador } from '../player/names';
@@ -295,17 +295,48 @@ export function propostasParaHumanos(w: WorldState): void {
         noticia(w, 'carreira', `Sondagem do ${alvo.curto}`, `O ${alvo.curto} fez uma proposta para você assumir o clube.`, { humanos: [h.id] });
       }
     }
-    if (!c.selecao && c.rep >= 55 && rng.chance(0.15)) {
-      const naoHumanas = Object.values(w.nations).filter((n) => !isNationHuman(w, n.id) && n.confianca < 40 && n.rep <= c.rep + 15);
-      if (naoHumanas.length && w.settings.modo === 'acumula') {
-        const n = rng.pick(naoHumanas);
+    // convite de seleção: depende do trabalho no clube (aproveitamento, títulos, reputação)
+    if (!c.selecao && w.settings.modo === 'acumula') {
+      const conviteSelecao = conviteDeSelecao(w, c, rng);
+      if (conviteSelecao) {
+        const n = conviteSelecao;
         w.empregos.push({ id: nextId(w, 'emp'), humano: h.id, tipo: 'selecao', time: n.id, dia: w.dia, prazo: w.dia + 10, salario: 0, status: 'pendente' });
-        noticia(w, 'selecao', `Convite da seleção: ${n.nome}`, `A federação de ${n.nome} convidou você para comandar a seleção.`, { humanos: [h.id] });
+        noticia(w, 'selecao', `Convite da seleção: ${n.nome}`, `Seu trabalho no clube chamou a atenção: a federação de ${n.nome} quer você no comando da seleção.`, { humanos: [h.id] });
       }
     }
   }
   for (const e of w.empregos) if (e.status === 'pendente' && w.dia > e.prazo) e.status = 'expirada';
   if (w.empregos.length > 60) w.empregos.splice(0, w.empregos.length - 60);
+}
+
+/**
+ * Desempenho do treinador para as federações (0-100): reputação, aproveitamento na passagem atual
+ * (com peso pelo número de jogos) e títulos recentes.
+ */
+export function desempenhoTreinador(c: Coach, dia: number): number {
+  const sp = c.clube ? spellAtual(c, c.clube) : undefined;
+  const jogos = sp?.j ?? 0;
+  const aprov = jogos ? (sp!.v * 3 + sp!.e) / (jogos * 3) : 0.4;
+  const confiabilidade = Math.min(1, jogos / 20);
+  const titulos = c.hist.filter((s) => s.fim === undefined || dia - s.fim < 730).reduce((a, s) => a + s.titulos.length, 0);
+  return c.rep * 0.55 + (aprov * 100) * 0.35 * confiabilidade + 0.35 * 40 * (1 - confiabilidade) + Math.min(15, titulos * 5);
+}
+
+/** Seleção que convidaria o treinador agora (ou nenhuma). Seleções fortes exigem mais desempenho. */
+function conviteDeSelecao(w: WorldState, c: Coach, rng: Rng): Nation | null {
+  const nota = desempenhoTreinador(c, w.dia);
+  if (nota < 45 || !rng.chance(0.12 + Math.max(0, nota - 55) * 0.006)) return null;
+  const candidatas = Object.values(w.nations).filter((n) => {
+    if (isNationHuman(w, n.id)) return false;
+    const atual = w.coaches[n.tecnico];
+    // a federação só troca se o treinador atual for pior ou estiver pressionado
+    if (atual && atual.rep >= nota - 4 && n.confianca >= 45) return false;
+    return n.rep <= nota + 8;
+  });
+  if (!candidatas.length) return null;
+  // preferência: seleção do país do treinador e as mais fortes que ele alcança
+  const pesos = candidatas.map((n) => (n.id === c.nac ? 4 : 1) * (0.5 + n.rep / 100));
+  return candidatas[rng.weightedIndex(pesos)];
 }
 
 export function isClubHuman(w: WorldState, id: string): boolean {

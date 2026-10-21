@@ -9,13 +9,31 @@ interface Manifest {
 let manifest: Manifest | null = null;
 let carregando: Promise<Manifest> | null = null;
 
-/** Manifesto de imagens reais (opcional, gerado por `npm run assets:local`). */
+/**
+ * Imagens reais, em ordem de preferência:
+ *  1. locais (`npm run assets:local`, pasta ignorada pelo git) — caminhos relativos a /assets-local/;
+ *  2. remotas do Wikimedia (packages/data/seeds/assets-remotos.json, só URLs) — carregadas pelo navegador.
+ * Sem nenhuma das duas, os componentes desenham escudo/rosto procedurais.
+ */
 function carregarManifest(): Promise<Manifest> {
   if (manifest) return Promise.resolve(manifest);
-  carregando ??= fetch('/assets-local/manifest.json')
-    .then((r) => (r.ok ? r.json() : { clubes: {}, jogadores: {} }))
-    .catch(() => ({ clubes: {}, jogadores: {} }))
-    .then((m: Manifest) => (manifest = m));
+  const vazio: Manifest = { clubes: {}, jogadores: {} };
+  const local = fetch('/assets-local/manifest.json')
+    .then((r) => (r.ok ? (r.json() as Promise<Manifest>) : vazio))
+    .catch(() => vazio);
+  const remoto = import('@prancheta/data/seeds/assets-remotos.json')
+    .then((m) => {
+      const r = m.default as { clubes: Record<string, string>; jogadores: Record<string, string> };
+      const host = (v: string) => (v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v);
+      const abs = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, host(v)]));
+      return { clubes: abs(r.clubes), jogadores: abs(r.jogadores) };
+    })
+    .catch(() => vazio);
+  carregando ??= Promise.all([local, remoto]).then(([l, r]) => {
+    const pref = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, '/assets-local/' + v]));
+    manifest = { clubes: { ...r.clubes, ...pref(l.clubes) }, jogadores: { ...r.jogadores, ...pref(l.jogadores) } };
+    return manifest;
+  });
   return carregando;
 }
 
@@ -34,21 +52,34 @@ export function Escudo({ id, cores, sigla, tamanho = 32, className = '' }: { id:
   const real = m?.clubes[id];
   const [falhou, setFalhou] = useState(false);
   let src: string;
-  if (real && !falhou) src = '/assets-local/' + real;
+  if (real && !falhou) src = real;
   else {
     const k = id + cores.join('') + sigla;
     src = cacheEscudo.get(k) ?? svgDataUri(escudoSVG(id, cores, sigla));
     cacheEscudo.set(k, src);
   }
-  return <img src={src} alt="" width={tamanho} height={tamanho} className={`shrink-0 object-contain ${className}`} style={{ width: tamanho, height: tamanho }} onError={() => setFalhou(true)} loading="lazy" />;
+  return <img src={src} alt="" width={tamanho} height={tamanho} referrerPolicy="no-referrer" className={`shrink-0 object-contain ${className}`} style={{ width: tamanho, height: tamanho }} onError={() => setFalhou(true)} loading="lazy" />;
 }
 
 export function Rosto({ id, cores = ['#1d6b3a', '#ffffff'], nac = 'BRA', tamanho = 40, className = '' }: { id: string; cores?: string[]; nac?: string; tamanho?: number; className?: string }) {
   const m = useManifest();
   const real = m?.jogadores[id];
   const [falhou, setFalhou] = useState(false);
-  const src = real && !falhou ? '/assets-local/' + real : svgDataUri(rostoSVG(id, cores[0], cores[1] ?? '#ffffff', nac));
-  return <img src={src} alt="" width={tamanho} height={tamanho} className={`shrink-0 rounded-full object-cover ${className}`} style={{ width: tamanho, height: tamanho }} onError={() => setFalhou(true)} loading="lazy" />;
+  const foto = !!real && !falhou;
+  const src = foto ? real : svgDataUri(rostoSVG(id, cores[0], cores[1] ?? '#ffffff', nac));
+  return (
+    <img
+      src={src}
+      alt=""
+      width={tamanho}
+      height={tamanho}
+      referrerPolicy="no-referrer"
+      className={`shrink-0 rounded-full object-cover ${foto ? 'bg-lousa-4 object-[50%_20%]' : ''} ${className}`}
+      style={{ width: tamanho, height: tamanho }}
+      onError={() => setFalhou(true)}
+      loading="lazy"
+    />
+  );
 }
 
 export function Bandeira({ cores, id, tamanho = 22 }: { cores: [string, string]; id: string; tamanho?: number }) {
