@@ -16,7 +16,7 @@ test('liga com 2 contas joga a temporada 2026 completa', async ({ browser }) => 
   const admin = await novoTreinador(browser, 'Admin Temporada');
   await admin.getByRole('button', { name: 'Nova liga' }).click();
   await admin.getByLabel('Nome da liga').fill('Temporada E2E');
-  await admin.getByText('Aparecer no lobby').click(); // teste: liga privada, fora do lobby
+  await admin.getByRole('checkbox', { name: 'Aparecer no lobby (qualquer um pode achar e entrar)' }).uncheck(); // teste: liga privada, fora do lobby
   await admin.getByRole('button', { name: 'Criar e escolher meu time' }).click();
   await escolherTime(admin, 'Flamengo');
   await admin.goto('/#/liga');
