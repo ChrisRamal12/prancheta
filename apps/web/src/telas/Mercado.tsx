@@ -3,11 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Pos, TipoOferta } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
+import type React from 'react';
 import { Abas, Cartao, Carregando, Modal, Ovr, Seletor, useDebounce, Vazio } from '../ui/comp';
 import { dinheiro } from '../ui/format';
 import { Bandeira, Rosto } from '../ui/assets';
-import type { LinhaJogador } from '../engine/views';
-import type React from 'react';
+import type { LinhaJogador, OrdemMercado } from '../engine/views';
 
 type Aba = 'buscar' | 'shortlist' | 'negociacoes' | 'olheiros' | 'transferencias';
 
@@ -326,6 +326,73 @@ function ContratoModal({ id, nome, ex, onFechar }: { id: string; nome: string; e
   );
 }
 
+const POR_PAGINA = 40;
+const POSICOES: Pos[] = ['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'];
+const SETORES: { nome: string; pos: Pos[] }[] = [
+  { nome: 'Defesa', pos: ['ZAG', 'LD', 'LE'] },
+  { nome: 'Meio', pos: ['VOL', 'MC', 'MEI'] },
+  { nome: 'Ataque', pos: ['PD', 'PE', 'ATA'] },
+];
+const ORDENS: { v: OrdemMercado; nome: string }[] = [
+  { v: 'ovr', nome: 'Maior overall' },
+  { v: 'pot', nome: 'Maior potencial' },
+  { v: 'valor', nome: 'Menor valor' },
+  { v: 'salario', nome: 'Menor salário' },
+  { v: 'idade', nome: 'Mais novos' },
+];
+
+interface Filtros {
+  texto: string;
+  posicoes: Pos[];
+  posSecundaria: boolean;
+  idadeMin: number;
+  idadeMax: number;
+  ovrMin: number;
+  potMin: number;
+  /** em R$ milhões */
+  valorMax: number;
+  /** em R$ mil por mês */
+  salarioMax: number;
+  nac: string;
+  regiao: string;
+  livres: boolean;
+  listados: boolean;
+  contratoAcabando: boolean;
+  ordem: OrdemMercado;
+}
+const SEM_FILTROS: Filtros = { texto: '', posicoes: [], posSecundaria: false, idadeMin: 0, idadeMax: 0, ovrMin: 0, potMin: 0, valorMax: 0, salarioMax: 0, nac: '', regiao: '', livres: false, listados: false, contratoAcabando: false, ordem: 'ovr' };
+const ATALHOS: { nome: string; f: Partial<Filtros> }[] = [
+  { nome: 'Promessas (até 21)', f: { idadeMax: 21, potMin: 75, ordem: 'pot' } },
+  { nome: 'Contrato acabando', f: { contratoAcabando: true } },
+  { nome: 'Sem clube', f: { livres: true } },
+  { nome: 'Negociáveis', f: { listados: true } },
+  { nome: 'Baratos (até R$ 5 mi)', f: { valorMax: 5 } },
+];
+
+// os filtros sobrevivem à ida e volta da ficha do jogador (só nesta aba do navegador)
+const CHAVE_FILTROS = 'prancheta:mercado:filtros';
+function lerFiltros(): Filtros {
+  try {
+    return { ...SEM_FILTROS, ...(JSON.parse(sessionStorage.getItem(CHAVE_FILTROS) ?? '{}') as Partial<Filtros>) };
+  } catch {
+    return SEM_FILTROS;
+  }
+}
+
+/** Quantos filtros (além do texto e da ordem) estão ligados. */
+function contarFiltros(f: Filtros): number {
+  return [f.posicoes.length > 0, f.idadeMin, f.idadeMax, f.ovrMin, f.potMin, f.valorMax, f.salarioMax, f.nac, f.regiao, f.livres, f.listados, f.contratoAcabando].filter(Boolean).length;
+}
+
+function CampoNum({ rotulo, valor, onChange, passo = 1 }: { rotulo: string; valor: number; onChange: (v: number) => void; passo?: number }) {
+  return (
+    <label className="block min-w-0">
+      <span className="etiqueta mb-1 block truncate">{rotulo}</span>
+      <input type="number" inputMode="decimal" min={0} step={passo} className="campo-input" value={valor || ''} onChange={(e) => onChange(Math.max(0, Number(e.target.value)))} />
+    </label>
+  );
+}
+
 const COR_INTERESSE = { alto: 'text-grama', medio: 'text-canario', baixo: 'text-[#ff9a52]', nenhum: 'text-tijolo' } as const;
 const NOME_INTERESSE = { alto: 'interesse alto', medio: 'interesse médio', baixo: 'interesse baixo', nenhum: 'não quer vir' } as const;
 
@@ -333,13 +400,13 @@ function Selo({ children, cor }: { children: React.ReactNode; cor: string }) {
   return <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none ${cor}`}>{children}</span>;
 }
 
-/** Lista do mercado (inspirada no print enviado): posição, rosto, bandeira, clube, idade, interesse, valor e overall. */
+/** Lista do mercado: posição, rosto, bandeira, clube, idade, interesse em vir, valor e overall. */
 function ListaMercado({ jogadores, onClick }: { jogadores: LinhaJogador[]; onClick: (id: string) => void }) {
   return (
     <ul className="divide-y divide-borda overflow-hidden rounded-2xl border border-borda bg-lousa-2">
       {jogadores.map((j) => (
         <li key={j.id}>
-          <button onClick={() => onClick(j.id)} className="flex w-full items-center gap-2.5 px-3 py-3 text-left transition hover:bg-lousa-3 sm:gap-3 sm:px-4">
+          <button onClick={() => onClick(j.id)} className="flex min-h-11 w-full items-center gap-2.5 px-3 py-3 text-left transition sm:gap-3 sm:px-4 [@media(hover:hover)]:hover:bg-lousa-3">
             <span className="num hidden w-9 shrink-0 text-sm font-bold text-giz-3 sm:block">{j.pos}</span>
             <Rosto id={j.asset} nac={j.nac} tamanho={44} />
             <span className="min-w-0 flex-1">
@@ -377,69 +444,158 @@ function ListaMercado({ jogadores, onClick }: { jogadores: LinhaJogador[]; onCli
 }
 
 function Buscar({ shortlist = false }: { shortlist?: boolean }) {
-  const [texto, setTexto] = useState('');
-  const [pos, setPos] = useState<Pos | ''>('');
-  const [idadeMax, setIdadeMax] = useState(0);
-  const [ovrMin, setOvrMin] = useState(0);
-  const [valorMax, setValorMax] = useState(0);
-  const [regiao, setRegiao] = useState('');
-  const [livres, setLivres] = useState(false);
-  const [listados, setListados] = useState(false);
-  const [filtros, setFiltros] = useState(false);
-  const ativos = [regiao, idadeMax, ovrMin, valorMax, livres, listados].filter(Boolean).length;
-  const t = useDebounce(texto, 300);
-  const { dados, carregando } = useView('mercadoBusca', { texto: t, pos, idadeMax: idadeMax || undefined, ovrMin: ovrMin || undefined, valorMax: valorMax || undefined, regiao: regiao || undefined, livres, listados, shortlist });
+  const [f, setF] = useState<Filtros>(() => (shortlist ? SEM_FILTROS : lerFiltros()));
+  // no celular os filtros começam recolhidos para os resultados aparecerem logo
+  const [aberto, setAberto] = useState(() => window.matchMedia('(min-width: 640px)').matches);
+  useEffect(() => {
+    if (shortlist) return;
+    try {
+      sessionStorage.setItem(CHAVE_FILTROS, JSON.stringify(f));
+    } catch {
+      /* armazenamento indisponível */
+    }
+  }, [f, shortlist]);
+  const upd = (p: Partial<Filtros>) => setF((x) => ({ ...x, ...p }));
+  const alternarPos = (ps: Pos[]) => {
+    const todas = ps.every((p) => f.posicoes.includes(p));
+    upd({ posicoes: todas ? f.posicoes.filter((p) => !ps.includes(p)) : [...new Set([...f.posicoes, ...ps])] });
+  };
+  const t = useDebounce(f.texto, 300);
+  const nac = useDebounce(f.nac, 300);
+  const args = shortlist
+    ? { shortlist: true, ordem: f.ordem }
+    : {
+        texto: t,
+        posicoes: f.posicoes,
+        posSecundaria: f.posSecundaria,
+        idadeMin: f.idadeMin || undefined,
+        idadeMax: f.idadeMax || undefined,
+        ovrMin: f.ovrMin || undefined,
+        potMin: f.potMin || undefined,
+        valorMax: f.valorMax ? f.valorMax * 1e6 : undefined,
+        salarioMax: f.salarioMax ? f.salarioMax * 1e3 : undefined,
+        nac: nac.length === 3 ? nac : undefined,
+        regiao: f.regiao || undefined,
+        livres: f.livres,
+        listados: f.listados,
+        contratoAcabando: f.contratoAcabando,
+        ordem: f.ordem,
+      };
+  const { dados, carregando } = useView('mercadoBusca', args);
   const nav = useNavigate();
+  // mostra os resultados aos poucos: 150 linhas com foto de uma vez pesam no celular
+  const [qtd, setQtd] = useState(POR_PAGINA);
+  const chaveArgs = JSON.stringify(args);
+  useEffect(() => setQtd(POR_PAGINA), [chaveArgs]);
+  const n = contarFiltros(f);
+  const chip = (ativo: boolean) => `rounded-full border px-3 py-1.5 text-sm font-semibold transition pointer-coarse:min-h-10 ${ativo ? 'border-canario bg-canario text-[#1a1600]' : 'border-borda bg-lousa-3 text-giz-2'}`;
   return (
     <Cartao>
       {!shortlist && (
-        <>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <input className="campo-input min-w-0 flex-1 basis-48" placeholder="Nome ou clube…" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Buscar jogador" />
-          <select className="campo-input w-auto" value={pos} onChange={(e) => setPos(e.target.value as Pos | '')} aria-label="Posição">
-            <option value="">Todas as posições</option>
-            {['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'].map((p) => (
-              <option key={p}>{p}</option>
+        <div className="mb-3 space-y-3">
+          <div className="flex gap-2">
+            <input className="campo-input" type="search" enterKeyHint="search" placeholder="Nome ou clube…" value={f.texto} onChange={(e) => upd({ texto: e.target.value })} aria-label="Buscar por nome ou clube" />
+            <button className={`btn shrink-0 ${n ? 'btn-primario' : 'btn-sec'}`} onClick={() => setAberto((x) => !x)} aria-expanded={aberto}>
+              Filtros{n ? ` (${n})` : ''} {aberto ? '▴' : '▾'}
+            </button>
+          </div>
+          <div className="rolagem-fina -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+            {ATALHOS.map((a) => (
+              <button key={a.nome} className={`${chip(false)} shrink-0 text-xs`} onClick={() => setF({ ...SEM_FILTROS, texto: f.texto, ...a.f })}>
+                {a.nome}
+              </button>
+            ))}
+          </div>
+          {aberto && (
+            <div className="surgir space-y-3 rounded-xl border border-borda bg-fundo-inset p-3">
+              <div>
+                <span className="etiqueta mb-1 block">Posições</span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button className={chip(!f.posicoes.length)} onClick={() => upd({ posicoes: [] })}>
+                    Todas
+                  </button>
+                  {SETORES.map((g) => (
+                    <button key={g.nome} className={chip(g.pos.every((p) => f.posicoes.includes(p)))} onClick={() => alternarPos(g.pos)}>
+                      {g.nome}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {POSICOES.map((p) => (
+                    <button key={p} className={`${chip(f.posicoes.includes(p))} num min-w-12`} onClick={() => alternarPos([p])}>
+                      {p}
+                    </button>
+                  ))}
+                </div>
+                <label className="mt-2 flex min-h-10 items-center gap-2 text-sm text-giz-2">
+                  <input type="checkbox" checked={f.posSecundaria} onChange={(e) => upd({ posSecundaria: e.target.checked })} /> Incluir quem joga na posição como secundária
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <CampoNum rotulo="Idade mín." valor={f.idadeMin} onChange={(v) => upd({ idadeMin: v })} />
+                <CampoNum rotulo="Idade máx." valor={f.idadeMax} onChange={(v) => upd({ idadeMax: v })} />
+                <CampoNum rotulo="Overall mín." valor={f.ovrMin} onChange={(v) => upd({ ovrMin: v })} />
+                <CampoNum rotulo="Potencial mín." valor={f.potMin} onChange={(v) => upd({ potMin: v })} />
+                <CampoNum rotulo="Valor máx. (R$ mi)" valor={f.valorMax} passo={0.5} onChange={(v) => upd({ valorMax: v })} />
+                <CampoNum rotulo="Salário máx. (R$ mil/mês)" valor={f.salarioMax} passo={10} onChange={(v) => upd({ salarioMax: v })} />
+                <label className="block min-w-0">
+                  <span className="etiqueta mb-1 block">Nacionalidade</span>
+                  <input className="campo-input uppercase" maxLength={3} placeholder="Ex.: ARG" value={f.nac} onChange={(e) => upd({ nac: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} autoCapitalize="characters" />
+                </label>
+                <label className="block min-w-0">
+                  <span className="etiqueta mb-1 block">Região</span>
+                  <select className="campo-input" value={f.regiao} onChange={(e) => upd({ regiao: e.target.value })}>
+                    <option value="">Qualquer</option>
+                    <option value="BR">Brasil</option>
+                    <option value="AMS">América do Sul</option>
+                    <option value="EUR">Europa</option>
+                    <option value="OUT">Resto do mundo</option>
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-x-4 text-sm">
+                <label className="flex min-h-10 items-center gap-2">
+                  <input type="checkbox" checked={f.livres} onChange={(e) => upd({ livres: e.target.checked })} /> Só sem clube
+                </label>
+                <label className="flex min-h-10 items-center gap-2">
+                  <input type="checkbox" checked={f.listados} onChange={(e) => upd({ listados: e.target.checked })} /> Só negociáveis
+                </label>
+                <label className="flex min-h-10 items-center gap-2">
+                  <input type="checkbox" checked={f.contratoAcabando} onChange={(e) => upd({ contratoAcabando: e.target.checked })} /> Contrato acabando (até 6 meses)
+                </label>
+              </div>
+              {n > 0 && (
+                <button className="btn btn-fantasma w-full sm:w-auto" onClick={() => setF({ ...SEM_FILTROS, texto: f.texto, ordem: f.ordem })}>
+                  Limpar filtros
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm text-giz-2">{dados ? (dados.total > dados.lista.length ? `${dados.total} jogadores · lista com os ${dados.lista.length} primeiros` : `${dados.total} jogador${dados.total === 1 ? '' : 'es'}`) : '…'}</span>
+        <label className="flex items-center gap-2">
+          <span className="etiqueta shrink-0">Ordenar</span>
+          <select className="campo-input w-auto py-1.5" value={f.ordem} onChange={(e) => upd({ ordem: e.target.value as OrdemMercado })}>
+            {ORDENS.map((o) => (
+              <option key={o.v} value={o.v}>
+                {o.nome}
+              </option>
             ))}
           </select>
-          <button className={`btn ${filtros || ativos ? 'btn-primario' : 'btn-sec'}`} onClick={() => setFiltros(!filtros)} aria-expanded={filtros}>
-            Filtros{ativos ? ` (${ativos})` : ''} {filtros ? '▴' : '▾'}
-          </button>
-        </div>
-        {filtros && (
-        <div className="surgir mb-3 grid gap-2 rounded-xl border border-borda bg-lousa-3 p-3 sm:grid-cols-4">
-          <select className="campo-input" value={regiao} onChange={(e) => setRegiao(e.target.value)}>
-            <option value="">Qualquer região</option>
-            <option value="BR">Brasil</option>
-            <option value="AMS">América do Sul</option>
-            <option value="EUR">Europa</option>
-            <option value="OUT">Resto do mundo</option>
-          </select>
-          <label className="text-xs">
-            <span className="etiqueta">Idade máx.</span>
-            <input type="number" className="campo-input" value={idadeMax || ''} onChange={(e) => setIdadeMax(Number(e.target.value))} />
-          </label>
-          <label className="text-xs">
-            <span className="etiqueta">Overall mín.</span>
-            <input type="number" className="campo-input" value={ovrMin || ''} onChange={(e) => setOvrMin(Number(e.target.value))} />
-          </label>
-          <label className="text-xs">
-            <span className="etiqueta">Valor máx. (R$ mi)</span>
-            <input type="number" className="campo-input" value={valorMax ? valorMax / 1e6 : ''} onChange={(e) => setValorMax(Number(e.target.value) * 1e6)} />
-          </label>
-          <div className="flex flex-col justify-end gap-1 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={livres} onChange={(e) => setLivres(e.target.checked)} /> Só livres
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={listados} onChange={(e) => setListados(e.target.checked)} /> Só negociáveis
-            </label>
-          </div>
-        </div>
-        )}
+        </label>
+      </div>
+      {carregando && !dados ? <Carregando /> : dados?.lista.length ? (
+        <>
+          <ListaMercado jogadores={dados.lista.slice(0, qtd)} onClick={(id) => nav(`/jogador/${id}`)} />
+          {dados.lista.length > qtd && (
+            <button className="btn btn-sec mt-2 w-full" onClick={() => setQtd((q) => q + POR_PAGINA)}>
+              Mostrar mais ({dados.lista.length - qtd})
+            </button>
+          )}
         </>
-      )}
-      {carregando && !dados ? <Carregando /> : dados?.length ? <ListaMercado jogadores={dados} onClick={(id) => nav(`/jogador/${id}`)} /> : <Vazio>{shortlist ? 'Sua shortlist está vazia. Adicione jogadores pela ficha deles.' : 'Nenhum jogador encontrado.'}</Vazio>}
+      ) : <Vazio>{shortlist ? 'Sua shortlist está vazia. Adicione jogadores pela ficha deles.' : 'Nenhum jogador encontrado com esses filtros.'}</Vazio>}
       <p className="mt-2 text-xs text-giz-3">Overall e potencial de jogadores de outros clubes são estimativas dos seus olheiros — quanto maior o conhecimento, mais precisas.</p>
     </Cartao>
   );

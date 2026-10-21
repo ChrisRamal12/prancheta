@@ -70,7 +70,11 @@ function ProximoJogo() {
     <div className={`flex min-w-0 flex-1 items-center gap-3 sm:gap-4 ${direita ? 'flex-row-reverse text-right' : ''}`}>
       <TimeMini t={t} tamanho={64} nome={false} />
       <div className="min-w-0">
-        <div className={`titulo-placar truncate text-xl sm:text-3xl ${t.humano ? 'text-canario' : 'text-giz'}`}>{t.nome}</div>
+        <div className={`titulo-placar truncate text-xl sm:text-3xl ${t.humano ? 'text-canario' : 'text-giz'}`}>
+          {/* no celular o nome inteiro não cabe ao lado do escudo: vai a sigla */}
+          <span className="sm:hidden">{t.sigla}</span>
+          <span className="hidden sm:inline">{t.nome}</span>
+        </div>
         <div className="text-xs text-giz-3">{t.id === p.casa.id ? 'mandante' : 'visitante'}</div>
       </div>
     </div>
@@ -279,7 +283,7 @@ function CaixaEntrada() {
 function Noticias() {
   const { dados } = useView('noticias', { limite: 8 });
   return (
-    <Cartao titulo="Notícias" recolhivel="painel-noticias" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/noticias">ver todas →</Link>}>
+    <Cartao titulo="Notícias" recolhivel="painel-noticias" acao={<Link className="-my-2 inline-flex min-h-10 items-center px-1 text-xs font-semibold text-canario hover:underline" to="/noticias">ver todas →</Link>}>
       {!dados?.length && <Vazio>Sem notícias.</Vazio>}
       <ul className="space-y-3">
         {dados?.slice(0, 7).map((n) => (
@@ -306,7 +310,7 @@ function MeusJogos() {
   const passados = dados.filter((f) => f.res).slice(-5).reverse();
   const futuros = dados.filter((f) => !f.res && f.dia >= (r?.dia ?? 0)).slice(0, 4);
   return (
-    <Cartao titulo="Meus jogos" recolhivel="painel-jogos" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/calendario">calendário →</Link>}>
+    <Cartao titulo="Meus jogos" recolhivel="painel-jogos" acao={<Link className="-my-2 inline-flex min-h-10 items-center px-1 text-xs font-semibold text-canario hover:underline" to="/calendario">calendário →</Link>}>
       <div className="space-y-2">
         {futuros.map((f) => (
           <LinhaJogo key={f.id} f={f} />

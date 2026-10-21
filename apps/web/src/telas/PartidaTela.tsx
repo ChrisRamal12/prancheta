@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { MatchSim, type MatchEvent, type MatchInput, type MatchOutput, type TimedCommand } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import { motor } from '../engine/client';
 import { salvarJogo } from '../persist';
-import { Cartao, Carregando } from '../ui/comp';
+import { Cartao, Carregando, Confirmar } from '../ui/comp';
 import { PlayerPartida, PainelStats } from '../match/PlayerPartida';
 import { PosJogo, Notas } from '../match/PosJogo';
 import { TimeMini } from './Painel';
@@ -20,6 +20,20 @@ export default function PartidaTela() {
   const nav = useNavigate();
   const [estado, setEstado] = useState<Estado>({ modo: 'pre' });
   const [ocupado, setOcupado] = useState(false);
+  const [confirmarSaida, setConfirmarSaida] = useState(false);
+  const aoVivo = estado.modo === 'aovivo';
+  // jogo ao vivo: esconde a navegação (um toque errado descartaria a partida) e avisa antes de fechar a aba
+  useEffect(() => {
+    if (!aoVivo) return;
+    const st = useJogo.getState();
+    st.setFoco(true);
+    const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', avisar);
+    return () => {
+      st.setFoco(false);
+      window.removeEventListener('beforeunload', avisar);
+    };
+  }, [aoVivo]);
 
   const meuLado = useMemo<0 | 1 | null>(() => {
     if (!dados || !r) return null;
@@ -101,6 +115,19 @@ export default function PartidaTela() {
   if (estado.modo === 'aovivo') {
     return (
       <div className="space-y-3">
+        <button className="btn btn-fantasma -ml-2" onClick={() => setConfirmarSaida(true)}>
+          ← Sair da partida
+        </button>
+        <Confirmar
+          aberto={confirmarSaida}
+          perigo
+          texto="Sair agora descarta o que aconteceu nesta partida ao vivo (ela volta para antes do apito inicial)."
+          onNao={() => setConfirmarSaida(false)}
+          onSim={() => {
+            setConfirmarSaida(false);
+            setEstado({ modo: 'pre' });
+          }}
+        />
         <PlayerPartida
           input={estado.input}
           modo="aovivo"

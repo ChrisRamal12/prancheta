@@ -47,8 +47,8 @@ test('liga com 2 treinadores: convite, clubes diferentes, maioria, trava e forç
   await amigo.goto('/#/liga');
 
   // dois membros, cada um com seu clube
-  await expect(admin.getByText('palmeiras')).toBeVisible();
-  await expect(amigo.getByText('flamengo')).toBeVisible();
+  await expect(admin.getByText('palmeiras').first()).toBeVisible();
+  await expect(amigo.getByText('flamengo').first()).toBeVisible();
   await expect(turno(admin)).toHaveText(/turno 0/);
 
   // 1 de 2 pronto não é maioria
@@ -90,5 +90,5 @@ test('liga com 2 treinadores: convite, clubes diferentes, maioria, trava e forç
   await admin.goto('/#/liga');
   await expect(admin.getByText('Liga E2E (restaurada)')).toBeVisible();
   await expect(turno(admin)).toHaveText(/turno 2/);
-  await expect(admin.getByText('palmeiras')).toBeVisible();
+  await expect(admin.getByText('palmeiras').first()).toBeVisible();
 });

@@ -9,6 +9,8 @@ import { TimeMini } from './Painel';
 
 type Ord = 'pos' | 'ovr' | 'idade' | 'cond' | 'salario' | 'valor' | 'jogos';
 
+const NOMES_ORD: Record<Ord, string> = { pos: 'Posição', ovr: 'Overall', idade: 'Idade (mais novos)', cond: 'Condição física', salario: 'Salário', valor: 'Valor de mercado', jogos: 'Jogos na temporada' };
+
 export function Status({ j }: { j: LinhaJogador }) {
   return (
     <span className="inline-flex gap-1 text-xs">
@@ -22,7 +24,8 @@ export function Status({ j }: { j: LinhaJogador }) {
   );
 }
 
-export function TabelaJogadores({ jogadores, onClick, mostrarClube = false }: { jogadores: LinhaJogador[]; onClick: (id: string) => void; mostrarClube?: boolean }) {
+/** `semOrdenacao`: a lista já vem ordenada de fora (ex.: busca do mercado) e o seletor do celular some. */
+export function TabelaJogadores({ jogadores, onClick, mostrarClube = false, semOrdenacao = false }: { jogadores: LinhaJogador[]; onClick: (id: string) => void; mostrarClube?: boolean; semOrdenacao?: boolean }) {
   const [ord, setOrd] = useState<Ord>('pos');
   const lista = useMemo(() => {
     const l = [...jogadores];
@@ -44,64 +47,84 @@ export function TabelaJogadores({ jogadores, onClick, mostrarClube = false }: { 
     </th>
   );
   return (
-    <div className="rolagem-fina max-h-[70vh] overflow-auto">
-      <table className="tabela">
-        <thead>
-          <tr>
-            {th('pos', 'Pos')}
-            <th>Jogador</th>
-            {th('ovr', 'Ovr', 'text-center')}
-            {th('idade', 'Id', 'text-center')}
-            {th('cond', 'Físico', 'hidden sm:table-cell')}
-            <th className="hidden md:table-cell">Moral</th>
-            {th('jogos', 'J/G', 'hidden sm:table-cell text-center')}
-            {th('salario', 'Salário', 'hidden lg:table-cell text-right')}
-            {th('valor', 'Valor', 'hidden md:table-cell text-right')}
-            <th className="hidden lg:table-cell">Contrato</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lista.map((j) => (
-            <tr key={j.id} className="clicavel" onClick={() => onClick(j.id)}>
-              <td>
-                <PosBadge pos={j.pos} />
-              </td>
-              <td>
-                <div className="flex items-center gap-2">
-                  <Rosto id={j.asset} nac={j.nac} tamanho={28} className="hidden sm:block" />
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold">
-                      {j.apelido} <Status j={j} />
-                    </div>
-                    <div className="truncate text-[11px] text-giz-3">
-                      {j.nac}
-                      {mostrarClube ? ` · ${j.clubeNome}` : ''}
-                      {j.gerado ? ' · gerado' : ''}
-                      {j.pot ? ` · pot. ${j.pot[0]}–${j.pot[1]}` : ''}
+    <div>
+      {/* no celular várias colunas ficam ocultas: a ordenação vai para um seletor */}
+      <label className={`mb-2 flex items-center gap-2 sm:hidden ${semOrdenacao ? 'hidden' : ''}`}>
+        <span className="etiqueta shrink-0">Ordenar por</span>
+        <select className="campo-input py-1.5" value={ord} onChange={(e) => setOrd(e.target.value as Ord)}>
+          {(Object.keys(NOMES_ORD) as Ord[]).map((o) => (
+            <option key={o} value={o}>
+              {NOMES_ORD[o]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="rolagem-fina overflow-x-auto sm:max-h-[70vh] sm:overflow-auto">
+        <table className="tabela">
+          <thead>
+            <tr>
+              {th('pos', 'Pos')}
+              <th>Jogador</th>
+              {th('ovr', 'Ovr', 'text-center')}
+              {th('idade', 'Id', 'text-center')}
+              {th('cond', 'Físico', 'hidden sm:table-cell')}
+              <th className="hidden md:table-cell">Moral</th>
+              {th('jogos', 'J/G', 'hidden sm:table-cell text-center')}
+              {th('salario', 'Salário', 'hidden lg:table-cell text-right')}
+              {th('valor', 'Valor', 'hidden md:table-cell text-right')}
+              <th className="hidden lg:table-cell">Contrato</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lista.map((j) => (
+              <tr key={j.id} className="clicavel" onClick={() => onClick(j.id)}>
+                <td>
+                  <PosBadge pos={j.pos} />
+                </td>
+                <td>
+                  <div className="flex items-center gap-2">
+                    <Rosto id={j.asset} nac={j.nac} tamanho={32} />
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold">
+                        {j.apelido} <Status j={j} />
+                      </div>
+                      <div className="truncate text-xs text-giz-3">
+                        {j.nac}
+                        {mostrarClube ? ` · ${j.clubeNome}` : ''}
+                        {j.gerado ? ' · gerado' : ''}
+                        {j.pot ? ` · pot. ${j.pot[0]}–${j.pot[1]}` : ''}
+                        {mostrarClube && <span className="md:hidden"> · {dinheiro(j.valor)}</span>}
+                      </div>
+                      {!mostrarClube && (
+                        <div className="mt-1 w-24 sm:hidden" title={`Condição ${j.cond}%`}>
+                          <Barra v={j.cond} />
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
-              </td>
-              <td className="text-center">
-                <Ovr v={j.ovr} />
-              </td>
-              <td className="num text-center">{j.idade}</td>
-              <td className="hidden w-24 sm:table-cell">
-                <Barra v={j.cond} />
-              </td>
-              <td className="hidden w-20 md:table-cell">
-                <Barra v={j.moral} />
-              </td>
-              <td className="num hidden text-center sm:table-cell">
-                {j.jogos}/{j.gols}
-              </td>
-              <td className="num hidden text-right lg:table-cell">{dinheiro(j.salario)}</td>
-              <td className="num hidden text-right md:table-cell">{dinheiro(j.valor)}</td>
-              <td className="hidden text-xs text-giz-3 lg:table-cell">{j.contratoFim}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                </td>
+                <td className="text-center">
+                  <Ovr v={j.ovr} />
+                </td>
+                <td className="num text-center">{j.idade}</td>
+                <td className="hidden w-24 sm:table-cell">
+                  <Barra v={j.cond} />
+                </td>
+                <td className="hidden w-20 md:table-cell">
+                  <Barra v={j.moral} />
+                </td>
+                <td className="num hidden text-center sm:table-cell">
+                  {j.jogos}/{j.gols}
+                </td>
+                <td className="num hidden text-right lg:table-cell">{dinheiro(j.salario)}</td>
+                <td className="num hidden text-right md:table-cell">{dinheiro(j.valor)}</td>
+                <td className="hidden text-xs text-giz-3 lg:table-cell">{j.contratoFim}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-giz-3">✚ lesionado (dias) · SUSP suspenso · sigla azul = convocado · EMP emprestado · $ negociável · 😠 insatisfeito</p>
     </div>
   );
 }

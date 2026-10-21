@@ -5,6 +5,7 @@ import { backupLiga, definirModo, definirTrava, enviarMensagem, expulsar, histor
 import { useJogo } from '../store';
 import { Cartao, Confirmar } from '../ui/comp';
 import { useView } from '../ui/hooks';
+import { TimeMini } from './Painel';
 
 function Chat() {
   const [msgs, setMsgs] = useState<Mensagem[]>([]);
@@ -56,6 +57,7 @@ export default function LigaSala() {
   const liga = l.liga;
   if (!liga) return <Cartao titulo="Liga"><p className="text-sm text-giz-2">Abra uma liga pela tela de ligas.</p></Cartao>;
   const link = `${location.origin}${location.pathname}#/convite/${liga.codigo}`;
+  const porUsuario = new Map((ranking ?? []).map((r) => [r.id, r]));
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
       <div className="space-y-3 lg:col-span-2">
@@ -84,24 +86,30 @@ export default function LigaSala() {
           <ul className="divide-y divide-white/5">
             {l.membros
               .filter((m) => m.ativo)
-              .map((m) => (
-                <li key={m.user_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                  <span className={`h-2.5 w-2.5 rounded-full ${m.pronto ? 'bg-grama' : 'bg-white/20'}`} title={m.pronto ? 'Pronto' : 'Pensando'} />
-                  <span className="min-w-0 flex-1 truncate">
-                    <b>{m.nome}</b> {m.user_id === liga.admin_id && <span className="text-xs text-canario">admin</span>}{' '}
-                    <span className="text-xs text-giz-3">
-                      {m.clube ?? 'sem clube'}
-                      {m.selecao ? ` · ${m.selecao}` : ''}
+              .map((m) => {
+                const t = porUsuario.get(m.user_id);
+                return (
+                  <li key={m.user_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                    <span className={`h-2.5 w-2.5 rounded-full ${m.pronto ? 'bg-grama' : 'bg-white/20'}`} title={m.pronto ? 'Pronto' : 'Pensando'} />
+                    {t?.clubeRef && <TimeMini t={t.clubeRef} tamanho={30} nome={false} />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">
+                        <b>{m.nome}</b> {m.user_id === liga.admin_id && <span className="text-xs text-canario">admin</span>}
+                      </span>
+                      <span className="flex min-w-0 items-center gap-1.5 text-xs text-giz-3">
+                        <span className="truncate">{t?.clube ?? m.clube ?? 'sem clube'}</span>
+                        {t?.selecaoRef ? <TimeMini t={t.selecaoRef} tamanho={14} /> : m.selecao ? <span>· {m.selecao}</span> : null}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-xs text-giz-3">{m.pronto ? 'pronto' : 'pensando'}</span>
-                  {l.souAdmin && m.user_id !== liga.admin_id && (
-                    <button className="btn btn-fantasma px-2 py-1 text-xs text-tijolo" onClick={() => setExpulsarId(m.user_id)}>
-                      Expulsar
-                    </button>
-                  )}
-                </li>
-              ))}
+                    <span className="text-xs text-giz-3">{m.pronto ? 'pronto' : 'pensando'}</span>
+                    {l.souAdmin && m.user_id !== liga.admin_id && (
+                      <button className="btn btn-fantasma px-2 py-1 text-xs text-tijolo" onClick={() => setExpulsarId(m.user_id)}>
+                        Expulsar
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
           </ul>
         </Cartao>
         {l.souAdmin && (
@@ -124,11 +132,17 @@ export default function LigaSala() {
           </Cartao>
         )}
         <Cartao titulo="Ranking de treinadores da liga">
-          <ol className="space-y-1 text-sm">
+          <ol className="space-y-1.5 text-sm">
             {ranking?.map((r, i) => (
-              <li key={r.id} className="flex justify-between">
-                <span>
-                  {i + 1}. <b>{r.nome}</b> <span className="text-xs text-giz-3">{r.titulos} títulos · {r.aproveitamento}% · {r.trofeus} conquistas</span>
+              <li key={r.id} className="flex items-center gap-2">
+                <span className="num w-5 text-right text-giz-3">{i + 1}</span>
+                {r.clubeRef && <TimeMini t={r.clubeRef} tamanho={26} nome={false} />}
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate">{r.nome}</b>
+                  <span className="block truncate text-xs text-giz-3">
+                    {r.clube ? `${r.clube} · ` : ''}
+                    {r.titulos} títulos · {r.aproveitamento}% · {r.trofeus} conquistas
+                  </span>
                 </span>
                 <b className="num text-canario">{Math.round(r.pontos)}</b>
               </li>

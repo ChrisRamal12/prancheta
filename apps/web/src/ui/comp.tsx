@@ -78,14 +78,14 @@ export function Barra({ v, max = 100, cor, alto = false }: { v: number; max?: nu
 
 export function Abas<T extends string>({ abas, atual, onChange }: { abas: { id: T; nome: string; badge?: number }[]; atual: T; onChange: (t: T) => void }) {
   return (
-    <div className="rolagem-fina -mx-1 mb-3 flex gap-1 overflow-x-auto px-1" role="tablist">
+    <div className="rolagem-fina -mx-1 mb-3 flex gap-1 overflow-x-auto px-1 [mask-image:linear-gradient(90deg,#000_calc(100%-24px),transparent)] sm:[mask-image:none]" role="tablist">
       {abas.map((a) => (
         <button
           key={a.id}
           role="tab"
           aria-selected={a.id === atual}
           onClick={() => onChange(a.id)}
-          className={`relative shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition ${a.id === atual ? 'bg-canario text-[#1a1600]' : 'border border-borda bg-lousa-2 text-giz-2 hover:bg-lousa-3 hover:text-giz'}`}
+          className={`relative shrink-0 rounded-full px-4 py-1.5 text-sm pointer-coarse:min-h-10 font-semibold transition ${a.id === atual ? 'bg-canario text-[#1a1600]' : 'border border-borda bg-lousa-2 text-giz-2 hover:bg-lousa-3 hover:text-giz'}`}
         >
           {a.nome}
           {!!a.badge && <span className="ml-1.5 rounded-full bg-tijolo px-1.5 text-[10px] text-white">{a.badge}</span>}
@@ -102,7 +102,13 @@ export function Modal({ aberto, onFechar, titulo, children, largo = false }: { a
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onFechar();
     window.addEventListener('keydown', esc);
     ref.current?.focus();
-    return () => window.removeEventListener('keydown', esc);
+    // trava a rolagem da página por trás enquanto a janela está aberta
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', esc);
+      document.body.style.overflow = antes;
+    };
   }, [aberto, onFechar]);
   if (!aberto) return null;
   return (
@@ -112,12 +118,12 @@ export function Modal({ aberto, onFechar, titulo, children, largo = false }: { a
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        className={`cartao surgir max-h-[92vh] w-full overflow-y-auto rounded-b-none p-4 outline-none sm:rounded-b-[14px] ${largo ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+        className={`cartao surgir max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-b-none p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none sm:rounded-b-[14px] sm:pb-4 ${largo ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="titulo-placar text-xl">{titulo}</h2>
-          <button className="btn btn-fantasma px-2 py-1" onClick={onFechar} aria-label="Fechar">
+          <button className="btn btn-fantasma min-w-11 px-2 py-1" onClick={onFechar} aria-label="Fechar">
             ✕
           </button>
         </div>
@@ -146,7 +152,7 @@ export function Seletor<T extends string | number>({ valor, opcoes, onChange, ro
       {rotulo && <span className="etiqueta mb-1 block">{rotulo}</span>}
       <div className="flex flex-wrap gap-1">
         {opcoes.map((o) => (
-          <button key={String(o.v)} onClick={() => onChange(o.v)} className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold ${o.v === valor ? 'bg-canario text-black' : 'bg-lousa-3 text-giz-2 hover:bg-lousa-4'}`}>
+          <button key={String(o.v)} onClick={() => onChange(o.v)} className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold pointer-coarse:min-h-10 pointer-coarse:px-3 ${o.v === valor ? 'bg-canario text-black' : 'bg-lousa-3 text-giz-2 hover:bg-lousa-4'}`}>
             {o.nome}
           </button>
         ))}

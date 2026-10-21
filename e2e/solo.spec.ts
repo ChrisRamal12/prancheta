@@ -64,7 +64,18 @@ test('mobile (390px): telas principais sem rolagem horizontal e com rótulos ace
     // todo botão precisa de nome acessível
     const semNome = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !(b.textContent ?? '').trim() && !b.getAttribute('aria-label') && !b.getAttribute('title')).length);
     expect(semNome, `botões sem nome em /${rota}`).toBe(0);
+    // campos com letra < 16px fazem o Safari do iPhone dar zoom ao focar
+    const camposPequenos = await page.evaluate(() => [...document.querySelectorAll('input:not([type=checkbox]):not([type=color]):not([type=file]), select, textarea')].filter((el) => el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 16).length);
+    expect(camposPequenos, `campos que dão zoom no iOS em /${rota}`).toBe(0);
   }
+  // o menu "Mais" fecha ao trocar de tela (também pelo botão voltar)
+  await page.goto('/#/jogo');
+  await page.getByRole('button', { name: 'Mais' }).click();
+  await page.getByRole('menu').getByRole('link', { name: 'Calendário' }).click();
+  await expect(page.getByRole('menu')).toBeHidden();
+  await page.getByRole('button', { name: 'Mais' }).click();
+  await page.goBack();
+  await expect(page.getByRole('menu')).toBeHidden();
   expect(erros, erros.join('\n')).toEqual([]);
   await ctx.close();
 });
