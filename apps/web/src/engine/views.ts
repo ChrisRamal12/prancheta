@@ -15,6 +15,7 @@ import {
   fmtDate,
   groupStandings,
   isClubHuman,
+  interesseEmClube,
   avaliarFormacoes,
   lideresDaCompeticao,
   mediaMoralClube,
@@ -116,6 +117,9 @@ export interface LinhaJogador {
   asset: string;
   conhecimento: number;
   pe: string;
+  /** só na busca do mercado: interesse em vir para o meu clube e cores da seleção (bandeira) */
+  interesse?: 'alto' | 'medio' | 'baixo' | 'nenhum';
+  nacCores?: [string, string];
 }
 
 function linhaJogador(w: WorldState, p: Player, meuClube?: Club): LinhaJogador {
@@ -552,6 +556,9 @@ function mercadoBusca(w: WorldState, h: string, a: { texto?: string; pos?: Pos |
     if (a.regiao && regiaoJogador(w, p) !== a.regiao) continue;
     const l = linhaJogador(w, p, meu);
     if (a.ovrMin && l.ovr < a.ovrMin) continue;
+    if (meu) l.interesse = interesseEmClube(w, p, meu);
+    const n = w.nations[p.nac];
+    if (n) l.nacCores = [n.cores[0], n.cores[1]];
     out.push(l);
   }
   out.sort((x, y) => y.ovr - x.ovr);

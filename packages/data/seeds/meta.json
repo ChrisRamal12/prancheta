@@ -25,14 +25,14 @@
   "Contratos, salários e valores de mercado não possuem fonte livre e são estimados no build do mundo (marcados como estimados).",
   "Atributos são calibrados a partir do nível do clube, fama (sitelinks), jogos pela seleção e idade.",
   "Clubes sem elenco disponível nas fontes recebem jogadores gerados, marcados como gerados.",
-  "Requisições de rede nesta coleta: 0."
+  "Requisições de rede nesta coleta: 550."
  ],
  "contagem": {
-  "clubes": 1131,
+  "clubes": 1196,
   "brasileiros": 230,
   "continentais": 77,
-  "mercado": 824,
-  "jogadores": 15891,
+  "mercado": 889,
+  "jogadores": 21035,
   "estaduais": 23
  }
 }

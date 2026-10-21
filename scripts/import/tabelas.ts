@@ -164,6 +164,30 @@ export const SAFS = ['Botafogo de Futebol e Regatas', 'Cruzeiro Esporte Clube', 
 /** Clubes estrangeiros relevantes para o mercado (além dos que vêm das seleções). */
 export const MERCADO_EXTRA = ['Real Madrid CF', 'FC Barcelona', 'Manchester City F.C.', 'Arsenal F.C.', 'Liverpool F.C.', 'Chelsea F.C.', 'Paris Saint-Germain F.C.', 'FC Bayern Munich', 'Juventus FC', 'Inter Milan', 'A.C. Milan', 'S.L. Benfica', 'FC Porto', 'Sporting CP', 'Al Hilal SFC', 'Al-Nassr FC', 'Inter Miami CF', 'Club América'];
 
+/** Ligas estrangeiras cujos clubes entram TODOS como mercado, com elenco completo (temporada vigente em out/2026). */
+export const LIGAS_MERCADO: { pais: string; paginas: string[]; segunda?: boolean }[] = [
+  { pais: 'ENG', paginas: ['2026–27 Premier League', '2025–26 Premier League'] },
+  { pais: 'ENG', paginas: ['2026–27 EFL Championship', '2025–26 EFL Championship'], segunda: true },
+  { pais: 'ESP', paginas: ['2026–27 La Liga', '2025–26 La Liga'] },
+  { pais: 'ITA', paginas: ['2026–27 Serie A', '2025–26 Serie A'] },
+  { pais: 'GER', paginas: ['2026–27 Bundesliga', '2025–26 Bundesliga'] },
+  { pais: 'FRA', paginas: ['2026–27 Ligue 1', '2025–26 Ligue 1'] },
+  { pais: 'POR', paginas: ['2026–27 Primeira Liga', '2025–26 Primeira Liga'] },
+  { pais: 'NED', paginas: ['2026–27 Eredivisie', '2025–26 Eredivisie'] },
+  { pais: 'BEL', paginas: ['2026–27 Belgian Pro League', '2025–26 Belgian Pro League'] },
+  { pais: 'TUR', paginas: ['2026–27 Süper Lig', '2025–26 Süper Lig'] },
+  { pais: 'SCO', paginas: ['2026–27 Scottish Premiership', '2025–26 Scottish Premiership'] },
+  { pais: 'KSA', paginas: ['2026–27 Saudi Pro League', '2025–26 Saudi Pro League'] },
+  { pais: 'USA', paginas: ['2026 Major League Soccer season'] },
+  { pais: 'MEX', paginas: ['2026–27 Liga MX season', '2025–26 Liga MX season'] },
+  { pais: 'ARG', paginas: ['2026 AFA Liga Profesional de Fútbol', '2026 Argentine Primera División'] },
+  { pais: 'URU', paginas: ['2026 Liga AUF Uruguaya', '2026 Uruguayan Primera División season'] },
+  { pais: 'COL', paginas: ['2026 Categoría Primera A season', '2026 Categoría Primera A'] },
+  { pais: 'CHI', paginas: ['2026 Liga de Primera', '2026 Chilean Primera División'] },
+  { pais: 'PAR', paginas: ['2026 Copa de Primera', '2026 Paraguayan Primera División season'] },
+  { pais: 'ECU', paginas: ['2026 Ecuadorian Serie A', '2026 LigaPro Serie A'] },
+];
+
 /** Força-base das ligas estrangeiras (nível médio dos clubes de mercado). */
 export const LIGA_PAIS: Record<string, number> = {
   ENG: 72, ESP: 70, GER: 68, ITA: 68, FRA: 64, POR: 60, NED: 58, BEL: 55, TUR: 56, KSA: 58, USA: 52, MEX: 56, SCO: 50, RUS: 54, UKR: 50, GRE: 52, AUT: 52, SUI: 52, DEN: 52, SWE: 48, NOR: 48, CZE: 50, CRO: 50, SRB: 50, POL: 50,

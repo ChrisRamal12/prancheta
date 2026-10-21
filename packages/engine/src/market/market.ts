@@ -63,6 +63,10 @@ export function exigencias(w: WorldState, p: Player, comprador: Club, valorTrans
   if (atual && atual.pais !== 'BRA' && repAtual >= 80 && comprador.pais === 'BRA' && comprador.rep < 70 && idade < 30) {
     return { recusa: `${p.apelido} não tem interesse em voltar ao futebol brasileiro neste momento.` };
   }
+  // craques jovens em clubes de ponta no exterior não trocam a Europa pelo Brasil
+  if (atual && atual.pais !== 'BRA' && comprador.pais === 'BRA' && repAtual >= 85 && idade < 30 && ratingAt(p.a, p.pos) >= 84 && !p.insatisfeito) {
+    return { recusa: `${p.apelido} quer seguir no futebol europeu no auge da carreira.` };
+  }
   let mult = 1 + (p.pers.amb - 10) / 40;
   if (comprador.rep < repAtual - 5) mult += (repAtual - comprador.rep) / 60;
   if (!atual) mult *= 1.1;
@@ -72,6 +76,18 @@ export function exigencias(w: WorldState, p: Player, comprador: Club, valorTrans
   const luvas = Math.round((atual ? salario * 2 + valorTransf * 0.03 : salario * 6) * g);
   const anos = idade < 24 ? 5 : idade < 29 ? 4 : idade < 32 ? 2 : 1;
   return { salario, luvas, anos };
+}
+
+/** Interesse do jogador em se transferir para `comprador` (mesmas regras de recusa de `exigencias`). */
+export function interesseEmClube(w: WorldState, p: Player, comprador: Club): 'alto' | 'medio' | 'baixo' | 'nenhum' {
+  const ex = exigencias(w, p, comprador, p.valor);
+  if ('recusa' in ex) return 'nenhum';
+  const atual = clubeDo(w, p);
+  const idade = ageAt(p.nasc, w.dia);
+  // sair de uma liga de ponta para o Brasil pesa mais para quem é jovem e de alto nível
+  const saidaExterior = atual && atual.pais !== 'BRA' && comprador.pais === 'BRA' ? Math.max(0, atual.rep - 72) * (idade < 30 ? 1.2 : 0.5) + Math.max(0, ratingAt(p.a, p.pos) - 80) * 1.5 : 0;
+  const s = comprador.rep - (atual?.rep ?? comprador.rep - 10) + (p.insatisfeito ? 15 : 0) + (p.listado ? 10 : 0) + (atual ? 0 : 10) - (p.pers.amb - 10) * 0.5 - saidaExterior;
+  return s >= 5 ? 'alto' : s >= -8 ? 'medio' : s >= -24 ? 'baixo' : 'nenhum';
 }
 
 /** O jogador aceita os termos? */

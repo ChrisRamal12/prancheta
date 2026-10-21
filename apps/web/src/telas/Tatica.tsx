@@ -335,7 +335,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             </div>
           )}
         </Cartao>
-        <Cartao titulo="Formações salvas">
+        <Cartao titulo="Formações salvas" recolhivel="tatica-formacoes">
           <div className="flex gap-2">
             <input className="campo-input" placeholder="Nome (ex.: Titular, Clássico, Copa)" value={nomePred} maxLength={30} onChange={(e) => setNomePred(e.target.value)} aria-label="Nome da formação" />
             <button className="btn btn-sec shrink-0" onClick={salvarPredefinicao} disabled={!nomePred.trim()}>
@@ -383,7 +383,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
         </Cartao>
       </div>
       <div className="space-y-3">
-        <Cartao titulo="Estilo de jogo">
+        <Cartao titulo="Estilo de jogo" recolhivel="tatica-estilo">
           <div className="grid gap-3 sm:grid-cols-2">
             <Seletor rotulo="Mentalidade" valor={t.mentalidade} onChange={(v) => upd({ mentalidade: v })} opcoes={[{ v: 1, nome: 'Retranca' }, { v: 2, nome: 'Defensiva' }, { v: 3, nome: 'Equilibrada' }, { v: 4, nome: 'Ofensiva' }, { v: 5, nome: 'Tudo ao ataque' }]} />
             <Seletor rotulo="Linha defensiva" valor={t.linha} onChange={(v) => upd({ linha: v })} opcoes={[{ v: 1, nome: 'Baixa' }, { v: 2, nome: 'Média' }, { v: 3, nome: 'Alta' }]} />
@@ -403,7 +403,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             </label>
           </div>
         </Cartao>
-        <Cartao titulo="Papéis">
+        <Cartao titulo="Papéis" recolhivel="tatica-papeis" fechado>
           <div className="grid gap-2 sm:grid-cols-2">
             {slots.map((s, i) => (
               <label key={i} className="flex items-center gap-2 text-sm">
@@ -428,7 +428,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             ))}
           </div>
         </Cartao>
-        <Cartao titulo="Capitão e cobradores">
+        <Cartao titulo="Capitão e cobradores" recolhivel="tatica-cobradores" fechado>
           <div className="grid gap-2 sm:grid-cols-2">
             {cobrador('capitao', 'Capitão')}
             {cobrador('penalti', 'Pênaltis')}
@@ -436,7 +436,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             {cobrador('escanteio', 'Escanteios')}
           </div>
         </Cartao>
-        <Cartao titulo="Titulares">
+        <Cartao titulo="Titulares" recolhivel="tatica-titulares" fechado>
           <ul className="grid gap-1 text-sm sm:grid-cols-2">
             {esc.titulares.map((id, i) => {
               const j = porId[id];

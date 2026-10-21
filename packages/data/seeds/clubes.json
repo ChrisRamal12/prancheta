@@ -9816,7 +9816,7 @@
    "cap": 30016
   },
   "torcida": 17075,
-  "rep": 82,
+  "rep": 72,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1875,
@@ -10121,7 +10121,7 @@
    "cap": 34742
   },
   "torcida": 14900,
-  "rep": 81,
+  "rep": 71,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1876,
@@ -12047,7 +12047,7 @@
    "cap": 22546
   },
   "torcida": 18452,
-  "rep": 83,
+  "rep": 73,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1882,
@@ -12371,7 +12371,7 @@
    "cap": 20750
   },
   "torcida": 18923,
-  "rep": 83,
+  "rep": 73,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1912,
@@ -12625,7 +12625,7 @@
    "cap": 32702
   },
   "torcida": 13667,
-  "rep": 80,
+  "rep": 70,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1889,
@@ -12977,7 +12977,7 @@
    "cap": 32589
   },
   "torcida": 20372,
-  "rep": 83,
+  "rep": 73,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1885,
@@ -13693,7 +13693,7 @@
    "cap": 21100
   },
   "torcida": 11363,
-  "rep": 79,
+  "rep": 69,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1898,
@@ -14280,7 +14280,7 @@
    "cap": 33597
   },
   "torcida": 12488,
-  "rep": 80,
+  "rep": 70,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1884,
@@ -14535,7 +14535,7 @@
    "cap": 27740
   },
   "torcida": 16628,
-  "rep": 82,
+  "rep": 72,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1863,
@@ -14969,7 +14969,7 @@
    "cap": 31367
   },
   "torcida": 18452,
-  "rep": 83,
+  "rep": 73,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1875,
@@ -15019,7 +15019,7 @@
    "cap": 27244
   },
   "torcida": 15323,
-  "rep": 81,
+  "rep": 71,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1902,
@@ -15044,7 +15044,7 @@
    "cap": 20146
   },
   "torcida": 8312,
-  "rep": 77,
+  "rep": 67,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1885,
@@ -16701,7 +16701,7 @@
    "cap": 10120
   },
   "torcida": 4763,
-  "rep": 75,
+  "rep": 65,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1884,
@@ -17156,7 +17156,7 @@
    "cap": 28723
   },
   "torcida": 15323,
-  "rep": 81,
+  "rep": 71,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1874,
@@ -17181,7 +17181,7 @@
    "cap": 33260
   },
   "torcida": 14900,
-  "rep": 81,
+  "rep": 71,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1899,
@@ -17306,7 +17306,7 @@
    "cap": 18439
   },
   "torcida": 14900,
-  "rep": 81,
+  "rep": 71,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1882,
@@ -17333,7 +17333,7 @@
    "cap": 27000
   },
   "torcida": 8003,
-  "rep": 77,
+  "rep": 67,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1897,
@@ -17358,7 +17358,7 @@
    "cap": 27111
   },
   "torcida": 10292,
-  "rep": 79,
+  "rep": 69,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1905,
@@ -17636,7 +17636,7 @@
    "cap": 24500
   },
   "torcida": 8948,
-  "rep": 78,
+  "rep": 68,
   "divisao": null,
   "tipo": "mercado",
   "fundacao": 1880,
@@ -28625,5 +28625,1655 @@
   "fundacao": 1959,
   "sitelinks": 26,
   "wiki": "en:South Melbourne FC"
+ },
+ {
+  "id": "malaga",
+  "qid": "Q8857",
+  "nome": "Málaga Club de Fútbol",
+  "curto": "Málaga",
+  "sigla": "MAL",
+  "pais": "ESP",
+  "uf": null,
+  "cidade": "Málaga",
+  "cores": [
+   "#77b5fe",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio La Rosaleda",
+   "cap": 30778
+  },
+  "torcida": 13268,
+  "rep": 78,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1904,
+  "sitelinks": 66,
+  "wiki": "en:Málaga CF"
+ },
+ {
+  "id": "real-oviedo",
+  "qid": "Q271574",
+  "nome": "Real Oviedo",
+  "curto": "Real Oviedo",
+  "sigla": "REA",
+  "pais": "ESP",
+  "uf": null,
+  "cidade": "Oviedo",
+  "cores": [
+   "#0000ff",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Carlos Tartiere",
+   "cap": 30500
+  },
+  "torcida": 8627,
+  "rep": 76,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1926,
+  "sitelinks": 53,
+  "wiki": "en:Real Oviedo"
+ },
+ {
+  "id": "deportivo-alaves",
+  "qid": "Q223620",
+  "nome": "Deportivo Alavés",
+  "curto": "Deportivo Alavés",
+  "sigla": "DEP",
+  "pais": "ESP",
+  "uf": null,
+  "cidade": "Vitoria-Gasteiz",
+  "cores": [
+   "#006437",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Mendizorroza",
+   "cap": 19840
+  },
+  "torcida": 11000,
+  "rep": 77,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1921,
+  "sitelinks": 60,
+  "wiki": "en:Deportivo Alavés"
+ },
+ {
+  "id": "1-fu-ballclub-heidenheim-1846",
+  "qid": "Q162251",
+  "nome": "1. Fußballclub Heidenheim 1846",
+  "curto": "1. Fußballclub Heidenheim 1846",
+  "sigla": "FUB",
+  "pais": "GER",
+  "uf": null,
+  "cidade": "Heidenheim",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Voith-Arena",
+   "cap": 10001
+  },
+  "torcida": 8948,
+  "rep": 74,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2007,
+  "sitelinks": 54,
+  "wiki": "en:1. FC Heidenheim",
+  "logo": "1. FC Heidenheim 1846.svg"
+ },
+ {
+  "id": "club-sport-maritimo",
+  "qid": "Q216503",
+  "nome": "Club Sport Marítimo",
+  "curto": "Club Sport Marítimo",
+  "sigla": "CLU",
+  "pais": "POR",
+  "uf": null,
+  "cidade": "Funchal",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio do Marítimo",
+   "cap": 10600
+  },
+  "torcida": 6548,
+  "rep": 64,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1910,
+  "sitelinks": 46,
+  "wiki": "en:C.S. Marítimo"
+ },
+ {
+  "id": "avs-futebol-sad",
+  "qid": "Q120775987",
+  "nome": "AVS Futebol SAD",
+  "curto": "AVS Futebol SAD",
+  "sigla": "AVS",
+  "pais": "POR",
+  "uf": null,
+  "cidade": "",
+  "cores": [
+   "#0033a0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de AVS Futebol SAD",
+   "cap": 6092
+  },
+  "torcida": 1523,
+  "rep": 59,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2023,
+  "sitelinks": 21,
+  "wiki": "en:AVS Futebol SAD"
+ },
+ {
+  "id": "moreirense",
+  "qid": "Q1346314",
+  "nome": "Moreirense Futebol Clube",
+  "curto": "Moreirense",
+  "sigla": "MOR",
+  "pais": "POR",
+  "uf": null,
+  "cidade": "Moreira de Cónegos",
+  "cores": [
+   "#7a1f2b",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Comendador Joaquim de Almeida Freitas",
+   "cap": 6150
+  },
+  "torcida": 5747,
+  "rep": 64,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1938,
+  "sitelinks": 43,
+  "wiki": "en:Moreirense F.C."
+ },
+ {
+  "id": "fc-volendam",
+  "qid": "Q738060",
+  "nome": "FC Volendam",
+  "curto": "FC Volendam",
+  "sigla": "FCV",
+  "pais": "NED",
+  "uf": null,
+  "cidade": "Volendam",
+  "cores": [
+   "#0033a0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Kras Stadion",
+   "cap": 6200
+  },
+  "torcida": 5000,
+  "rep": 61,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1977,
+  "sitelinks": 40,
+  "wiki": "en:FC Volendam"
+ },
+ {
+  "id": "nac-breda",
+  "qid": "Q332642",
+  "nome": "NAC Breda",
+  "curto": "NAC Breda",
+  "sigla": "NAC",
+  "pais": "NED",
+  "uf": null,
+  "cidade": "Breda",
+  "cores": [
+   "#ffff00",
+   "#000000"
+  ],
+  "estadio": {
+   "nome": "Estadio Rat Verlegh",
+   "cap": 19000
+  },
+  "torcida": 5492,
+  "rep": 61,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1912,
+  "sitelinks": 42,
+  "wiki": "en:NAC Breda",
+  "logo": "Logo NAC Breda.svg"
+ },
+ {
+  "id": "heracles-almelo",
+  "qid": "Q11961",
+  "nome": "Heracles Almelo",
+  "curto": "Heracles Almelo",
+  "sigla": "HER",
+  "pais": "NED",
+  "uf": null,
+  "cidade": "Almelo",
+  "cores": [
+   "#00843d",
+   "#ffd200"
+  ],
+  "estadio": {
+   "nome": "Estádio Asito",
+   "cap": 12080
+  },
+  "torcida": 6548,
+  "rep": 62,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1903,
+  "sitelinks": 46,
+  "wiki": "en:Heracles Almelo"
+ },
+ {
+  "id": "fortuna-sittard",
+  "qid": "Q854167",
+  "nome": "Fortuna Sittard",
+  "curto": "Fortuna Sittard",
+  "sigla": "FOR",
+  "pais": "NED",
+  "uf": null,
+  "cidade": "Sittard",
+  "cores": [
+   "#5b2c83",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Fortuna Sittard Stadion",
+   "cap": 12500
+  },
+  "torcida": 6008,
+  "rep": 62,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1968,
+  "sitelinks": 44,
+  "wiki": "en:Fortuna Sittard"
+ },
+ {
+  "id": "go-ahead-eagles",
+  "qid": "Q749589",
+  "nome": "Go Ahead Eagles",
+  "curto": "Go Ahead Eagles",
+  "sigla": "GOA",
+  "pais": "NED",
+  "uf": null,
+  "cidade": "Deventer",
+  "cores": [
+   "#00843d",
+   "#ffd200"
+  ],
+  "estadio": {
+   "nome": "De Adelaarshorst",
+   "cap": 6700
+  },
+  "torcida": 6548,
+  "rep": 62,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1902,
+  "sitelinks": 46,
+  "wiki": "en:Go Ahead Eagles",
+  "logo": "Go Ahead Eagles logo 2015-heden.png"
+ },
+ {
+  "id": "kv-mechelen",
+  "qid": "Q113000",
+  "nome": "KV Mechelen",
+  "curto": "KV Mechelen",
+  "sigla": "KVM",
+  "pais": "BEL",
+  "uf": null,
+  "cidade": "Mechelen",
+  "cores": [
+   "#ffff00",
+   "#ff0000"
+  ],
+  "estadio": {
+   "nome": "AFAS Stadion KV Mechelen",
+   "cap": 13213
+  },
+  "torcida": 7403,
+  "rep": 60,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1904,
+  "sitelinks": 49,
+  "wiki": "en:KV Mechelen"
+ },
+ {
+  "id": "fenerbahce-spor-kulubu-tur",
+  "qid": "Q19648",
+  "nome": "Fenerbahçe Spor Kulübü",
+  "curto": "Fenerbahçe Spor Kulübü",
+  "sigla": "FEN",
+  "pais": "TUR",
+  "uf": null,
+  "cidade": "Istambul",
+  "cores": [
+   "#00843d",
+   "#ffd200"
+  ],
+  "estadio": {
+   "nome": "Estádio Şükrü Saraçoğlu",
+   "cap": 50530
+  },
+  "torcida": 2387,
+  "rep": 56,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1907,
+  "sitelinks": 27,
+  "wiki": "en:Fenerbahçe S.K."
+ },
+ {
+  "id": "st-johnstone",
+  "qid": "Q268776",
+  "nome": "St. Johnstone F.C.",
+  "curto": "St. Johnstone",
+  "sigla": "STJ",
+  "pais": "ENG",
+  "uf": null,
+  "cidade": "Perth",
+  "cores": [
+   "#ffd200",
+   "#003da5"
+  ],
+  "estadio": {
+   "nome": "McDiarmid Park",
+   "cap": 10696
+  },
+  "torcida": 6008,
+  "rep": 76,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1884,
+  "sitelinks": 44,
+  "wiki": "en:St Johnstone F.C."
+ },
+ {
+  "id": "livingston",
+  "qid": "Q867921",
+  "nome": "Livingston Football Club",
+  "curto": "Livingston",
+  "sigla": "LIV",
+  "pais": "ENG",
+  "uf": null,
+  "cidade": "Livingston",
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Almondvale",
+   "cap": 9865
+  },
+  "torcida": 3668,
+  "rep": 74,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1943,
+  "sitelinks": 34,
+  "wiki": "en:Livingston F.C."
+ },
+ {
+  "id": "aberdeen",
+  "qid": "Q187326",
+  "nome": "Aberdeen Football Club",
+  "curto": "Aberdeen",
+  "sigla": "ABE",
+  "pais": "ENG",
+  "uf": null,
+  "cidade": "Aberdeen",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Pittodrie Stadium",
+   "cap": 21421
+  },
+  "torcida": 11732,
+  "rep": 79,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1903,
+  "sitelinks": 62,
+  "wiki": "en:Aberdeen F.C."
+ },
+ {
+  "id": "al-khaleej",
+  "qid": "Q2027718",
+  "nome": "Al-Khaleej Football Club",
+  "curto": "Al-Khaleej",
+  "sigla": "ALK",
+  "pais": "KSA",
+  "uf": null,
+  "cidade": "Saihat",
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Prince Nayef bin Abdulaziz Stadium",
+   "cap": 12000
+  },
+  "torcida": 1928,
+  "rep": 58,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1945,
+  "sitelinks": 24,
+  "wiki": "en:Al-Khaleej Club"
+ },
+ {
+  "id": "al-kholood",
+  "qid": "Q12247459",
+  "nome": "Al-Kholood",
+  "curto": "Al-Kholood",
+  "sigla": "ALK",
+  "pais": "KSA",
+  "uf": null,
+  "cidade": "Ar Rass",
+  "cores": [
+   "#7a1f2b",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Al-Kholood",
+   "cap": 5132
+  },
+  "torcida": 1283,
+  "rep": 57,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1970,
+  "sitelinks": 19,
+  "wiki": "en:Al-Kholood Club"
+ },
+ {
+  "id": "charlotte",
+  "qid": "Q78944434",
+  "nome": "Charlotte Football Club",
+  "curto": "Charlotte",
+  "sigla": "CHA",
+  "pais": "USA",
+  "uf": null,
+  "cidade": "Charlotte",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Bank of America Stadium",
+   "cap": 73778
+  },
+  "torcida": 3272,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2019,
+  "sitelinks": 32,
+  "wiki": "en:Charlotte FC"
+ },
+ {
+  "id": "colorado-rapids",
+  "qid": "Q642408",
+  "nome": "Colorado Rapids",
+  "curto": "Colorado Rapids",
+  "sigla": "COL",
+  "pais": "USA",
+  "uf": null,
+  "cidade": "Commerce City",
+  "cores": [
+   "#0033a0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Dick's Sporting Goods Park",
+   "cap": 17424
+  },
+  "torcida": 5747,
+  "rep": 56,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1995,
+  "sitelinks": 43,
+  "wiki": "en:Colorado Rapids",
+  "logo": "Colorado Rapids wordmark red.svg"
+ },
+ {
+  "id": "st-louis-city-soccer-club",
+  "qid": "Q66642491",
+  "nome": "St. Louis City Soccer Club",
+  "curto": "St. Louis City Soccer Club",
+  "sigla": "STL",
+  "pais": "USA",
+  "uf": null,
+  "cidade": "St. Louis",
+  "cores": [
+   "#0033a0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Energizer Park",
+   "cap": 22500
+  },
+  "torcida": 2552,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2019,
+  "sitelinks": 28,
+  "wiki": "en:St. Louis City SC",
+  "logo": "Logo of St. Louis City SC.svg"
+ },
+ {
+  "id": "atlante",
+  "qid": "Q849949",
+  "nome": "Club de Fútbol Atlante",
+  "curto": "Atlante",
+  "sigla": "ATL",
+  "pais": "MEX",
+  "uf": null,
+  "cidade": "Cidade do México",
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Azul",
+   "cap": 35161
+  },
+  "torcida": 2900,
+  "rep": 57,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1916,
+  "sitelinks": 30,
+  "wiki": "en:Atlante F.C.",
+  "logo": "Atlante FC logo.png"
+ },
+ {
+  "id": "club-necaxa",
+  "qid": "Q1280895",
+  "nome": "Club Necaxa",
+  "curto": "Club Necaxa",
+  "sigla": "CLU",
+  "pais": "MEX",
+  "uf": null,
+  "cidade": "Aguascalientes",
+  "cores": [
+   "#6cace4",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Victoria",
+   "cap": 35000
+  },
+  "torcida": 3875,
+  "rep": 58,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1923,
+  "sitelinks": 35,
+  "wiki": "en:Club Necaxa",
+  "logo": "Club Necaxa Logo.svg"
+ },
+ {
+  "id": "club-atletico-aldosivi",
+  "qid": "Q971490",
+  "nome": "Club Atlético Aldosivi",
+  "curto": "Club Atlético Aldosivi",
+  "sigla": "CLU",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Mar del Plata",
+  "cores": [
+   "#f47920",
+   "#111111"
+  ],
+  "estadio": {
+   "nome": "Estádio José María Minella",
+   "cap": 50180
+  },
+  "torcida": 1283,
+  "rep": 61,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1913,
+  "sitelinks": 19,
+  "wiki": "en:Club Atlético Aldosivi"
+ },
+ {
+  "id": "club-atletico-central-cordoba",
+  "qid": "Q5060684",
+  "nome": "Club Atlético Central Córdoba",
+  "curto": "Club Atlético Central Córdoba",
+  "sigla": "CLU",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Santiago del Estero",
+  "cores": [
+   "#6cace4",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Alfredo Terrera",
+   "cap": 16000
+  },
+  "torcida": 1172,
+  "rep": 61,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1919,
+  "sitelinks": 18,
+  "wiki": "en:Central Córdoba de Santiago del Estero"
+ },
+ {
+  "id": "asociacion-atletica-estudiantes",
+  "qid": "Q8206935",
+  "nome": "Asociación Atlética Estudiantes",
+  "curto": "Asociación Atlética Estudiante",
+  "sigla": "ASO",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Río Cuarto",
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "City of Río Cuarto Stadium",
+   "cap": 12000
+  },
+  "torcida": 443,
+  "rep": 59,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1912,
+  "sitelinks": 9,
+  "wiki": "en:Estudiantes de Río Cuarto",
+  "logo": "Escudo Asociacion Atlética Estudiantes de Río Cuarto.svg"
+ },
+ {
+  "id": "club-de-gimnasia-y-esgrima-la-plata",
+  "qid": "Q18640",
+  "nome": "Club de Gimnasia y Esgrima La Plata",
+  "curto": "Club de Gimnasia y Esgrima La ",
+  "sigla": "CLU",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "La Plata",
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Juan Carmelo Zerillo",
+   "cap": 30973
+  },
+  "torcida": 14900,
+  "rep": 71,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1887,
+  "sitelinks": 70,
+  "wiki": "en:Club de Gimnasia y Esgrima La Plata",
+  "logo": "Gimnasia y Esgrima La Plata logo.png"
+ },
+ {
+  "id": "club-gimnasia-y-esgrima-de-mendoza",
+  "qid": "Q2707037",
+  "nome": "Club Gimnasia y Esgrima de Mendoza",
+  "curto": "Club Gimnasia y Esgrima de Men",
+  "sigla": "CLU",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Mendoza",
+  "cores": [
+   "#000000",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Víctor Legrotaglie Stadium",
+   "cap": 11500
+  },
+  "torcida": 788,
+  "rep": 60,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1908,
+  "sitelinks": 14,
+  "wiki": "en:Gimnasia y Esgrima de Mendoza",
+  "logo": "Escudo Club Gimnasia y Esgrima Mendoza.svg"
+ },
+ {
+  "id": "instituto-atletico-central-cordoba",
+  "qid": "Q1421829",
+  "nome": "Instituto Atlético Central Córdoba",
+  "curto": "Instituto Atlético Central Cór",
+  "sigla": "INS",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Córdova",
+  "cores": [
+   "#ffffff",
+   "#ff0000"
+  ],
+  "estadio": {
+   "nome": "Estádio Juan Domingo Perón (Córdoba)",
+   "cap": 32535
+  },
+  "torcida": 2228,
+  "rep": 62,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1918,
+  "sitelinks": 26,
+  "wiki": "en:Instituto Atlético Central Córdoba",
+  "logo": "Escudo Instituto ACC optimizado 165.svg"
+ },
+ {
+  "id": "club-atletico-sarmiento",
+  "qid": "Q519966",
+  "nome": "Club Atlético Sarmiento",
+  "curto": "Club Atlético Sarmiento",
+  "sigla": "CLU",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Junín",
+  "cores": [
+   "#ffffff",
+   "#00ff00"
+  ],
+  "estadio": {
+   "nome": "Estádio Eva Perón",
+   "cap": 23000
+  },
+  "torcida": 1523,
+  "rep": 61,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1911,
+  "sitelinks": 21,
+  "wiki": "en:Club Atlético Sarmiento",
+  "logo": "Escudo del Club Atlético Sarmiento de Junín.svg"
+ },
+ {
+  "id": "club-atletico-union",
+  "qid": "Q80899",
+  "nome": "Club Atlético Unión",
+  "curto": "Club Atlético Unión",
+  "sigla": "CLU",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Santa Fé",
+  "cores": [
+   "#ffffff",
+   "#ff0000"
+  ],
+  "estadio": {
+   "nome": "Estádio 15 de Abril",
+   "cap": 30000
+  },
+  "torcida": 2723,
+  "rep": 63,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1907,
+  "sitelinks": 29,
+  "wiki": "en:Unión de Santa Fe",
+  "logo": "Escudo club Atlético Unión de santa fe.svg"
+ },
+ {
+  "id": "club-atletico-banfield",
+  "qid": "Q692646",
+  "nome": "Club Atlético Banfield",
+  "curto": "Club Atlético Banfield",
+  "sigla": "CLU",
+  "pais": "ARG",
+  "uf": null,
+  "cidade": "Banfield",
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Florencio Sola",
+   "cap": 23101
+  },
+  "torcida": 4763,
+  "rep": 65,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1896,
+  "sitelinks": 39,
+  "wiki": "en:Club Atlético Banfield",
+  "logo": "CA Banfield (2014).svg"
+ },
+ {
+  "id": "cerro-largo",
+  "qid": "Q1055895",
+  "nome": "Cerro Largo Fútbol Club",
+  "curto": "Cerro Largo",
+  "sigla": "CER",
+  "pais": "URU",
+  "uf": null,
+  "cidade": "Melo",
+  "cores": [
+   "#6cace4",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estadio Arquitecto Antonio Eleuterio Ubilla",
+   "cap": 6608
+  },
+  "torcida": 1652,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2002,
+  "sitelinks": 22,
+  "wiki": "en:Cerro Largo F.C."
+ },
+ {
+  "id": "maldonado",
+  "qid": "Q1023199",
+  "nome": "Club Deportivo Maldonado",
+  "curto": "Maldonado",
+  "sigla": "MAL",
+  "pais": "URU",
+  "uf": null,
+  "cidade": "Maldonado",
+  "cores": [
+   "#5b2c83",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Domingo Burgueño",
+   "cap": 25000
+  },
+  "torcida": 1283,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1928,
+  "sitelinks": 19,
+  "wiki": "en:Deportivo Maldonado"
+ },
+ {
+  "id": "central-espanol",
+  "qid": "Q1053786",
+  "nome": "Central Español Fútbol Club",
+  "curto": "Central Español",
+  "sigla": "CEN",
+  "pais": "URU",
+  "uf": null,
+  "cidade": "Montevidéu",
+  "cores": [
+   "#ffd200",
+   "#003da5"
+  ],
+  "estadio": {
+   "nome": "Estádio Parque Palermo",
+   "cap": 6500
+  },
+  "torcida": 1928,
+  "rep": 56,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1905,
+  "sitelinks": 24,
+  "wiki": "en:Central Español",
+  "logo": "Escudo Central Español 2020.png"
+ },
+ {
+  "id": "club-atletico-cerro",
+  "qid": "Q719344",
+  "nome": "Club Atlético Cerro",
+  "curto": "Club Atlético Cerro",
+  "sigla": "CLU",
+  "pais": "URU",
+  "uf": null,
+  "cidade": "Montevidéu",
+  "cores": [
+   "#7a1f2b",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Luis Trócolli",
+   "cap": 25000
+  },
+  "torcida": 1787,
+  "rep": 56,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1922,
+  "sitelinks": 23,
+  "wiki": "en:C.A. Cerro",
+  "logo": "CACerro logo.png"
+ },
+ {
+  "id": "club-atletico-progreso",
+  "qid": "Q420106",
+  "nome": "Club Atlético Progreso",
+  "curto": "Club Atlético Progreso",
+  "sigla": "CLU",
+  "pais": "URU",
+  "uf": null,
+  "cidade": "Montevidéu",
+  "cores": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Parque Abraham Paladino",
+   "cap": 8000
+  },
+  "torcida": 1523,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1917,
+  "sitelinks": 21,
+  "wiki": "en:C.A. Progreso",
+  "logo": "Escudo Club Atlético Progreso.png"
+ },
+ {
+  "id": "corporacion-deportiva-itagui-ditaires",
+  "qid": "Q332833",
+  "nome": "Corporación Deportiva Itagüí Ditaires",
+  "curto": "Corporación Deportiva Itagüí D",
+  "sigla": "COR",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "Sincelejo",
+  "cores": [
+   "#00843d",
+   "#ffd200"
+  ],
+  "estadio": {
+   "nome": "Estádio de Corporación Deportiva Itagüí Ditaires",
+   "cap": 5000
+  },
+  "torcida": 1928,
+  "rep": 56,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2008,
+  "sitelinks": 24,
+  "wiki": "en:Águilas Doradas"
+ },
+ {
+  "id": "alianza",
+  "qid": "Q124310966",
+  "nome": "Alianza Fútbol Club",
+  "curto": "Alianza",
+  "sigla": "ALI",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "",
+  "cores": [
+   "#0033a0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estadio Armando Maestre Pajaveau",
+   "cap": 11000
+  },
+  "torcida": 500,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2024,
+  "sitelinks": 10,
+  "wiki": "en:Alianza Valledupar F.C."
+ },
+ {
+  "id": "boyaca-chico",
+  "qid": "Q332863",
+  "nome": "Boyacá Chicó Fútbol Club",
+  "curto": "Boyacá Chicó",
+  "sigla": "BOY",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "Tunja",
+  "cores": [
+   "#006437",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio La Independencia",
+   "cap": 20630
+  },
+  "torcida": 1400,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2002,
+  "sitelinks": 20,
+  "wiki": "en:Boyacá Chicó F.C."
+ },
+ {
+  "id": "corporacion-nuevo-cucuta-deportivo",
+  "qid": "Q616380",
+  "nome": "Corporación Nuevo Cúcuta Deportivo",
+  "curto": "Corporación Nuevo Cúcuta Depor",
+  "sigla": "COR",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "",
+  "cores": [
+   "#0033a0",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio General Santander",
+   "cap": 45220
+  },
+  "torcida": 1172,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1924,
+  "sitelinks": 18,
+  "wiki": "en:Cúcuta Deportivo",
+  "logo": "Escudo del Cúcuta Deportivo.svg"
+ },
+ {
+  "id": "asociacion-deportivo-pasto",
+  "qid": "Q332858",
+  "nome": "Asociación Deportivo Pasto",
+  "curto": "Asociación Deportivo Pasto",
+  "sigla": "ASO",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "Pasto",
+  "cores": [
+   "#6cace4",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Departamental Libertad",
+   "cap": 25000
+  },
+  "torcida": 1652,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1949,
+  "sitelinks": 22,
+  "wiki": "en:Deportivo Pasto"
+ },
+ {
+  "id": "deportivo-pereira",
+  "qid": "Q515178",
+  "nome": "Deportivo Pereira",
+  "curto": "Deportivo Pereira",
+  "sigla": "DEP",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "Pereira",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Hernán Ramírez Villegas",
+   "cap": 39890
+  },
+  "torcida": 1652,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1944,
+  "sitelinks": 22,
+  "wiki": "en:Deportivo Pereira",
+  "logo": "Corpereira2019.png"
+ },
+ {
+  "id": "jaguares-de-cordoba",
+  "qid": "Q5924752",
+  "nome": "Jaguares de Córdoba",
+  "curto": "Jaguares de Córdoba",
+  "sigla": "JAG",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "Montería",
+  "cores": [
+   "#0000ff",
+   "#ffffff",
+   "#00ff00"
+  ],
+  "estadio": {
+   "nome": "Estadio Jaraguay",
+   "cap": 12000
+  },
+  "torcida": 1067,
+  "rep": 54,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2012,
+  "sitelinks": 17,
+  "wiki": "en:Jaguares de Córdoba"
+ },
+ {
+  "id": "llaneros",
+  "qid": "Q6661327",
+  "nome": "Llaneros Fútbol Club",
+  "curto": "Llaneros",
+  "sigla": "LLA",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "Villavicencio",
+  "cores": [
+   "#5b2c83",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estadio Bello Horizonte - Rey Pelé",
+   "cap": 15000
+  },
+  "torcida": 563,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2012,
+  "sitelinks": 11,
+  "wiki": "en:Llaneros F.C."
+ },
+ {
+  "id": "fortaleza-c-e-i-f",
+  "qid": "Q5472511",
+  "nome": "Fortaleza C. E. I. F.",
+  "curto": "Fortaleza C. E. I. F.",
+  "sigla": "FOR",
+  "pais": "COL",
+  "uf": null,
+  "cidade": "Bogotá",
+  "cores": [
+   "#006437",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Metropolitano de Techo",
+   "cap": 7300
+  },
+  "torcida": 1172,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2010,
+  "sitelinks": 18,
+  "wiki": "en:Fortaleza F.C."
+ },
+ {
+  "id": "club-social-y-de-deportes-concepcion",
+  "qid": "Q2317166",
+  "nome": "Club Social y de Deportes Concepción",
+  "curto": "Club Social y de Deportes Conc",
+  "sigla": "CLU",
+  "pais": "CHI",
+  "uf": null,
+  "cidade": "Concepción",
+  "cores": [
+   "#00843d",
+   "#ffd200"
+  ],
+  "estadio": {
+   "nome": "Estádio Municipal de Concepción",
+   "cap": 30200
+  },
+  "torcida": 1067,
+  "rep": 52,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1966,
+  "sitelinks": 17,
+  "wiki": "en:Deportes Concepción (Chile)",
+  "logo": "Escudo Deportes Concepción.svg"
+ },
+ {
+  "id": "club-de-deportes-limache",
+  "qid": "Q105144613",
+  "nome": "Club de Deportes Limache",
+  "curto": "Club de Deportes Limache",
+  "sigla": "CLU",
+  "pais": "CHI",
+  "uf": null,
+  "cidade": "Limache",
+  "cores": [
+   "#006437",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Club de Deportes Limache",
+   "cap": 3000
+  },
+  "torcida": 443,
+  "rep": 51,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2012,
+  "sitelinks": 9,
+  "wiki": "en:Deportes Limache"
+ },
+ {
+  "id": "everton-de-vina-del-mar",
+  "qid": "Q1103684",
+  "nome": "Everton de Viña del Mar",
+  "curto": "Everton de Viña del Mar",
+  "sigla": "EVE",
+  "pais": "CHI",
+  "uf": null,
+  "cidade": "Viña del Mar",
+  "cores": [
+   "#0000ff",
+   "#ffff00"
+  ],
+  "estadio": {
+   "nome": "Estádio Sausalito",
+   "cap": 21739
+  },
+  "torcida": 2552,
+  "rep": 55,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1909,
+  "sitelinks": 28,
+  "wiki": "en:Everton de Viña del Mar",
+  "logo": "Everton De Viña Del Mar.png"
+ },
+ {
+  "id": "club-de-deportes-nublense",
+  "qid": "Q2317539",
+  "nome": "Club de Deportes Ñublense",
+  "curto": "Club de Deportes Ñublense",
+  "sigla": "CLU",
+  "pais": "CHI",
+  "uf": null,
+  "cidade": "Chillán",
+  "cores": [
+   "#ffd200",
+   "#003da5"
+  ],
+  "estadio": {
+   "nome": "Estádio Municipal Nelson Oyarzún Arenas",
+   "cap": 12000
+  },
+  "torcida": 1172,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1916,
+  "sitelinks": 18,
+  "wiki": "en:Ñublense",
+  "logo": "Ñublense.png"
+ },
+ {
+  "id": "club-de-deportes-union-la-calera",
+  "qid": "Q719383",
+  "nome": "Club de Deportes Unión La Calera",
+  "curto": "Club de Deportes Unión La Cale",
+  "sigla": "CLU",
+  "pais": "CHI",
+  "uf": null,
+  "cidade": "La Calera",
+  "cores": [
+   "#5b2c83",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Municipal Nicolás Chahuán Nazar",
+   "cap": 10000
+  },
+  "torcida": 1400,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1954,
+  "sitelinks": 20,
+  "wiki": "en:Unión La Calera",
+  "logo": "Unión La Calera.png"
+ },
+ {
+  "id": "club-general-caballero",
+  "qid": "Q60853020",
+  "nome": "Club General Caballero (Juan León Mallorquín)",
+  "curto": "Club General Caballero",
+  "sigla": "CLU",
+  "pais": "PAR",
+  "uf": null,
+  "cidade": "",
+  "cores": [
+   "#ffd200",
+   "#003da5"
+  ],
+  "estadio": {
+   "nome": "Estádio de Club General Caballero",
+   "cap": 3000
+  },
+  "torcida": 500,
+  "rep": 51,
+  "divisao": null,
+  "tipo": "mercado",
+  "sitelinks": 10,
+  "wiki": "en:Club General Caballero (Juan León Mallorquín)"
+ },
+ {
+  "id": "club-atletico-tembetary",
+  "qid": "Q5136147",
+  "nome": "Club Atlético Tembetary",
+  "curto": "Club Atlético Tembetary",
+  "sigla": "CLU",
+  "pais": "PAR",
+  "uf": null,
+  "cidade": "Villa Elisa",
+  "cores": [
+   "#111111",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Club Atlético Tembetary",
+   "cap": 3000
+  },
+  "torcida": 443,
+  "rep": 51,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1912,
+  "sitelinks": 9,
+  "wiki": "en:Club Atlético Tembetary",
+  "logo": "Atlético Tembetary.png"
+ },
+ {
+  "id": "club-rubio-nu",
+  "qid": "Q603085",
+  "nome": "Club Rubio Ñu",
+  "curto": "Club Rubio Ñu",
+  "sigla": "CLU",
+  "pais": "PAR",
+  "uf": null,
+  "cidade": "Assunção",
+  "cores": [
+   "#00843d",
+   "#ffd200"
+  ],
+  "estadio": {
+   "nome": "Estadio La Arboleda",
+   "cap": 4500
+  },
+  "torcida": 1067,
+  "rep": 52,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1913,
+  "sitelinks": 17,
+  "wiki": "en:Club Rubio Ñu"
+ },
+ {
+  "id": "club-sportivo-san-lorenzo",
+  "qid": "Q2980003",
+  "nome": "Club Sportivo San Lorenzo",
+  "curto": "Club Sportivo San Lorenzo",
+  "sigla": "CLU",
+  "pais": "PAR",
+  "uf": null,
+  "cidade": "San Lorenzo",
+  "cores": [
+   "#7a1f2b",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estadio Gunther Vogel",
+   "cap": 5000
+  },
+  "torcida": 632,
+  "rep": 51,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1930,
+  "sitelinks": 12,
+  "wiki": "en:Club Sportivo San Lorenzo",
+  "logo": "Escudo Sportivo San Lorenzo.png"
+ },
+ {
+  "id": "club-sportivo-luqueno",
+  "qid": "Q602515",
+  "nome": "Club Sportivo Luqueño",
+  "curto": "Club Sportivo Luqueño",
+  "sigla": "CLU",
+  "pais": "PAR",
+  "uf": null,
+  "cidade": "Luque",
+  "cores": [
+   "#6cace4",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Feliciano Cáceres",
+   "cap": 27000
+  },
+  "torcida": 2387,
+  "rep": 54,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1921,
+  "sitelinks": 27,
+  "wiki": "en:Sportivo Luqueño"
+ },
+ {
+  "id": "club-sportivo-ameliano",
+  "qid": "Q15294976",
+  "nome": "Club Sportivo Ameliano",
+  "curto": "Club Sportivo Ameliano",
+  "sigla": "CLU",
+  "pais": "PAR",
+  "uf": null,
+  "cidade": "Assunção",
+  "cores": [
+   "#5b2c83",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estadio José Tomás Silva",
+   "cap": 2000
+  },
+  "torcida": 392,
+  "rep": 51,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1936,
+  "sitelinks": 8,
+  "wiki": "en:Sportivo Ameliano"
+ },
+ {
+  "id": "sociedad-deportiva-aucas",
+  "qid": "Q2476133",
+  "nome": "Sociedad Deportiva Aucas",
+  "curto": "Sociedad Deportiva Aucas",
+  "sigla": "SOC",
+  "pais": "ECU",
+  "uf": null,
+  "cidade": "Quito",
+  "cores": [
+   "#00843d",
+   "#ffd200"
+  ],
+  "estadio": {
+   "nome": "Estádio Chillogallo",
+   "cap": 22500
+  },
+  "torcida": 1652,
+  "rep": 54,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1845,
+  "sitelinks": 22,
+  "wiki": "en:S.D. Aucas"
+ },
+ {
+  "id": "delfin",
+  "qid": "Q5253709",
+  "nome": "Delfín Sporting Club",
+  "curto": "Delfín",
+  "sigla": "DEL",
+  "pais": "ECU",
+  "uf": null,
+  "cidade": "Manta",
+  "cores": [
+   "#5b2c83",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Jocay",
+   "cap": 20000
+  },
+  "torcida": 1172,
+  "rep": 54,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1989,
+  "sitelinks": 18,
+  "wiki": "en:Delfín S.C."
+ },
+ {
+  "id": "guayaquil-city",
+  "qid": "Q5136217",
+  "nome": "Guayaquil City F.C.",
+  "curto": "Guayaquil City",
+  "sigla": "GUA",
+  "pais": "ECU",
+  "uf": null,
+  "cidade": "Guaiaquil",
+  "cores": [
+   "#77b5fe",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Guayaquil City",
+   "cap": 1700
+  },
+  "torcida": 707,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2007,
+  "sitelinks": 13,
+  "wiki": "en:Guayaquil City F.C."
+ },
+ {
+  "id": "leones-del-norte",
+  "qid": "Q109313809",
+  "nome": "Club Deportivo Leones del Norte",
+  "curto": "Leones del Norte",
+  "sigla": "LEO",
+  "pais": "ECU",
+  "uf": null,
+  "cidade": "",
+  "cores": [
+   "#7a1f2b",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio de Leones del Norte",
+   "cap": 3000
+  },
+  "torcida": 308,
+  "rep": 51,
+  "divisao": null,
+  "tipo": "mercado",
+  "sitelinks": 6,
+  "wiki": "en:Leones F.C. (Ecuador)",
+  "logo": "LEONES FC.png"
+ },
+ {
+  "id": "manta",
+  "qid": "Q2501106",
+  "nome": "Manta Fútbol Club",
+  "curto": "Manta",
+  "sigla": "MAN",
+  "pais": "ECU",
+  "uf": null,
+  "cidade": "Manta",
+  "cores": [
+   "#5b2c83",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Jocay",
+   "cap": 20000
+  },
+  "torcida": 707,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1998,
+  "sitelinks": 13,
+  "wiki": "en:Manta F.C."
+ },
+ {
+  "id": "mushuc-runa",
+  "qid": "Q6034679",
+  "nome": "Mushuc Runa Sporting Club",
+  "curto": "Mushuc Runa",
+  "sigla": "MUS",
+  "pais": "ECU",
+  "uf": null,
+  "cidade": "Ambato",
+  "cores": [
+   "#006437",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Bellavista",
+   "cap": 18000
+  },
+  "torcida": 632,
+  "rep": 52,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 2003,
+  "sitelinks": 12,
+  "wiki": "en:Mushuc Runa S.C."
+ },
+ {
+  "id": "tecnico-universitario",
+  "qid": "Q332866",
+  "nome": "Club Deportivo Técnico Universitario",
+  "curto": "Técnico Universitario",
+  "sigla": "TEC",
+  "pais": "ECU",
+  "uf": null,
+  "cidade": "Ambato",
+  "cores": [
+   "#7a1f2b",
+   "#ffffff"
+  ],
+  "estadio": {
+   "nome": "Estádio Bellavista",
+   "cap": 18000
+  },
+  "torcida": 788,
+  "rep": 53,
+  "divisao": null,
+  "tipo": "mercado",
+  "fundacao": 1971,
+  "sitelinks": 14,
+  "wiki": "en:C.D. Técnico Universitario"
  }
 ]

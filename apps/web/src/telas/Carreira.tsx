@@ -69,7 +69,7 @@ export default function Carreira() {
         </div>
       </Cartao>
       <div className="space-y-3">
-        <Cartao titulo={`Troféus e conquistas (${dados.trofeus.length})`}>
+        <Cartao titulo={`Troféus e conquistas (${dados.trofeus.length})`} recolhivel="carreira-trofeus">
           {!dados.trofeus.length && <Vazio>Nenhuma conquista ainda.</Vazio>}
           <ul className="space-y-2">
             {dados.trofeus.map((t) => (
@@ -83,7 +83,7 @@ export default function Carreira() {
             ))}
           </ul>
         </Cartao>
-        <Cartao titulo="Ranking de treinadores">
+        <Cartao titulo="Ranking de treinadores" recolhivel="carreira-ranking">
           <ol className="space-y-1.5 text-sm">
             {ranking?.map((r, i) => (
               <li key={r.id} className="flex items-center gap-2">

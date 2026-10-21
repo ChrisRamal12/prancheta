@@ -58,10 +58,10 @@ npm run import:data
 
 ## Editor de elencos
 
-No jogo, menu **Editor** (ou pelo painel do admin numa liga): corrige nome, apelido, posição, atributos, potencial, nacionalidade e clube de jogadores, e nome, sigla, cores, reputação, torcida e estádio de clubes.
+No modo solo, menu **Editor de elencos**: corrige nome, apelido, posição, atributos, potencial, nacionalidade e clube de jogadores, e nome, sigla, cores, reputação, torcida e estádio de clubes.
 
 - No modo solo a correção vale no seu mundo e fica salva localmente.
-- Numa liga, a correção vira comando do admin e vale para todos (o mundo continua idêntico em todos os clientes).
+- Nas ligas entre amigos o editor fica **travado** (na interface e no servidor, migration `0005_travar_editor.sql`): o mundo é compartilhado e ninguém altera elencos no meio da disputa. Para corrigir dados de uma liga, use o `overrides.json` abaixo antes de criá-la.
 - **Baixar overrides.json** exporta as correções. Coloque o arquivo em `packages/data/seeds/overrides.json` e faça commit: todo mundo novo (solo, ligas, scripts e `sim:20`) já nasce com elas.
 
 ## Escudos e fotos reais

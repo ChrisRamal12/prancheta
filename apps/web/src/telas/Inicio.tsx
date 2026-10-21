@@ -5,6 +5,7 @@ import { motor } from '../engine/client';
 import { useJogo } from '../store';
 import { Confirmar } from '../ui/comp';
 import { Icone } from '../ui/icones';
+import { InicioInfo } from './InicioInfo';
 
 export function Inicio() {
   const nav = useNavigate();
@@ -33,15 +34,15 @@ export function Inicio() {
   return (
     <div className="relative flex min-h-full flex-col items-center justify-center overflow-hidden px-4 py-12">
       {/* campo tático ao fundo (Figma: Início — desktop) */}
-      <svg className="pointer-events-none absolute left-1/2 top-1/2 -z-0 w-[min(1100px,140vw)] -translate-x-1/2 -translate-y-1/2 opacity-[0.12]" viewBox="0 0 1100 620" fill="none" stroke="#e8f2ea" strokeWidth="2" aria-hidden>
+      <svg className="pointer-events-none absolute left-1/2 top-6 -z-0 w-[min(1100px,140vw)] -translate-x-1/2 opacity-[0.12]" viewBox="0 0 1100 620" fill="none" stroke="#e8f2ea" strokeWidth="2" aria-hidden>
         <rect x="1" y="1" width="1098" height="618" rx="8" />
         <path d="M550 1v618" />
         <circle cx="550" cy="310" r="90" />
         <rect x="1" y="160" width="170" height="300" />
         <rect x="929" y="160" width="170" height="300" />
       </svg>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(ellipse_at_50%_100%,rgb(29_110_64/0.35),transparent_65%)]" aria-hidden />
-      <div className="relative z-10 flex w-full max-w-3xl flex-col items-center gap-7">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(ellipse_at_50%_100%,rgb(29_110_64/0.3),transparent_65%)]" aria-hidden />
+      <div className="relative z-10 flex w-full max-w-5xl flex-col items-center gap-7">
         <div className="text-center">
           <div className="mb-4 flex items-center justify-center gap-3.5">
             <span className="titulo-placar flex h-14 w-14 items-center justify-center rounded-[14px] bg-canario text-[40px] text-[#1a1600] shadow-[0_10px_30px_-10px_rgb(255_212_0/0.6)]">P</span>
@@ -51,13 +52,13 @@ export function Inicio() {
             A temporada 2026 do futebol brasileiro começa agora. Estaduais, Séries A a D, Copa do Brasil, Libertadores e Copa do Mundo, com elencos reais.
           </p>
         </div>
-        <div className="grid w-full gap-4 sm:grid-cols-2">
+        <div className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
           <button className="cartao group flex flex-col items-start gap-3 border-2 border-canario/70 p-6 text-left shadow-[0_20px_40px_-20px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:border-canario" onClick={() => nav('/novo')}>
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-canario-suave text-canario">
               <Icone nome="tabelas" className="h-[22px] w-[22px]" />
             </span>
             <span className="titulo-placar text-3xl text-giz">Novo jogo solo</span>
-            <span className="text-sm leading-relaxed text-giz-2">Escolha um clube — e uma seleção, se quiser — e comece em janeiro de 2026.</span>
+            <span className="text-sm leading-relaxed text-giz-2">Escolha um clube e comece em janeiro de 2026. As seleções convidam pelo seu desempenho.</span>
             <span className="btn btn-primario mt-1">Começar</span>
           </button>
           <button className="cartao group flex flex-col items-start gap-3 p-6 text-left shadow-[0_20px_40px_-20px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:border-linha" onClick={() => nav('/ligas')}>
@@ -116,7 +117,7 @@ export function Inicio() {
           }}
         />
       </div>
-        <p className="text-center text-xs text-giz-3">Dados de elencos: Wikipedia (CC BY-SA) e Wikidata (CC0). Contratos e valores são estimados. Uso privado, sem fins comerciais.</p>
+        <InicioInfo />
       </div>
       <Confirmar
         aberto={!!apagar}

@@ -24,7 +24,9 @@ function AvancoSolo() {
   async function avancar() {
     if (!r) return;
     const st = useJogo.getState();
-    st.setOcupado(r.proximo ? 'Avançando até o próximo jogo…' : 'Avançando a semana…');
+    // o turno para no próximo compromisso, no máximo 7 dias à frente
+    const dias = r.proximo ? r.proximo.dia - r.dia : Infinity;
+    st.setOcupado(dias <= 7 ? (dias <= 1 ? 'Avançando para o dia do jogo…' : `Avançando ${dias} dias até o jogo…`) : 'Avançando a semana…');
     try {
       const meuJogo = r.jogoHoje;
       const res = await motor.avancar();

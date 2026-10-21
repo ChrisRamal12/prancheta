@@ -71,7 +71,7 @@ function Financas() {
         <Stat rotulo="Folha mensal" valor={dinheiro(dados.folha)} sub={`teto da diretoria ${dinheiro(dados.orcSalarial)}`} />
         <Stat rotulo="Receita anual est." valor={dinheiro(dados.receitaAnualEstimada)} />
       </div>
-      <Cartao titulo="Receitas × despesas (12 meses)">
+      <Cartao titulo="Receitas × despesas (12 meses)" recolhivel="clube-grafico">
         <Grafico meses={dados.meses} />
         <div className="mt-2 flex gap-4 text-xs text-giz-3">
           <span className="flex items-center gap-1">
@@ -107,7 +107,7 @@ function Financas() {
         </div>
       )}
       <div className="grid gap-3 md:grid-cols-2">
-        <Cartao titulo="Bilheteria">
+        <Cartao titulo="Bilheteria" recolhivel="clube-bilheteria">
           <p className="mb-2 text-sm text-giz-2">Ingresso mais caro rende mais por torcedor, mas reduz o público (e a pressão sobre o adversário).</p>
           <div className="flex items-end gap-2">
             <label className="flex-1">
@@ -119,7 +119,7 @@ function Financas() {
             </button>
           </div>
         </Cartao>
-        <Cartao titulo="Sócio-torcedor">
+        <Cartao titulo="Sócio-torcedor" recolhivel="clube-socios">
           <p className="mb-2 text-sm text-giz-2">
             {inteiro(dados.socios)} sócios (tendência: {inteiro(dados.alvoSocios)}). A adesão depende do humor da torcida e do preço.
           </p>
@@ -134,7 +134,7 @@ function Financas() {
           </div>
         </Cartao>
       </div>
-      <Cartao titulo="Modelo de gestão">
+      <Cartao titulo="Modelo de gestão" recolhivel="clube-gestao" fechado>
         <p className="text-sm text-giz-2">
           {dados.saf ? 'O clube é uma SAF (clube-empresa): orçamento maior, diretoria menos paciente.' : 'Associação civil tradicional. Propostas de investidores (SAF) podem aparecer na caixa de entrada.'} Dívidas acima de 2,5× a receita anual desgastam a diretoria (fair play financeiro simples).
         </p>
@@ -162,7 +162,7 @@ function Diretoria() {
   void el;
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <Cartao titulo="Diretoria">
+      <Cartao titulo="Diretoria" recolhivel="clube-diretoria">
         <div className="mb-1 flex justify-between text-sm">
           <span>Confiança</span>
           <b className="num">{dados.diretoria.confianca}%</b>
@@ -179,7 +179,7 @@ function Diretoria() {
         </ul>
         <p className="mt-2 text-xs text-giz-3">Paciência da diretoria: {dados.diretoria.paciencia}/20. Abaixo de ~15% de confiança, o risco de demissão é alto.</p>
       </Cartao>
-      <Cartao titulo="Torcida organizada">
+      <Cartao titulo="Torcida organizada" recolhivel="clube-organizada" fechado>
         <div className="mb-1 flex justify-between text-sm">
           <span>Humor</span>
           <b className="num">{Math.round(dados.organizada.humor)}%</b>
@@ -189,7 +189,7 @@ function Diretoria() {
           Força da organizada: <b>{dados.organizada.forca}/100</b>. Derrotas em clássicos pesam o dobro. Humor baixo gera protestos, reduz público e sócios e pressiona a diretoria.
         </p>
       </Cartao>
-      <Cartao titulo="Treino coletivo" className="md:col-span-2">
+      <Cartao titulo="Treino coletivo" className="md:col-span-2" recolhivel="clube-treino">
         <Seletor valor={treino ?? 'equilibrado'} onChange={(v) => setTreino(v)} opcoes={TREINOS.map((t) => ({ v: t.v, nome: t.nome }))} />
         <p className="mt-2 text-sm text-giz-3">{TREINOS.find((t) => t.v === (treino ?? 'equilibrado'))?.desc}</p>
         <button className="btn btn-primario mt-2" onClick={() => treino && comando({ tipo: 'treino', coletivo: treino })} disabled={!treino}>

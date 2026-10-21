@@ -1,7 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Carregamento } from './ui/Carregamento';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { useJogo } from './store';
+import { gravarSessao, lerSessao, useJogo } from './store';
+import { carregarSave } from './persist';
+import { motor } from './engine/client';
 import { Layout } from './telas/Layout';
 import { Inicio } from './telas/Inicio';
 import { NovoJogo } from './telas/NovoJogo';
@@ -27,8 +29,38 @@ const Ligas = lazy(() => import('./telas/Ligas'));
 const LigaSala = lazy(() => import('./telas/LigaSala'));
 const Ajustes = lazy(() => import('./telas/Ajustes'));
 
+/** Ao recarregar a página, reabre o save solo ou a liga que estava aberta (na mesma rota). */
+function useRetomarSessao(): boolean {
+  const carregado = useJogo((s) => s.carregado);
+  const [retomando, setRetomando] = useState(() => !carregado && !!lerSessao());
+  useEffect(() => {
+    if (!retomando) return;
+    const s = lerSessao();
+    void (async () => {
+      try {
+        if (s?.modo === 'solo' && s.slot) {
+          const dados = await carregarSave(s.slot);
+          if (!dados) throw new Error('save não encontrado');
+          await motor.carregar(dados.estado, 'solo', dados.log);
+          await useJogo.getState().setCarregado('solo', s.slot);
+        } else if (s?.modo === 'liga' && s.ligaId) {
+          const { abrirLiga } = await import('./liga/sync');
+          await abrirLiga(s.ligaId);
+        }
+      } catch {
+        gravarSessao(null);
+      } finally {
+        setRetomando(false);
+      }
+    })();
+  }, [retomando]);
+  return retomando;
+}
+
 export function App() {
   const carregado = useJogo((s) => s.carregado);
+  const retomando = useRetomarSessao();
+  if (retomando) return <Carregando texto="Retomando seu jogo…" />;
   return (
     <Suspense fallback={<Carregando />}>
       <Carregamento />

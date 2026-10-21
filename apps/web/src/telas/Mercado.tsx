@@ -3,9 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Pos, TipoOferta } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
-import { Abas, Cartao, Carregando, Modal, Seletor, useDebounce, Vazio } from '../ui/comp';
+import { Abas, Cartao, Carregando, Modal, Ovr, Seletor, useDebounce, Vazio } from '../ui/comp';
 import { dinheiro } from '../ui/format';
-import { TabelaJogadores } from './Elenco';
+import { Bandeira, Rosto } from '../ui/assets';
+import type { LinhaJogador } from '../engine/views';
+import type React from 'react';
 
 type Aba = 'buscar' | 'shortlist' | 'negociacoes' | 'olheiros' | 'transferencias';
 
@@ -324,6 +326,56 @@ function ContratoModal({ id, nome, ex, onFechar }: { id: string; nome: string; e
   );
 }
 
+const COR_INTERESSE = { alto: 'text-grama', medio: 'text-canario', baixo: 'text-[#ff9a52]', nenhum: 'text-tijolo' } as const;
+const NOME_INTERESSE = { alto: 'interesse alto', medio: 'interesse médio', baixo: 'interesse baixo', nenhum: 'não quer vir' } as const;
+
+function Selo({ children, cor }: { children: React.ReactNode; cor: string }) {
+  return <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none ${cor}`}>{children}</span>;
+}
+
+/** Lista do mercado (inspirada no print enviado): posição, rosto, bandeira, clube, idade, interesse, valor e overall. */
+function ListaMercado({ jogadores, onClick }: { jogadores: LinhaJogador[]; onClick: (id: string) => void }) {
+  return (
+    <ul className="divide-y divide-borda overflow-hidden rounded-2xl border border-borda bg-lousa-2">
+      {jogadores.map((j) => (
+        <li key={j.id}>
+          <button onClick={() => onClick(j.id)} className="flex w-full items-center gap-2.5 px-3 py-3 text-left transition hover:bg-lousa-3 sm:gap-3 sm:px-4">
+            <span className="num hidden w-9 shrink-0 text-sm font-bold text-giz-3 sm:block">{j.pos}</span>
+            <Rosto id={j.asset} nac={j.nac} tamanho={44} />
+            <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 items-center gap-1.5">
+                {j.nacCores && <Bandeira id={j.nac} cores={j.nacCores} tamanho={13} />}
+                <span className="truncate text-[15px] font-semibold">{j.apelido}</span>
+                {j.suspenso && <Selo cor="bg-canario text-[#1a1600]">susp</Selo>}
+                {j.lesao && <Selo cor="bg-tijolo-suave text-tijolo">lesão</Selo>}
+                {j.emprestado && <Selo cor="bg-[#3a1d3b] text-[#ff9bf0]">emp</Selo>}
+                {!j.clube && <Selo cor="bg-grama-suave text-grama">livre</Selo>}
+                {j.listado && <Selo cor="bg-ceu-suave text-ceu">à venda</Selo>}
+              </span>
+              <span className="block truncate text-sm text-giz-2">
+                {j.pos} · {j.clubeNome || 'sem clube'}
+              </span>
+              <span className="block truncate text-sm text-giz-3">
+                {j.idade} anos{j.interesse && <span className={COR_INTERESSE[j.interesse]}> · {NOME_INTERESSE[j.interesse]}</span>}
+              </span>
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="num block text-sm font-bold leading-none sm:text-lg">{dinheiro(j.valor)}</span>
+              <span className="hidden text-xs text-giz-3 sm:inline">valor</span>
+            </span>
+            <span className="sm:hidden">
+              <Ovr v={j.ovr} />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <Ovr v={j.ovr} grande />
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Buscar({ shortlist = false }: { shortlist?: boolean }) {
   const [texto, setTexto] = useState('');
   const [pos, setPos] = useState<Pos | ''>('');
@@ -333,20 +385,29 @@ function Buscar({ shortlist = false }: { shortlist?: boolean }) {
   const [regiao, setRegiao] = useState('');
   const [livres, setLivres] = useState(false);
   const [listados, setListados] = useState(false);
+  const [filtros, setFiltros] = useState(false);
+  const ativos = [regiao, idadeMax, ovrMin, valorMax, livres, listados].filter(Boolean).length;
   const t = useDebounce(texto, 300);
   const { dados, carregando } = useView('mercadoBusca', { texto: t, pos, idadeMax: idadeMax || undefined, ovrMin: ovrMin || undefined, valorMax: valorMax || undefined, regiao: regiao || undefined, livres, listados, shortlist });
   const nav = useNavigate();
   return (
     <Cartao>
       {!shortlist && (
-        <div className="mb-3 grid gap-2 sm:grid-cols-4">
-          <input className="campo-input sm:col-span-2" placeholder="Nome ou clube…" value={texto} onChange={(e) => setTexto(e.target.value)} />
-          <select className="campo-input" value={pos} onChange={(e) => setPos(e.target.value as Pos | '')}>
+        <>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <input className="campo-input min-w-0 flex-1 basis-48" placeholder="Nome ou clube…" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Buscar jogador" />
+          <select className="campo-input w-auto" value={pos} onChange={(e) => setPos(e.target.value as Pos | '')} aria-label="Posição">
             <option value="">Todas as posições</option>
             {['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'].map((p) => (
               <option key={p}>{p}</option>
             ))}
           </select>
+          <button className={`btn ${filtros || ativos ? 'btn-primario' : 'btn-sec'}`} onClick={() => setFiltros(!filtros)} aria-expanded={filtros}>
+            Filtros{ativos ? ` (${ativos})` : ''} {filtros ? '▴' : '▾'}
+          </button>
+        </div>
+        {filtros && (
+        <div className="surgir mb-3 grid gap-2 rounded-xl border border-borda bg-lousa-3 p-3 sm:grid-cols-4">
           <select className="campo-input" value={regiao} onChange={(e) => setRegiao(e.target.value)}>
             <option value="">Qualquer região</option>
             <option value="BR">Brasil</option>
@@ -375,8 +436,10 @@ function Buscar({ shortlist = false }: { shortlist?: boolean }) {
             </label>
           </div>
         </div>
+        )}
+        </>
       )}
-      {carregando && !dados ? <Carregando /> : dados?.length ? <TabelaJogadores jogadores={dados} onClick={(id) => nav(`/jogador/${id}`)} mostrarClube /> : <Vazio>{shortlist ? 'Sua shortlist está vazia. Adicione jogadores pela ficha deles.' : 'Nenhum jogador encontrado.'}</Vazio>}
+      {carregando && !dados ? <Carregando /> : dados?.length ? <ListaMercado jogadores={dados} onClick={(id) => nav(`/jogador/${id}`)} /> : <Vazio>{shortlist ? 'Sua shortlist está vazia. Adicione jogadores pela ficha deles.' : 'Nenhum jogador encontrado.'}</Vazio>}
       <p className="mt-2 text-xs text-giz-3">Overall e potencial de jogadores de outros clubes são estimativas dos seus olheiros — quanto maior o conhecimento, mais precisas.</p>
     </Cartao>
   );

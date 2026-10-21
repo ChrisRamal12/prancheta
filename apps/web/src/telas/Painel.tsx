@@ -158,7 +158,7 @@ function Situacao() {
   const r = useJogo((s) => s.resumo);
   if (!r?.coach) return null;
   return (
-    <Cartao titulo="Situação">
+    <Cartao titulo="Situação" recolhivel="painel-situacao">
       <div className="space-y-3.5 text-sm">
         {r.clube && (
           <>
@@ -279,7 +279,7 @@ function CaixaEntrada() {
 function Noticias() {
   const { dados } = useView('noticias', { limite: 8 });
   return (
-    <Cartao titulo="Notícias" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/noticias">ver todas →</Link>}>
+    <Cartao titulo="Notícias" recolhivel="painel-noticias" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/noticias">ver todas →</Link>}>
       {!dados?.length && <Vazio>Sem notícias.</Vazio>}
       <ul className="space-y-3">
         {dados?.slice(0, 7).map((n) => (
@@ -306,7 +306,7 @@ function MeusJogos() {
   const passados = dados.filter((f) => f.res).slice(-5).reverse();
   const futuros = dados.filter((f) => !f.res && f.dia >= (r?.dia ?? 0)).slice(0, 4);
   return (
-    <Cartao titulo="Meus jogos" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/calendario">calendário →</Link>}>
+    <Cartao titulo="Meus jogos" recolhivel="painel-jogos" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/calendario">calendário →</Link>}>
       <div className="space-y-2">
         {futuros.map((f) => (
           <LinhaJogo key={f.id} f={f} />

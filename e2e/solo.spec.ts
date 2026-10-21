@@ -31,6 +31,13 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await page.getByRole('button', { name: /Ir para o fim/ }).click();
   await expect(page.getByText(/Estatísticas|Fim de jogo|Notas/).first()).toBeVisible({ timeout: 120_000 });
 
+  // recarregar a página retoma o mesmo jogo na mesma tela
+  await page.goto('/#/mercado');
+  await expect(page.getByRole('heading', { name: /Mercado/i })).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/#\/mercado/, { timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: /Mercado/i })).toBeVisible({ timeout: 60_000 });
+
   // telas principais abrem sem erro
   for (const rota of ['elenco', 'tatica', 'competicoes', 'mercado', 'base', 'clube', 'selecao', 'carreira', 'historico', 'editor']) {
     await page.goto(`/#/${rota}`);

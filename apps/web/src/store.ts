@@ -46,6 +46,7 @@ export const useJogo = create<Estado>((set, get) => ({
   enviarServidor: null,
   async setCarregado(modo, slot, ligaId = null) {
     set({ carregado: true, modo, slot, ligaId });
+    gravarSessao({ modo, slot, ligaId });
     await get().atualizar();
   },
   async atualizar() {
@@ -75,9 +76,34 @@ export const useJogo = create<Estado>((set, get) => ({
     set({ ocupado: t });
   },
   sair() {
+    gravarSessao(null);
     set({ carregado: false, resumo: null, slot: null, ligaId: null, enviarServidor: null });
   },
   setEnviarServidor(f) {
     set({ enviarServidor: f });
   },
 }));
+
+/** Sessão aberta (save solo ou liga) — permite retomar o jogo ao recarregar a página. */
+export interface Sessao {
+  modo: ModoJogo;
+  slot: string | null;
+  ligaId: string | null;
+}
+const CHAVE_SESSAO = 'prancheta:sessao';
+export function gravarSessao(s: Sessao | null): void {
+  try {
+    if (s) localStorage.setItem(CHAVE_SESSAO, JSON.stringify(s));
+    else localStorage.removeItem(CHAVE_SESSAO);
+  } catch {
+    /* armazenamento indisponível */
+  }
+}
+export function lerSessao(): Sessao | null {
+  try {
+    const v = localStorage.getItem(CHAVE_SESSAO);
+    return v ? (JSON.parse(v) as Sessao) : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,16 +1,49 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { COR_POS } from './format';
 
-export function Cartao({ titulo, acao, children, className = '' }: { titulo?: ReactNode; acao?: ReactNode; children: ReactNode; className?: string }) {
+function lerRecolhido(chave: string, padrao: boolean): boolean {
+  try {
+    const v = localStorage.getItem('prancheta:recolhido:' + chave);
+    return v === null ? padrao : v === '1';
+  } catch {
+    return padrao;
+  }
+}
+
+/**
+ * Cartão padrão. Com `recolhivel` (chave única), o título vira um botão que minimiza o conteúdo;
+ * a escolha fica lembrada neste navegador. `fechado` define o estado inicial.
+ */
+export function Cartao({ titulo, acao, children, className = '', recolhivel, fechado = false }: { titulo?: ReactNode; acao?: ReactNode; children: ReactNode; className?: string; recolhivel?: string; fechado?: boolean }) {
+  const [recolhido, setRecolhido] = useState(() => (recolhivel ? lerRecolhido(recolhivel, fechado) : false));
+  const alternar = () => {
+    const v = !recolhido;
+    setRecolhido(v);
+    try {
+      localStorage.setItem('prancheta:recolhido:' + recolhivel, v ? '1' : '0');
+    } catch {
+      /* armazenamento indisponível */
+    }
+  };
   return (
     <section className={`cartao p-4 sm:p-5 ${className}`}>
       {(titulo || acao) && (
-        <header className="mb-3 flex items-center justify-between gap-2">
-          {titulo && <h2 className="titulo-placar titulo-cartao text-xl text-giz">{titulo}</h2>}
-          {acao}
+        <header className={`flex items-center justify-between gap-2 ${recolhido ? '' : 'mb-3'}`}>
+          {titulo &&
+            (recolhivel ? (
+              <button className="flex min-w-0 items-center gap-2 text-left" onClick={alternar} aria-expanded={!recolhido}>
+                <h2 className="titulo-placar titulo-cartao text-xl text-giz">{titulo}</h2>
+                <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 text-giz-3 transition-transform ${recolhido ? '-rotate-90' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+            ) : (
+              <h2 className="titulo-placar titulo-cartao text-xl text-giz">{titulo}</h2>
+            ))}
+          {!recolhido && acao}
         </header>
       )}
-      {children}
+      {!recolhido && children}
     </section>
   );
 }

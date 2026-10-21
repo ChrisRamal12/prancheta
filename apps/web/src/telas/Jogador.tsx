@@ -126,7 +126,7 @@ export default function Jogador() {
         </div>
       </Cartao>
 
-      <Cartao titulo="Atributos" className="lg:col-span-2">
+      <Cartao titulo="Atributos" className="lg:col-span-2" recolhivel="jogador-atributos">
         {dados.relatorio && (
           <p className="mb-2 rounded-lg bg-lousa-3/60 p-2 text-xs text-giz-2">
             Relatório de scouting ({dados.relatorio.conhecimento}% de conhecimento): {dados.relatorio.texto}
@@ -155,7 +155,7 @@ export default function Jogador() {
       </Cartao>
 
       <div className="space-y-3">
-        <Cartao titulo="Por posição">
+        <Cartao titulo="Por posição" recolhivel="jogador-posicoes" fechado>
           <div className="grid grid-cols-5 gap-1.5">
             {dados.posicoes.map((p) => (
               <div key={p.pos} className="rounded-lg bg-lousa-3/50 p-1 text-center" title={NOME_POS[p.pos]}>
@@ -168,7 +168,7 @@ export default function Jogador() {
           </div>
         </Cartao>
         {dados.proprio && (
-          <Cartao titulo="Treino individual">
+          <Cartao titulo="Treino individual" recolhivel="jogador-treino" fechado>
             <select className="campo-input" value={dados.treino ?? ''} onChange={(e) => comando({ tipo: 'treino', individual: { jogador: j.id, foco: (e.target.value || null) as TreinoIndividual | null } })}>
               {TREINOS.map((t) => (
                 <option key={t.v} value={t.v}>
@@ -193,7 +193,7 @@ export default function Jogador() {
           </Cartao>
         )}
         {dados.pers && (
-          <Cartao titulo="Personalidade">
+          <Cartao titulo="Personalidade" recolhivel="jogador-personalidade" fechado>
             <div className="grid grid-cols-2 gap-1 text-sm text-giz-2">
               <span>Profissionalismo</span>
               <b className="num text-right">{dados.pers.prof}/20</b>
@@ -210,7 +210,7 @@ export default function Jogador() {
         )}
       </div>
 
-      <Cartao titulo="Estatísticas" className="lg:col-span-3">
+      <Cartao titulo="Estatísticas" className="lg:col-span-3" recolhivel="jogador-estatisticas">
         <div className="grid gap-4 md:grid-cols-2">
           <table className="tabela">
             <thead>

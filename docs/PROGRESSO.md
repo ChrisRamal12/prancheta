@@ -10,7 +10,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 | F1 Motor | ✅ | 27 testes Vitest (motor + dados) passando; lint/tsc OK |
 | F2 Dados | ✅ | Importador Wikipedia/Wikidata rodou; 1.131 clubes, 15.891 jogadores reais |
 | F3 UI single-player | ✅ | Fluxo testado no navegador (Playwright + capturas) |
-| F4 Multiplayer | ✅ | Supabase `prancheta` (sa-east-1) com 4 migrations + função `cadastro`; E2E com 2 contas reais passa em produção |
+| F4 Multiplayer | ✅ | Supabase `prancheta` (sa-east-1) com 5 migrations (a última trava o editor nas ligas) + função `cadastro`; E2E com 2 contas reais passa em produção |
 | F5 Polimento | ✅ | Motor calibrado, 20 temporadas estáveis, E2E (solo, mobile, multiplayer), README, deploy |
 
 ## F0 — Planejamento
@@ -67,6 +67,14 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Tática**: ao clicar num jogador aparecem os melhores substitutos da mesma posição; formações salvas; recomendação da formação que mais rende com o elenco (a IA também passou a escolher assim).
 - **Substituições ao vivo**: alerta de cansado/pendurado/mal no jogo, troca sugerida em um toque, reservas ordenados pela posição de quem sai.
 - **Deploy**: deploy automático pela integração GitHub→Vercel a cada push na `main`. Os commits deste repositório usam o e-mail noreply do GitHub (`173162391+ChrisRamal12@users.noreply.github.com`, configurado só neste repositório); com o e-mail pessoal a Vercel bloqueava o deploy por não reconhecer o autor.
+
+## Rodada de melhorias (21/10/2026, noite)
+- **Mais clubes e jogadores estrangeiros**: o importador agora traz todos os clubes de 21 ligas (Premier League, Championship, La Liga, Serie A, Bundesliga, Ligue 1, Portugal, Holanda, Bélgica, Turquia, Escócia, Arábia Saudita, MLS, México, Argentina, Uruguai, Colômbia, Chile, Paraguai, Equador) com elenco completo — 1.196 clubes, 21.035 jogadores reais (eram 15.891), 472 clubes estrangeiros com 20+ jogadores reais.
+- **Página inicial** com números do mundo, linha do tempo da temporada 2026, recursos e passo a passo da liga.
+- **Recarregar a página** retoma o save/liga aberto na mesma tela.
+- **Mensagem de avanço** correta ("Avançando N dias até o jogo" / "Avançando a semana").
+- **Seções recolhíveis** (atributos, posições, personalidade, papéis, cobradores, finanças etc.), lembradas no navegador.
+- **Mercado** em lista com rosto, bandeira, selos (suspenso/emprestado/livre/à venda), interesse do jogador em vir para o seu clube, valor e overall; filtros extras num painel recolhível. Craques jovens de clubes de ponta no exterior recusam o futebol brasileiro.
 
 ## Como jogar com os amigos
 1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.

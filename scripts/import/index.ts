@@ -14,7 +14,7 @@ import { ESTADUAIS, NACIONAIS } from './fontes';
 import { links, limpar, secao, wikitext, type Lang } from './wiki';
 import { claimIds, claimQuantity, claimString, claimTime, entidades, label, nSitelinks, qidsDeTitulos, titulo, type Entity } from './wikidata';
 import { elencoDaSelecao, elencoDoClube, type JogadorBruto } from './elencos';
-import { CORES_CLUBES, coresPadrao, GRUPOS_COPA_2026, LIGA_PAIS, MERCADO_EXTRA, PAIS_QID, RIVALIDADES, SAFS, SELECOES, TORCIDAS_MI } from './tabelas';
+import { CORES_CLUBES, coresPadrao, GRUPOS_COPA_2026, LIGA_PAIS, LIGAS_MERCADO, MERCADO_EXTRA, PAIS_QID, RIVALIDADES, SAFS, SELECOES, TORCIDAS_MI } from './tabelas';
 import { requisicoesDeRede } from './http';
 import { calibrar, type ClubeCal } from './calibracao';
 import {
@@ -282,7 +282,21 @@ async function main() {
   log('  jogadores de seleção:', Object.values(elencosSel).reduce((a, b) => a + b.length, 0));
 
   const titulosClubeSel = [...new Set(Object.values(elencosSel).flat().map((j) => j.clubeTitulo).filter((x): x is string => !!x))];
-  const qClubeSel = await qidsDeTitulos('en', [...titulosClubeSel, ...MERCADO_EXTRA]);
+  // ───────── ligas estrangeiras: todos os clubes, com elenco completo ─────────
+  const clubesLigas: string[] = [];
+  for (const l of LIGAS_MERCADO) {
+    let achados: string[] = [];
+    for (const pag of l.paginas) {
+      const cands = await candidatosDaPagina('en', pag, /^(Teams|Clubs|Club information|Stadiums and locations|Stadia and locations|Teams and locations|Personnel and kits|Participating teams|Stadiums and personnel)/i);
+      achados = [...new Set(cands.map((c) => c.titulo))];
+      if (achados.length >= 10) break;
+    }
+    log(`  liga ${l.pais} (${l.paginas[0]}): ${achados.length} links`);
+    clubesLigas.push(...achados);
+    if (l.segunda) for (const a of achados) SEGUNDA_DIVISAO.add(a);
+  }
+  const extras = [...new Set([...MERCADO_EXTRA, ...clubesLigas])];
+  const qClubeSel = await qidsDeTitulos('en', [...titulosClubeSel, ...extras]);
   const mercadoQ = new Set<string>();
   for (const v of qClubeSel.values()) if (!brasileirosSet.has(v.qid) && !continentais.has(v.qid)) mercadoQ.add(v.qid);
   const entsMercado = await entidades([...mercadoQ]);
@@ -386,7 +400,7 @@ async function main() {
     const q = j.clubeTitulo ? qClubeSel.get(j.clubeTitulo)?.qid : undefined;
     if (q) convocadosPorClube.set(q, (convocadosPorClube.get(q) ?? 0) + 1);
   }
-  const extrasQ = new Set(MERCADO_EXTRA.map((x) => qClubeSel.get(x)?.qid).filter(Boolean));
+  const extrasQ = new Set(extras.map((x) => qClubeSel.get(x)?.qid).filter(Boolean));
   for (const c of clubes) {
     if (c.tipo === 'mercado' && !extrasQ.has(c.qid) && (convocadosPorClube.get(c.qid!) ?? 0) < 5) continue;
     const e = ents.get(c.qid!);
@@ -631,8 +645,11 @@ function estimarTorcida(tipo: ClubeSeed['tipo'], div: string | null, sl: number)
   return Math.round(base * (0.6 + sl / 25));
 }
 
+/** títulos (en) de clubes de segunda divisão estrangeira: nível-base menor */
+const SEGUNDA_DIVISAO = new Set<string>();
+
 function calcularRep(tipo: ClubeSeed['tipo'], div: string | null, sl: number, torcidaMil: number, pais: string, e: Entity): number {
-  void e;
+  const segunda = SEGUNDA_DIVISAO.has(titulo(e, 'en') ?? '');
   const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
   if (tipo === 'brasileiro') {
     const base = div === 'A' ? 62 : div === 'B' ? 48 : div === 'C' ? 38 : div === 'D' ? 29 : 20;
@@ -640,7 +657,7 @@ function calcularRep(tipo: ClubeSeed['tipo'], div: string | null, sl: number, to
     const torc = Math.min(12, Math.sqrt(torcidaMil / 1000) * 2);
     return Math.round(clamp(base + fama + torc, 5, 97));
   }
-  const liga = LIGA_PAIS[pais] ?? 48;
+  const liga = (LIGA_PAIS[pais] ?? 48) - (segunda ? 10 : 0);
   const fama = clamp((sl - 25) * 0.2, -8, 26);
   return Math.round(clamp(liga + fama, 20, 99));
 }
