@@ -1,4 +1,4 @@
-import type { Seeds } from '@prancheta/data';
+import type { Overrides, Seeds } from '@prancheta/data';
 
 let cache: Seeds | null = null;
 
@@ -24,4 +24,24 @@ export async function carregarSeeds(): Promise<Seeds> {
     meta: meta.default as Seeds['meta'],
   };
   return cache;
+}
+
+// correções do editor versionadas em packages/data/seeds/overrides.json (opcional): valem para todos os mundos
+const arquivosOverrides = import.meta.glob<{ default: Overrides }>('../../../../packages/data/seeds/overrides.json');
+
+export async function carregarOverridesRepo(): Promise<Overrides> {
+  const carregar = Object.values(arquivosOverrides)[0];
+  return carregar ? (await carregar()).default : {};
+}
+
+/** Junta overrides: os do repositório e, por cima, os locais do jogador (só no modo solo). */
+export function juntarOverrides(repo: Overrides, local?: Overrides): Overrides {
+  if (!local) return repo;
+  return {
+    ...repo,
+    ...local,
+    jogadores: { ...(repo.jogadores ?? {}), ...(local.jogadores ?? {}) },
+    clubes: { ...(repo.clubes ?? {}), ...(local.clubes ?? {}) },
+    novosJogadores: [...(repo.novosJogadores ?? []), ...(local.novosJogadores ?? [])],
+  };
 }

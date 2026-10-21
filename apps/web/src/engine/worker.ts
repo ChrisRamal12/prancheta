@@ -10,7 +10,7 @@ import {
   type WorldState,
 } from '@prancheta/engine';
 import { construirMundo, type Overrides } from '@prancheta/data';
-import { carregarSeeds } from './seeds';
+import { carregarOverridesRepo, carregarSeeds, juntarOverrides } from './seeds';
 import { VIEWS, type NomeView } from './views';
 
 /**
@@ -40,7 +40,7 @@ type Msg = { id: number; tipo: string; args?: any };
 const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
   async novo(a: { seed: number; humano: string; nome: string; clube?: string; selecao?: string; modo?: 'acumula' | 'exclusivo'; overrides?: Overrides }) {
     const seeds = await carregarSeeds();
-    const input = construirMundo(seeds, { seed: a.seed, overrides: a.overrides });
+    const input = construirMundo(seeds, { seed: a.seed, overrides: juntarOverrides(await carregarOverridesRepo(), a.overrides) });
     input.settings = { modo: a.modo ?? 'acumula' };
     base = createWorld(input);
     humano = a.humano;
@@ -56,7 +56,7 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
   /** Mundo novo sem humano (multiplayer: estado inicial antes dos comandos da liga). */
   async criarBase(a: { seed: number; modo?: 'acumula' | 'exclusivo' }) {
     const seeds = await carregarSeeds();
-    const input = construirMundo(seeds, { seed: a.seed });
+    const input = construirMundo(seeds, { seed: a.seed, overrides: await carregarOverridesRepo() });
     input.settings = { modo: a.modo ?? 'acumula' };
     base = createWorld(input);
     log = [];

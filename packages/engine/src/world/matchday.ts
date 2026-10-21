@@ -91,7 +91,7 @@ export function montarInput(w: WorldState, f: Fixture, eventos = false): MatchIn
   const casa = montarFicha(w, f, f.casa, true, f.fora);
   const fora = montarFicha(w, f, f.fora, false, f.casa);
   const clubCasa = w.clubs[f.casa];
-  const mando = f.neutro ? 0 : 0.025 + (clubCasa ? clamp(clubCasa.torcida / 40000, 0, 1) * 0.02 : 0.01);
+  const mando = f.neutro ? 0 : 0.01 + (clubCasa ? clamp(clubCasa.torcida / 40000, 0, 1) * 0.01 : 0.004);
   return {
     casa,
     fora,

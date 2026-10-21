@@ -51,14 +51,44 @@ export function alvoSocios(c: Club): number {
   return Math.round(base * humor * preco);
 }
 
+/** Custos de estrutura acompanham o porte (divisão) do clube. */
 export function custoManutencao(c: Club): number {
   let s = 0;
   for (const k of Object.keys(c.est) as TipoEstrutura[]) s += c.est[k] * c.est[k] * 5_000;
-  return s;
+  return Math.round(s * Math.max(0.12, Math.sqrt(escalaDivisao(c))));
 }
 
 export function custoOperacional(c: Club): number {
-  return Math.round(2 * M * escalaDivisao(c) + 25_000);
+  return Math.round(1.5 * M * escalaDivisao(c) + 12_000);
+}
+
+/** Nível máximo de estrutura que a IA busca, por divisão. */
+function nivelAlvoEstrutura(c: Club): number {
+  switch (c.divisao) {
+    case 'A':
+      return 10;
+    case 'B':
+      return 7;
+    case 'C':
+      return 5;
+    case 'D':
+      return 4;
+    default:
+      return 3;
+  }
+}
+
+/** IA: investe o excedente de caixa em obras (CT primeiro, depois a área mais defasada). */
+export function investimentoIA(w: WorldState, c: Club): void {
+  if (c.obras.length) return;
+  const anual = estimarReceitaAnual(c);
+  if (c.fin.divida > anual * 0.2) return;
+  const tipos = (Object.keys(c.est) as TipoEstrutura[]).filter((t) => c.est[t] < nivelAlvoEstrutura(c));
+  if (!tipos.length) return;
+  tipos.sort((a, b) => c.est[a] - c.est[b] || (a === 'ct' ? -1 : b === 'ct' ? 1 : 0));
+  const tipo = tipos[0];
+  if (c.fin.caixa < custoObra(c, tipo) * 1.2 + anual * 0.25) return;
+  iniciarObra(w, c, tipo);
 }
 
 export const CUSTO_OBRA: Record<TipoEstrutura, number> = { ct: 3 * M, medico: 1.5 * M, scout: 1 * M, base: 2 * M, estadio: 6 * M };
@@ -139,7 +169,7 @@ export function fechamentoMensal(w: WorldState): void {
     if (c.temBase) despesa(w, c, 'base', c.est.base * 25_000 * Math.max(0.2, escalaDivisao(c) * 2));
     if (c.olheiros.length) despesa(w, c, 'olheiros', c.olheiros.length * c.est.scout * 8_000);
     // dívida
-    if (c.fin.divida > 0) despesa(w, c, 'juros', c.fin.divida * 0.008);
+    if (c.fin.divida > 0) despesa(w, c, 'juros', c.fin.divida * 0.004);
     if (c.fin.caixa < 0) {
       c.fin.divida += -c.fin.caixa;
       c.fin.caixa = 0;
@@ -155,11 +185,21 @@ export function fechamentoMensal(w: WorldState): void {
       if (hs.length) noticia(w, 'torcida', 'Protesto da organizada', `Faixas e cobranças no CT do ${c.curto}. A torcida está insatisfeita.`, { humanos: hs });
     }
     // IA: folha converge para a meta (aumentos/bichos ou cortes via vendas)
-    if (!c.tecnico || !w.coaches[c.tecnico]?.humano) ajusteSalarialIA(w, c);
+    if (!c.tecnico || !w.coaches[c.tecnico]?.humano) {
+      ajusteSalarialIA(w, c);
+      investimentoIA(w, c);
+    }
     // fair play financeiro simples
     const anual = estimarReceitaAnual(c);
     if (c.fin.divida > anual * 2.5) {
       c.diretoria.confianca = clamp(c.diretoria.confianca - 2, 0, 100);
+    }
+    // recuperação judicial: dívida impagável é renegociada (corte e alongamento), com punição esportiva/diretiva
+    if (c.fin.divida > anual * 3 && anual > 0) {
+      c.fin.divida = Math.round(anual * 1.2);
+      c.diretoria.confianca = clamp(c.diretoria.confianca - 15, 0, 100);
+      c.organizada.humor = clamp(c.organizada.humor - 10, 0, 100);
+      noticia(w, 'diretoria', `${c.curto} entra em recuperação judicial`, `Com dívidas impagáveis, o ${c.curto} renegocia com credores. Orçamento apertado nos próximos anos.`, { times: [c.id], humanos: humanosDoTime(w, c.id) });
     }
     fecharMes(c, novoMes);
   }
@@ -182,8 +222,10 @@ export function estimarReceitaAnual(c: Club): number {
 export function planejarTemporada(w: WorldState, c: Club): void {
   if (c.pais !== 'BRA') return;
   const anual = estimarReceitaAnual(c);
-  const fator = c.saf ? 0.8 : 0.72;
-  c.fin.orcSalarial = Math.round((anual / 12) * fator);
+  // endividados apertam a folha para amortizar; quem tem sobra de caixa a usa em dois anos
+  const fator = (c.saf ? 0.8 : 0.72) - (c.fin.divida > anual * 0.5 ? 0.12 : c.fin.divida > 0 ? 0.05 : 0);
+  const sobra = Math.max(0, c.fin.caixa - c.fin.divida - anual * 0.5);
+  c.fin.orcSalarial = Math.round((anual / 12) * fator + sobra / 24);
   const folga = c.fin.caixa - c.fin.divida * 0.2;
   c.fin.orcTransf = Math.max(0, Math.round(folga * 0.5));
   void w;
@@ -252,8 +294,8 @@ export function ajusteSalarialIA(w: WorldState, c: Club): void {
   if (meta <= 0 || folha <= 0) return;
   const razao = folha / meta;
   let fator = 1;
-  if (razao < 0.85 && c.fin.caixa > 0) fator = 1 + Math.min(0.04, (0.85 - razao) * 0.1);
-  else if (razao > 1.15) fator = 1 - Math.min(0.03, (razao - 1.15) * 0.08);
+  if (razao < 0.9 && c.fin.caixa > 0) fator = 1 + Math.min(0.06, (0.9 - razao) * 0.15);
+  else if (razao > 1.1) fator = 1 - Math.min(0.04, (razao - 1.1) * 0.1);
   if (fator === 1) return;
   for (const id of c.elenco) {
     const p = w.players[id];

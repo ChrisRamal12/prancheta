@@ -41,8 +41,25 @@ const mediana = (xs: number[]) => {
 const t0 = performance.now();
 for (let i = 0; i < anos; i++) {
   const ano = w.ano;
-  simularDias(w, 365 + ((ano + 1) % 4 === 0 ? 1 : 0));
-  while (w.ano === ano) simularDias(w, 1);
+  // avança em blocos de 7 dias contando transferências; gols medidos antes da virada (jogos antigos são podados)
+  let transf = 0;
+  let gols = 0;
+  let jogos = 0;
+  while (w.ano === ano) {
+    const antes = w.dia;
+    const prox = Object.values(w.fixtures);
+    if (w.dia > Math.floor((ano - 2026) * 365.25) + 335) {
+      gols = 0;
+      jogos = 0;
+      for (const f of prox) {
+        if (!f.res || w.comps[f.comp]?.base || w.comps[f.comp]?.ano !== ano) continue;
+        gols += f.res.gc + f.res.gf;
+        jogos++;
+      }
+    }
+    simularDias(w, w.dia > Math.floor((ano - 2026) * 365.25) + 335 ? 1 : 7);
+    transf += w.transferencias.filter((t) => t.dia >= antes).length;
+  }
   const jogs = Object.values(w.players).filter((p) => !p.aposentado);
   const ovrs = jogs.map((p) => ratingAt(p.a, p.pos)).sort((a, b) => b - a);
   const br = Object.values(w.clubs).filter((c) => c.pais === 'BRA');
@@ -50,13 +67,6 @@ for (let i = 0; i < anos; i++) {
   const B = br.filter((c) => c.divisao === 'B');
   const ult = w.historico.temporadas[w.historico.temporadas.length - 1];
   const nome = (id?: string) => (id ? (w.clubs[id]?.curto ?? w.nations[id]?.nome ?? id) : '-');
-  let gols = 0;
-  let jogos = 0;
-  for (const f of Object.values(w.fixtures)) {
-    if (!f.res || w.comps[f.comp]?.base) continue;
-    gols += f.res.gc + f.res.gf;
-    jogos++;
-  }
   const folhaRec = A.map((c) => {
     const hist = c.fin.hist.slice(-12);
     const rec = hist.reduce((s, m) => s + Object.values(m.rec).reduce((a, b) => a + b, 0), 0);
@@ -79,7 +89,7 @@ for (let i = 0; i < anos; i++) {
     golsPorJogo: Math.round((gols / Math.max(1, jogos)) * 100) / 100,
     campeaoA: nome(ult?.campeoes.find((c) => c.comp === 'BRA_A')?.campeao),
     campeaoLib: nome(ult?.campeoes.find((c) => c.comp === 'LIB')?.campeao),
-    transferencias: w.transferencias.filter((t) => t.dia > w.dia - 366).length,
+    transferencias: transf,
     tamanhoJSON: Math.round(JSON.stringify(w).length / 1e5) / 10,
   };
   linhas.push(l);

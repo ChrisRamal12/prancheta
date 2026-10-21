@@ -698,6 +698,8 @@ export interface WorldState {
   dataFifa?: { inicio: Day; fim: Day; copa?: boolean };
   /** contadores para ids */
   seq: Record<string, number>;
+  /** média de overall do top-300 no início do mundo (referência para estabilidade de longo prazo) */
+  refTop?: number;
   /** metadados dos dados de origem */
   fonte: { coletadoEm: string; versaoDados: string };
   /** chaves de calendário de marcos (dia → lista) */

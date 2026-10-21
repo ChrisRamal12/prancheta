@@ -14,7 +14,9 @@ function Chat() {
     void historicoChat().then(setMsgs);
     return ouvirChat((m) => setMsgs((l) => [...l.slice(-120), m]));
   }, []);
-  useEffect(() => fim.current?.scrollIntoView({ block: 'end' }), [msgs]);
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: 'end' });
+  }, [msgs]);
   return (
     <Cartao titulo="Chat da liga">
       <div className="rolagem-fina mb-2 h-72 space-y-1.5 overflow-y-auto pr-1 text-sm">

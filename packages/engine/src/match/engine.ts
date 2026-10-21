@@ -246,7 +246,7 @@ export class MatchSim {
       fx = 4 + Math.max(0, ballF - 52) * 0.12;
       fy = 34 + (ballFy - 34) * 0.15;
     } else if (this.posse === tm) {
-      const push = (T.tatica.mentalidade - 3) * 3 + (T.tatica.linha - 2) * 2;
+      const push = (T.tatica.mentalidade - 3) * 1.5 + (T.tatica.linha - 2) * 1;
       fx = s.x * 0.72 + ballF * 0.3 + push + 4;
       const larg = 0.7 + T.tatica.largura * 0.12;
       fy = 34 + (s.y - 34) * larg + (ballFy - 34) * 0.18;
@@ -315,6 +315,12 @@ export class MatchSim {
     cands.sort((a, b) => a.d - b.d);
     const top = cands.slice(0, 3);
     return top[this.rng.weightedIndex(top.map((c) => 1 / (c.d + 4)))].id;
+  }
+
+  /** Espaço que o time concede por atacar (mentalidade/linha/pressão altas); 0 quando joga retraído. */
+  private exposicao(tm: 0 | 1): number {
+    const t = this.teams[tm].tatica;
+    return Math.max(0, (t.mentalidade - 3) * 0.6 + (t.linha - 2) * 0.6 + (t.pressao - 2) * 0.3);
   }
 
   private distTo(tm: 0 | 1, id: string, x: number, y: number): number {
@@ -654,6 +660,9 @@ export class MatchSim {
     if (this.prog(tm, tx) > 0.82) p -= longo ? 0.12 : 0.08;
     // defesa recuada/compacta fecha os espaços no terço final
     if (this.prog(tm, tx) > 0.64) p -= (3 - opT.tatica.mentalidade) * 0.03 + (2 - opT.tatica.linha) * 0.025;
+    // espaço nas costas de quem se lança ao ataque
+    const expo = this.exposicao(op);
+    if (expo > 0 && this.prog(tm, tx) > 0.5) p += expo * (longo ? 0.07 : 0.035);
     p -= dist / 260;
     p = clamp(p, 0.3, 0.97);
 
@@ -724,7 +733,7 @@ export class MatchSim {
       this.at(op, def, A.POS) * (opT.tatica.marcacao === 'zona' ? 0.35 : 0.25) +
       this.at(op, def, A.VEL) * 0.2;
     const a = att + this.rng.gauss(0, 13);
-    const b = dfn + this.rng.gauss(0, 13) + (opT.tatica.pressao - 2) * 2 + pressao * 3 + 4;
+    const b = dfn + this.rng.gauss(0, 13) + (opT.tatica.pressao - 2) * 2 + pressao * 3 + 4 - this.exposicao(op) * 4;
     const d = this.dir(tm);
     if (a > b) {
       const nx = clamp(this.bx + d * this.rng.range(6, 14), 1, W - 1);
@@ -1014,12 +1023,12 @@ export class MatchSim {
     const dy = Math.abs(this.by - 34);
     const dist = Math.sqrt(dx * dx + dy * dy);
     const ang = 1 - clamp((dy - 5) / 30, 0, 0.75);
-    let xg = 1.08 * dexp(-0.13 * dist) * ang;
+    let xg = 1.17 * dexp(-0.13 * dist) * ang;
     if (tipo === 'cabeca') xg *= 0.55;
     if (tipo === 'falta') xg = 0.05 + (dist < 22 ? 0.03 : 0);
     xg *= 1 - pressao * 0.3;
     // bloco baixo: finalizações mais marcadas
-    xg *= 1 - (3 - opT.tatica.mentalidade) * 0.07 - (2 - opT.tatica.linha) * 0.04;
+    xg *= 1 - (3 - opT.tatica.mentalidade) * 0.07 - (2 - opT.tatica.linha) * 0.04 + this.exposicao(op) * 0.06;
     xg = clamp(xg, 0.01, 0.8);
     this.stats.chutes[tm]++;
     this.stats.xg[tm] += xg;

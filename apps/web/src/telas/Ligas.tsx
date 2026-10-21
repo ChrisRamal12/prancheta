@@ -125,6 +125,24 @@ export default function Ligas() {
     }
   }
 
+  async function restaurarBackup(arquivo: File) {
+    setErro(null);
+    try {
+      const b = JSON.parse(await arquivo.text()) as { formato?: string; liga?: LigaInfo; membros?: unknown[]; comandos?: unknown[] };
+      if (b.formato !== 'prancheta-liga-1' || !b.liga || !Array.isArray(b.comandos)) throw new Error('Arquivo de backup inválido.');
+      const sb = exigirSupabase();
+      const { data, error } = await sb.rpc('criar_liga', { p_nome: `${b.liga.nome} (restaurada)`.slice(0, 60), p_seed: b.liga.seed, p_modo: b.liga.modo, p_nome_tecnico: nomeTec || 'Treinador', p_versao: b.liga.versao_dados });
+      if (error) throw new Error(error.message);
+      const nova = data as LigaInfo;
+      const r = await sb.rpc('restaurar_liga', { p_league: nova.id, p_comandos: b.comandos, p_turno: b.liga.turno, p_membros: b.membros ?? [] });
+      if (r.error) throw new Error(r.error.message);
+      useJogo.getState().avisar(`Liga restaurada: ${r.data as number} comandos. Convite novo: ${nova.codigo}.`, 'ok');
+      await abrir(nova.id);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   async function entrarLiga() {
     setErro(null);
     try {
@@ -207,11 +225,17 @@ export default function Ligas() {
             </Cartao>
             <Cartao titulo="Criar liga">
               {!criar ? (
-                <button className="btn btn-sec" onClick={() => setCriar(true)}>
-                  Nova liga
-                </button>
+                <div key="opcoes" className="flex flex-wrap gap-2">
+                  <button className="btn btn-sec" onClick={() => setCriar(true)}>
+                    Nova liga
+                  </button>
+                  <label className="btn btn-fantasma cursor-pointer">
+                    Restaurar backup
+                    <input type="file" accept="application/json,.json" className="sr-only" aria-label="Arquivo de backup da liga" onChange={(e) => e.target.files?.[0] && restaurarBackup(e.target.files[0])} />
+                  </label>
+                </div>
               ) : (
-                <div className="space-y-2">
+                <div key="form" className="space-y-2">
                   <label className="block">
                     <span className="etiqueta">Nome da liga</span>
                     <input className="campo-input" value={nomeLiga} onChange={(e) => setNomeLiga(e.target.value)} maxLength={60} />

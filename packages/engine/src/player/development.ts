@@ -71,7 +71,7 @@ function aplicarDelta(p: Player, delta: number, rng: Rng, foco: number[], coleti
 }
 
 /** Evolução mensal de um jogador. */
-export function evoluirJogador(w: WorldState, p: Player, rng: Rng): void {
+export function evoluirJogador(w: WorldState, p: Player, rng: Rng, fatorGlobal = 1): void {
   if (p.aposentado) return;
   const idade = ageAt(p.nasc, w.dia);
   const ovr = ratingAt(p.a, p.pos);
@@ -85,7 +85,7 @@ export function evoluirJogador(w: WorldState, p: Player, rng: Rng): void {
   const gap = p.pot - ovr;
   if (idade <= 27 && gap > 0) {
     const k = idade <= 18 ? 0.05 : idade <= 21 ? 0.045 : idade <= 23 ? 0.035 : idade <= 25 ? 0.022 : 0.012;
-    delta = gap * k * ct * prof * minutos * col.dev;
+    delta = gap * k * ct * prof * minutos * col.dev * fatorGlobal;
     if (p.base && !club?.temBase) delta *= 0.7;
   }
   if (idade >= 30) {
@@ -101,9 +101,22 @@ export function evoluirJogador(w: WorldState, p: Player, rng: Rng): void {
   p.valor = calcValor(p, w.dia);
 }
 
+/** Média de overall dos 300 melhores jogadores profissionais em atividade. */
+export function mediaTop(w: WorldState, n = 300): number {
+  const ovrs: number[] = [];
+  for (const p of Object.values(w.players)) if (!p.aposentado && !p.base) ovrs.push(ratingAt(p.a, p.pos));
+  ovrs.sort((a, b) => b - a);
+  const top = ovrs.slice(0, n);
+  return top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0;
+}
+
 export function evolucaoMensal(w: WorldState): void {
   const rng = rngFor(w.seed, 'evolucao', w.dia);
-  for (const p of Object.values(w.players)) evoluirJogador(w, p, rng);
+  // realimentação: se a elite do mundo fica acima/abaixo da referência inicial, o crescimento se ajusta
+  const atual = mediaTop(w);
+  if (w.refTop === undefined) w.refTop = Math.round(atual * 100) / 100;
+  const fator = clamp(1 - (atual - w.refTop) * 0.2, 0.3, 1.3);
+  for (const p of Object.values(w.players)) evoluirJogador(w, p, rng, fator);
 }
 
 /** Atualização diária: condição física, ritmo, lesões, moral. */
