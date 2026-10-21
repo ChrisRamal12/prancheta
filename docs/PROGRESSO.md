@@ -66,7 +66,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Tabelas** abrem com a prévia de todas as minhas competições (posição e trecho da tabela, ou o confronto do mata-mata).
 - **Tática**: ao clicar num jogador aparecem os melhores substitutos da mesma posição; formações salvas; recomendação da formação que mais rende com o elenco (a IA também passou a escolher assim).
 - **Substituições ao vivo**: alerta de cansado/pendurado/mal no jogo, troca sugerida em um toque, reservas ordenados pela posição de quem sai.
-- **Deploy**: a integração GitHub→Vercel bloqueia deploys porque o e-mail dos commits (ramalmaestrechristopher@gmail.com) não está na conta Vercel; o projeto foi desconectado do Git e os deploys são feitos com `npx vercel deploy --prod`. Para reativar o deploy automático, adicione esse e-mail à conta Vercel (Settings → Emails) e reconecte o repositório.
+- **Deploy**: deploy automático pela integração GitHub→Vercel a cada push na `main`. Os commits deste repositório usam o e-mail noreply do GitHub (`173162391+ChrisRamal12@users.noreply.github.com`, configurado só neste repositório); com o e-mail pessoal a Vercel bloqueava o deploy por não reconhecer o autor.
 
 ## Como jogar com os amigos
 1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.
