@@ -13,7 +13,6 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await page.getByText('Novo jogo solo').click();
   await page.getByPlaceholder('Ex.: Professor Pardal').fill('Professor Teste');
   await page.getByText('Flamengo', { exact: true }).first().click({ timeout: 120_000 });
-  await page.getByRole('button', { name: /Brasil/ }).first().click();
   await page.getByRole('button', { name: 'Começar carreira' }).click();
   await page.waitForURL(/#\/jogo/, { timeout: 120_000 });
 

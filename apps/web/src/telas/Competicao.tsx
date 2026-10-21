@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useView } from '../ui/hooks';
 import { Abas, Cartao, Carregando, Vazio } from '../ui/comp';
 import { LinhaJogo, TimeMini } from './Painel';
+import { Rosto } from '../ui/assets';
 import type { ViewData } from '../engine/views';
 
 type Comp = NonNullable<ViewData<'competicao'>>;
@@ -119,11 +120,85 @@ function Chave({ fase, meus }: { fase: Fase; meus: string[] }) {
   );
 }
 
+type Estat = NonNullable<ViewData<'competicao'>>['estatisticas'];
+type LinhaEstat = Estat['gols'][number];
+
+function ListaLideres({ titulo, linhas, valor, rotulo, vazio }: { titulo: string; linhas: LinhaEstat[]; valor: (l: LinhaEstat) => string | number; rotulo: string; vazio: string }) {
+  const nav = useNavigate();
+  return (
+    <section className="min-w-0">
+      <h3 className="titulo-placar titulo-cartao mb-2 text-lg">{titulo}</h3>
+      {!linhas.length && <Vazio>{vazio}</Vazio>}
+      <ol className="space-y-1.5">
+        {linhas.map((l, i) => (
+          <li key={l.id}>
+            <button onClick={() => nav(`/jogador/${l.id}`)} className={`linha-lista flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-sm transition hover:bg-lousa-4 ${i === 0 ? 'ring-1 ring-canario/50' : ''}`}>
+              <span className={`num w-5 text-center font-bold ${i === 0 ? 'text-canario' : 'text-giz-3'}`}>{i + 1}</span>
+              <Rosto id={l.id} tamanho={30} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{l.nome}</span>
+                <span className="flex items-center gap-1 text-xs text-giz-3">
+                  <TimeMini t={l.time} tamanho={14} nome={false} /> <span className="truncate">{l.time.nome}</span> · {l.j} j
+                </span>
+              </span>
+              <span className="text-right">
+                <b className="num block text-xl leading-none">{valor(l)}</b>
+                <span className="text-[10px] uppercase text-giz-3">{rotulo}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Estatisticas({ e, premios }: { e: Estat; premios: NonNullable<ViewData<'competicao'>>['premios'] }) {
+  const individuais = premios.filter((p) => !p.id.startsWith('selecao_'));
+  const selecao = premios.filter((p) => p.id.startsWith('selecao_'));
+  return (
+    <div className="space-y-5">
+      {individuais.length > 0 && (
+        <div>
+          <h3 className="titulo-placar titulo-cartao mb-2 text-lg">Prêmios</h3>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {individuais.map((p) => (
+              <Link key={p.id} to={p.jogador ? `/jogador/${p.jogador}` : '#'} className="flex items-center gap-3 rounded-xl border border-canario/30 bg-canario-suave p-3">
+                {p.jogador && <Rosto id={p.jogador} tamanho={40} />}
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-canario">{p.nome}</span>
+                  <span className="block truncate font-semibold">{p.nomeJogador}</span>
+                  <span className="block truncate text-xs text-giz-3">{p.valor}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+          {selecao.length > 0 && (
+            <p className="mt-2 text-sm text-giz-2">
+              <b className="text-giz">Seleção do campeonato:</b> {selecao.map((p) => `${p.nomeJogador} (${p.valor})`).join(' · ')}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <ListaLideres titulo="Artilharia" linhas={e.gols} valor={(l) => l.g} rotulo="gols" vazio="Nenhum gol ainda." />
+        <ListaLideres titulo="Assistências" linhas={e.assistencias} valor={(l) => l.a} rotulo="assist." vazio="Nenhuma assistência ainda." />
+        <ListaLideres titulo="Goleiros menos vazados" linhas={e.goleiros} valor={(l) => l.mediaGs.toFixed(2)} rotulo={'sofr./jogo'} vazio="Poucos jogos para o ranking de goleiros." />
+      </div>
+      {e.notas.length > 0 && (
+        <div className="lg:w-1/3">
+          <ListaLideres titulo="Melhores notas" linhas={e.notas} valor={(l) => l.nota.toFixed(2)} rotulo="média" vazio="" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Competicao() {
   const { id } = useParams();
   const { dados } = useView('competicao', { id });
   const [fase, setFase] = useState<number | null>(null);
-  const [aba, setAba] = useState<'tabela' | 'jogos' | 'artilharia'>('tabela');
+  const [aba, setAba] = useState<'tabela' | 'jogos' | 'estatisticas'>('tabela');
   if (!dados) return <Carregando />;
   const fi = fase ?? dados.faseAtual;
   const f = dados.fases[fi];
@@ -155,24 +230,13 @@ export default function Competicao() {
           abas={[
             { id: 'tabela', nome: f?.tipo === 'mata' ? 'Confrontos' : 'Classificação' },
             ...(f?.tipo !== 'mata' ? [{ id: 'jogos' as const, nome: 'Rodadas' }] : []),
-            { id: 'artilharia', nome: 'Artilharia' },
+            { id: 'estatisticas', nome: 'Estatísticas e prêmios' },
           ]}
           atual={aba}
           onChange={setAba}
         />
-        {aba === 'artilharia' ? (
-          <ol className="space-y-1 text-sm">
-            {dados.artilharia.map((a, i) => (
-              <li key={a.id} className="flex justify-between">
-                <span>
-                  <span className="num mr-2 text-giz-3">{i + 1}.</span>
-                  {a.nome} <span className="text-xs text-giz-3">{a.time}</span>
-                </span>
-                <b className="num">{a.gols}</b>
-              </li>
-            ))}
-            {!dados.artilharia.length && <Vazio>Nenhum gol ainda.</Vazio>}
-          </ol>
+        {aba === 'estatisticas' ? (
+          <Estatisticas e={dados.estatisticas} premios={dados.premios} />
         ) : !f ? null : f.tipo === 'mata' ? (
           <Chave fase={f} meus={dados.meus} />
         ) : aba === 'jogos' ? (

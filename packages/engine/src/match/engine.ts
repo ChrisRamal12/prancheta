@@ -1414,6 +1414,14 @@ export class MatchSim {
         Object.fromEntries(Object.entries(this.teams[0].ps).map(([k, v]) => [k, Math.round(v.cond)])),
         Object.fromEntries(Object.entries(this.teams[1].ps).map(([k, v]) => [k, Math.round(v.cond)])),
       ],
+      notas: [
+        Object.fromEntries(Object.entries(this.teams[0].ps).map(([k, v]) => [k, Math.round(v.nota * 10) / 10])),
+        Object.fromEntries(Object.entries(this.teams[1].ps).map(([k, v]) => [k, Math.round(v.nota * 10) / 10])),
+      ],
+      amarelos: [
+        Object.fromEntries(Object.entries(this.teams[0].ps).map(([k, v]) => [k, v.amarelos])),
+        Object.fromEntries(Object.entries(this.teams[1].ps).map(([k, v]) => [k, v.amarelos])),
+      ],
       stats: this.stats,
     };
   }

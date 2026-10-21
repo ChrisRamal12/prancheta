@@ -75,12 +75,13 @@ function atualizarEstadoUI(): void {
   });
 }
 
-async function buscarComandos(turno: number): Promise<ComandoEnviado[]> {
+async function buscarComandos(turno: number, ligaId = liga?.id): Promise<ComandoEnviado[]> {
+  if (!ligaId) return [];
   const sb = exigirSupabase();
   const out: ComandoEnviado[] = [];
   let de = 0;
   for (;;) {
-    const { data, error } = await sb.from('turn_commands').select('id,user_id,admin,cmd').eq('league_id', liga!.id).eq('turno', turno).order('id').range(de, de + 999);
+    const { data, error } = await sb.from('turn_commands').select('id,user_id,admin,cmd').eq('league_id', ligaId).eq('turno', turno).order('id').range(de, de + 999);
     if (error) throw new Error(error.message);
     for (const r of data ?? []) out.push({ seq: Number(r.id), humano: r.user_id as string, cmd: r.cmd as Comando, admin: r.admin as boolean });
     if (!data || data.length < 1000) break;
@@ -139,22 +140,24 @@ async function alcancar(): Promise<void> {
       const id = liga?.id;
       while (liga && liga.id === id && turnoLocal < liga.turno) {
         st.setOcupado(`Processando rodada ${turnoLocal + 1}…`);
-        const cmds = await buscarComandos(turnoLocal);
+        const cmds = await buscarComandos(turnoLocal, id);
+        if (liga?.id !== id) break; // saiu da liga no meio do processamento
         await motor.processarTurnoOficial(cmds);
         turnoLocal++;
         const hash = await motor.hash();
         const base = await motor.estadoBase();
         const sb = exigirSupabase();
-        const r = await sb.rpc('publicar_hash', { p_league: liga.id, p_turno: turnoLocal, p_hash: hash, p_dia: base.dia });
+        if (liga?.id !== id) break;
+        const r = await sb.rpc('publicar_hash', { p_league: id, p_turno: turnoLocal, p_hash: hash, p_dia: base.dia });
         const res = r.data as { iguais: number; total: number } | null;
         if (res && res.iguais < res.total) st.avisar('Atenção: seu estado diverge do de outro jogador neste turno. Use "Ressincronizar" na sala da liga.', 'erro');
         void enviarSnapshot(turnoLocal);
       }
       // comandos próprios já enviados no turno aberto (ex.: após recarregar a página)
-      if (liga) {
-        const meus = (await buscarComandos(liga.turno)).filter((c) => c.humano === userId);
-        await motor.definirLog(meus);
-      }
+      if (!liga || liga.id !== id) return;
+      const meus = (await buscarComandos(liga.turno, id)).filter((c) => c.humano === userId);
+      if (liga?.id !== id) return;
+      await motor.definirLog(meus);
       await salvarCache();
       await st.atualizar();
     } finally {

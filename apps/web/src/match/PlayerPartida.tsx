@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FORMACOES, NOMES_FORMACAO, type Formacao, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, ratingAt, type Formacao, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
 import { Coreografia, type Quadro } from './coreografia';
 import { narrar, minutoTexto } from './narracao';
 import { Modal } from '../ui/comp';
@@ -341,11 +341,45 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
   const tat = snap.tatica[tm] as Tatica;
   const [sai, setSai] = useState<string | null>(null);
   const [, forcar] = useState(0);
-  const emCampo = (snap.campo[tm] as (string | null)[]).filter((x): x is string => !!x);
+  const campo = snap.campo[tm] as (string | null)[];
+  const slots = FORMACOES[tat.formacao];
   const banco = snap.banco[tm] as string[];
   const subsUsadas = snap.subs[tm] as number;
+  const restam = sim.input.ctx.maxSubs - subsUsadas;
   const nome = (id: string) => sheet.jogadores[id]?.nome ?? id;
   const cond = snap.cond[tm] as Record<string, number>;
+  const notas = (snap.notas?.[tm] ?? {}) as Record<string, number>;
+  const amarelos = (snap.amarelos?.[tm] ?? {}) as Record<string, number>;
+  const posDoSlot = (id: string) => slots[campo.indexOf(id)]?.pos ?? sheet.jogadores[id]?.pos;
+  const naPos = (id: string, pos: string) => {
+    const mp = sheet.jogadores[id];
+    return mp ? Math.round(ratingAt(mp.a, pos as never)) : 0;
+  };
+  // por que trocar: cansaço, cartão amarelo ou atuação ruim
+  const alerta = (id: string): string | null => {
+    if ((cond[id] ?? 100) < 62) return 'cansado';
+    if ((amarelos[id] ?? 0) > 0) return 'pendurado';
+    if ((notas[id] ?? 6.5) < 5.8) return 'mal no jogo';
+    return null;
+  };
+  const emCampo = campo.map((id, i) => ({ id, i })).filter((x): x is { id: string; i: number } => !!x.id);
+  const candidatos = (saiId: string) => {
+    const pos = posDoSlot(saiId);
+    return [...banco].sort((a, b) => naPos(b, pos) + (cond[b] ?? 100) * 0.05 - (naPos(a, pos) + (cond[a] ?? 100) * 0.05));
+  };
+  const trocar = (s: string, e: string) => {
+    onComando(sim.comando({ tipo: 'sub', time: tm, sai: s, entra: e }));
+    setSai(null);
+    forcar((x) => x + 1);
+  };
+  // troca rápida: o mais desgastado sai para o melhor reserva da mesma posição
+  const rapida = (() => {
+    if (restam <= 0 || !banco.length) return null;
+    const alvo = [...emCampo].filter((x) => slots[x.i]?.pos !== 'GOL' && alerta(x.id)).sort((a, b) => (cond[a.id] ?? 100) - (cond[b.id] ?? 100))[0];
+    if (!alvo) return null;
+    const entra = candidatos(alvo.id)[0];
+    return entra ? { sai: alvo.id, entra } : null;
+  })();
   const mudar = (p: Partial<Tatica>) => {
     onComando(sim.comando({ tipo: 'tatica', time: tm, tatica: p }));
     forcar((x) => x + 1);
@@ -354,39 +388,71 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
     <Modal aberto onFechar={onFechar} titulo="Ajustes durante o jogo" largo>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <div className="etiqueta mb-1">Substituições ({subsUsadas}/{sim.input.ctx.maxSubs})</div>
-          <p className="mb-2 text-xs text-giz-3">Escolha quem sai e depois quem entra.</p>
-          <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
-            {emCampo.map((id) => (
-              <li key={id}>
-                <button className={`flex w-full justify-between rounded-lg px-2 py-1 ${sai === id ? 'bg-tijolo/30' : 'bg-lousa-3/50'}`} onClick={() => setSai(id)}>
-                  <span>{nome(id)}</span>
-                  <span className="num text-xs" style={{ color: (cond[id] ?? 100) < 65 ? '#ff6b4a' : '#c9d3c4' }}>
-                    {cond[id] ?? '-'}%
-                  </span>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="etiqueta">Substituições</span>
+            <span className={`num rounded-full px-2.5 py-0.5 text-sm font-bold ${restam > 0 ? 'bg-grama-suave text-grama' : 'bg-tijolo-suave text-tijolo'}`}>{restam} restantes</span>
+          </div>
+          {rapida && (
+            <button className="mb-3 flex w-full items-center gap-2 rounded-xl border border-canario/40 bg-canario-suave p-2.5 text-left text-sm" onClick={() => trocar(rapida.sai, rapida.entra)}>
+              <span className="text-canario">⇄</span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-canario">Troca sugerida</b>
+                <span className="text-giz-2">
+                  Sai {nome(rapida.sai)} ({cond[rapida.sai]}%) · entra {nome(rapida.entra)} ({naPos(rapida.entra, posDoSlot(rapida.sai))})
+                </span>
+              </span>
+              <span className="btn btn-primario px-3 py-1 text-xs">Fazer</span>
+            </button>
+          )}
+          {!sai ? (
+            <>
+              <p className="mb-2 text-xs text-giz-3">Toque em quem sai: os reservas aparecem ordenados para a posição dele.</p>
+              <ul className="max-h-80 space-y-1 overflow-y-auto pr-1 text-sm">
+                {emCampo.map(({ id, i }) => {
+                  const c = cond[id] ?? 100;
+                  const al = alerta(id);
+                  return (
+                    <li key={id}>
+                      <button className="linha-lista flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition hover:bg-lousa-4 disabled:opacity-50" onClick={() => setSai(id)} disabled={restam <= 0}>
+                        <span className="num w-9 text-xs font-bold text-giz-3">{slots[i]?.pos}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                          {nome(id)} {(amarelos[id] ?? 0) > 0 && <span className="ml-1 inline-block h-3 w-2 rounded-[2px] bg-canario align-middle" title="Cartão amarelo" />}
+                        </span>
+                        {al && <span className="rounded bg-tijolo-suave px-1.5 text-[10px] font-semibold text-tijolo">{al}</span>}
+                        <span className="num w-8 text-right text-xs text-giz-2">{(notas[id] ?? 6).toFixed(1)}</span>
+                        <span className="h-1.5 w-12 overflow-hidden rounded-full bg-fundo-inset">
+                          <span className="block h-full rounded-full" style={{ width: `${c}%`, background: c >= 75 ? '#2bd576' : c >= 62 ? '#ffd400' : '#ff5a47' }} />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : (
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                <span>
+                  Sai <b>{nome(sai)}</b> <span className="text-giz-3">({posDoSlot(sai)} · {cond[sai]}%)</span>
+                </span>
+                <button className="text-xs text-giz-3 hover:text-giz" onClick={() => setSai(null)}>
+                  ← voltar
                 </button>
-              </li>
-            ))}
-          </ul>
-          {sai && (
-            <div className="mt-2">
-              <div className="etiqueta mb-1">Entra no lugar de {nome(sai)}</div>
-              <div className="flex flex-wrap gap-1">
-                {banco.map((id) => (
-                  <button
-                    key={id}
-                    className="btn btn-sec px-2 py-1 text-xs"
-                    disabled={subsUsadas >= sim.input.ctx.maxSubs}
-                    onClick={() => {
-                      onComando(sim.comando({ tipo: 'sub', time: tm, sai, entra: id }));
-                      setSai(null);
-                      forcar((x) => x + 1);
-                    }}
-                  >
-                    {nome(id)} ({sheet.jogadores[id]?.pos})
-                  </button>
-                ))}
               </div>
+              <ul className="max-h-80 space-y-1 overflow-y-auto pr-1 text-sm">
+                {candidatos(sai).map((id, k) => (
+                  <li key={id}>
+                    <button className={`linha-lista flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition hover:bg-lousa-4 ${k === 0 ? 'ring-1 ring-canario/60' : ''}`} onClick={() => trocar(sai, id)}>
+                      <span className="num w-9 text-xs font-bold text-giz-3">{sheet.jogadores[id]?.pos}</span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {nome(id)} {k === 0 && <span className="ml-1 text-[10px] font-semibold uppercase text-canario">melhor opção</span>}
+                      </span>
+                      <span className="num w-10 rounded bg-lousa-4 text-center font-bold">{naPos(id, posDoSlot(sai))}</span>
+                    </button>
+                  </li>
+                ))}
+                {!banco.length && <li className="text-xs text-giz-3">Banco vazio.</li>}
+              </ul>
             </div>
           )}
         </div>

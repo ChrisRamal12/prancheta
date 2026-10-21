@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useView } from '../ui/hooks';
 import { Abas, Cartao, Carregando, Vazio } from '../ui/comp';
 import { dinheiro } from '../ui/format';
@@ -31,7 +32,23 @@ export default function Historico() {
           {!dados.temporadas.length && <Cartao><Vazio>A primeira temporada ainda está em andamento.</Vazio></Cartao>}
           {dados.temporadas.map((t) => (
             <Cartao key={t.ano} titulo={`Temporada ${t.ano}`}>
-              {t.bolaDeOuro && <p className="mb-2 text-sm">⭐ Craque do Brasileirão: <b>{t.bolaDeOuro.nome}</b></p>}
+              {(t.premios ?? []).filter((p) => !p.id.startsWith('selecao_') && (p.id === 'bola_de_ouro' || p.id.endsWith('_BRA_A') || p.id.endsWith('_WC') || p.id.endsWith('_LIB'))).length > 0 ? (
+                <ul className="mb-3 grid gap-1.5 text-sm sm:grid-cols-2">
+                  {(t.premios ?? [])
+                    .filter((p) => !p.id.startsWith('selecao_') && (p.id === 'bola_de_ouro' || p.id.endsWith('_BRA_A') || p.id.endsWith('_WC') || p.id.endsWith('_LIB')))
+                    .map((p) => (
+                      <li key={p.id} className={`rounded-lg px-2.5 py-1.5 ${p.id === 'bola_de_ouro' ? 'col-span-full border border-canario/40 bg-canario-suave' : 'bg-lousa-3'}`}>
+                        <span className={`block text-[11px] font-semibold uppercase tracking-wide ${p.id === 'bola_de_ouro' ? 'text-canario' : 'text-giz-3'}`}>{p.nome}</span>
+                        <Link to={p.jogador ? `/jogador/${p.jogador}` : '#'} className="font-semibold hover:underline">
+                          {p.nomeJogador}
+                        </Link>{' '}
+                        <span className="text-xs text-giz-3">{p.valor}</span>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                t.bolaDeOuro && <p className="mb-2 text-sm">⭐ Craque do Brasileirão: <b>{t.bolaDeOuro.nome}</b></p>
+              )}
               <ul className="space-y-0.5 text-sm">
                 {t.campeoes
                   .filter((c) => !c.comp.startsWith('EST_') && c.comp !== 'AMI')

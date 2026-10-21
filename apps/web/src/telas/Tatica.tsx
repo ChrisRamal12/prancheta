@@ -69,6 +69,31 @@ export function Campo({
   );
 }
 
+/** Formações salvas pelo jogador (conveniência local deste navegador). */
+interface Predefinicao {
+  nome: string;
+  tatica: TaticaT;
+  escalacao: Escalacao;
+  salvoEm: number;
+}
+const chavePred = (alvo: string, time: string) => `prancheta:formacoes:${alvo}:${time}`;
+function lerPred(chave: string): Predefinicao[] {
+  try {
+    return JSON.parse(localStorage.getItem(chave) ?? '[]') as Predefinicao[];
+  } catch {
+    return [];
+  }
+}
+function gravarPred(chave: string, lista: Predefinicao[]): void {
+  try {
+    localStorage.setItem(chave, JSON.stringify(lista));
+  } catch {
+    /* armazenamento indisponível */
+  }
+}
+
+const indisponivel = (j: JogTat, alvo: 'clube' | 'selecao') => !!(j.lesao || j.suspenso || (alvo === 'clube' && j.convocado));
+
 export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const { dados } = useView('tatica', { alvo });
   const comando = useJogo((s) => s.comando);
@@ -76,6 +101,12 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const [esc, setEsc] = useState<Escalacao | null>(null);
   const [sel, setSel] = useState<number | null>(null);
   const [mudou, setMudou] = useState(false);
+  const [predefs, setPredefs] = useState<Predefinicao[]>([]);
+  const [nomePred, setNomePred] = useState('');
+  const chave = dados ? chavePred(alvo, dados.time.id) : '';
+  useEffect(() => {
+    if (chave) setPredefs(lerPred(chave));
+  }, [chave]);
   useEffect(() => {
     if (dados && !mudou) {
       setT(dados.tatica);
@@ -86,7 +117,12 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   if (!dados) return alvo === 'selecao' ? <Cartao titulo="Tática da seleção"><Vazio>Você não comanda uma seleção.</Vazio></Cartao> : <Carregando />;
   if (!t || !esc) return <Carregando />;
   const slots = FORMACOES[t.formacao];
-  const banco = dados.jogadores.filter((j) => !esc.titulares.includes(j.id));
+  const naPos = (j: JogTat, i: number) => j.porPos[slots[i].pos] ?? j.ovr;
+  const bancoBase = dados.jogadores.filter((j) => !esc.titulares.includes(j.id)) as JogTat[];
+  // com uma posição selecionada, o elenco é ordenado pela adequação a ela
+  const banco = sel !== null ? [...bancoBase].sort((a, b) => Number(indisponivel(a, alvo)) - Number(indisponivel(b, alvo)) || naPos(b, sel) - naPos(a, sel)) : bancoBase;
+  const sugestoes = sel !== null ? banco.filter((j) => !indisponivel(j, alvo)).slice(0, 5) : [];
+  const atualSel = sel !== null ? porId[esc.titulares[sel]] : undefined;
 
   const upd = (p: Partial<TaticaT>) => {
     setT({ ...t, ...p });
@@ -123,6 +159,27 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     await comando({ tipo: 'escalacao', alvo, escalacao: esc }, { silencioso: true });
     useJogo.getState().avisar('Tática e escalação salvas.', 'ok');
     setMudou(false);
+  }
+  function salvarPredefinicao() {
+    if (!t || !esc || !nomePred.trim()) return;
+    const lista = [{ nome: nomePred.trim().slice(0, 30), tatica: t, escalacao: esc, salvoEm: Date.now() }, ...predefs.filter((p) => p.nome !== nomePred.trim())].slice(0, 8);
+    setPredefs(lista);
+    gravarPred(chave, lista);
+    setNomePred('');
+    useJogo.getState().avisar(`Formação "${lista[0].nome}" salva.`, 'ok');
+  }
+  function aplicarPredefinicao(p: Predefinicao) {
+    const disponiveis = new Set(dados!.jogadores.map((j) => j.id));
+    // jogadores que saíram do elenco desde que a formação foi salva ficam vagos (completar à mão ou no Auto)
+    setT(p.tatica);
+    setEsc({ ...p.escalacao, titulares: p.escalacao.titulares.map((id) => (disponiveis.has(id) ? id : '')), reservas: p.escalacao.reservas.filter((id) => disponiveis.has(id)) });
+    setMudou(true);
+    useJogo.getState().avisar(`Formação "${p.nome}" carregada. Clique em Salvar para usar no próximo jogo.`, 'info');
+  }
+  function apagarPredefinicao(nome: string) {
+    const lista = predefs.filter((p) => p.nome !== nome);
+    setPredefs(lista);
+    gravarPred(chave, lista);
   }
   async function automatica() {
     await comando({ tipo: 'escalacao', alvo, escalacao: { titulares: [], reservas: [] } }, { silencioso: true });
@@ -174,12 +231,67 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             ))}
           </select>
           <Campo formacao={t.formacao} titulares={esc.titulares} jogadores={porId} selecionado={sel} onSlot={clicarSlot} cores={dados.time.cores} />
-          <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque em outra posição para trocar ou num reserva abaixo.` : 'Toque numa posição para trocar jogadores.'}</p>
+          <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque numa sugestão, em outra posição para trocar ou no elenco abaixo.` : 'Toque num jogador para ver substitutos da mesma posição.'}</p>
+          {sel !== null && (
+            <div className="surgir mt-3 rounded-xl border border-canario/40 bg-canario-suave p-3">
+              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                <span>
+                  <b className="text-canario">Opções para {slots[sel].pos}</b>
+                  {atualSel && <span className="text-giz-2"> · hoje: {atualSel.apelido} ({naPos(atualSel, sel)})</span>}
+                </span>
+                <button className="text-xs text-giz-3 hover:text-giz" onClick={() => setSel(null)}>
+                  fechar
+                </button>
+              </div>
+              {!sugestoes.length && <p className="text-xs text-giz-3">Nenhum reserva disponível.</p>}
+              <div className="space-y-1.5">
+                {sugestoes.map((j) => {
+                  const v = naPos(j, sel);
+                  const dif = atualSel ? v - naPos(atualSel, sel) : 0;
+                  return (
+                    <button key={j.id} onClick={() => colocar(j.id)} className="flex w-full items-center gap-2 rounded-lg bg-lousa-2 px-2.5 py-2 text-left text-sm transition hover:bg-lousa-3">
+                      <PosBadge pos={j.pos} />
+                      <span className="min-w-0 flex-1 truncate font-medium">{j.apelido}</span>
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: corCond(j.cond) }} title={`Condição ${j.cond}%`} />
+                      <span className="num w-9 text-right text-xs text-giz-3">{j.cond}%</span>
+                      <Ovr v={v} />
+                      {atualSel && <span className={`num w-8 text-right text-xs font-bold ${dif > 0 ? 'text-grama' : dif < 0 ? 'text-tijolo' : 'text-giz-3'}`}>{dif > 0 ? '+' : ''}{dif}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </Cartao>
+        <Cartao titulo="Formações salvas">
+          <div className="flex gap-2">
+            <input className="campo-input" placeholder="Nome (ex.: Titular, Clássico, Copa)" value={nomePred} maxLength={30} onChange={(e) => setNomePred(e.target.value)} aria-label="Nome da formação" />
+            <button className="btn btn-sec shrink-0" onClick={salvarPredefinicao} disabled={!nomePred.trim()}>
+              Gravar
+            </button>
+          </div>
+          {!predefs.length && <p className="mt-2 text-xs text-giz-3">Grave a tática e a escalação atuais para reaplicar depois com um toque.</p>}
+          <ul className="mt-2 space-y-1.5">
+            {predefs.map((p) => (
+              <li key={p.nome} className="linha-lista flex items-center gap-2 px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{p.nome}</span>
+                  <span className="text-xs text-giz-3">{NOMES_FORMACAO[p.tatica.formacao]}</span>
+                </span>
+                <button className="btn btn-primario px-3 py-1 text-xs" onClick={() => aplicarPredefinicao(p)}>
+                  Usar
+                </button>
+                <button className="btn btn-fantasma px-2 py-1 text-xs" onClick={() => apagarPredefinicao(p.nome)} aria-label={`Apagar formação ${p.nome}`} title="Apagar">
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
         </Cartao>
         <Cartao titulo={`Banco e elenco (${esc.reservas.length}/12 no banco)`}>
           <ul className="max-h-80 divide-y divide-white/5 overflow-y-auto">
             {banco.map((j) => (
-              <li key={j.id} className={`flex items-center gap-2 py-1.5 text-sm ${j.lesao || j.suspenso || (alvo === 'clube' && j.convocado) ? 'opacity-50' : ''}`}>
+              <li key={j.id} className={`flex items-center gap-2 py-1.5 text-sm ${indisponivel(j, alvo) ? 'opacity-50' : ''}`}>
                 <PosBadge pos={j.pos} />
                 <button className="min-w-0 flex-1 truncate text-left font-medium" onClick={() => colocar(j.id)} disabled={sel === null}>
                   {j.apelido} {j.lesao ? '✚' : ''} {j.suspenso ? '(susp.)' : ''}

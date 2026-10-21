@@ -20,9 +20,8 @@ async function novoTreinador(browser: Browser, nome: string): Promise<Page> {
   return page;
 }
 
-async function escolherTime(page: Page, clube: string, selecao: RegExp) {
+async function escolherTime(page: Page, clube: string) {
   await page.getByText(clube, { exact: true }).first().click({ timeout: 180_000 });
-  await page.getByRole('button', { name: selecao }).first().click();
   await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
   await page.waitForURL(/#\/jogo/, { timeout: 180_000 });
 }
@@ -31,12 +30,12 @@ const turno = (page: Page) => page.getByText(/turno \d+ ·/).first();
 
 test.skip(!temSupabase, 'Supabase não configurado');
 
-test('liga com 2 treinadores: convite, times diferentes, maioria, trava e forçar avanço', async ({ browser }) => {
+test('liga com 2 treinadores: convite, clubes diferentes, maioria, trava e forçar avanço', async ({ browser }) => {
   const admin = await novoTreinador(browser, 'Admin E2E');
   await admin.getByRole('button', { name: 'Nova liga' }).click();
   await admin.getByLabel('Nome da liga').fill('Liga E2E');
   await admin.getByRole('button', { name: 'Criar e escolher meu time' }).click();
-  await escolherTime(admin, 'Flamengo', /Brasil/);
+  await escolherTime(admin, 'Flamengo');
   await admin.goto('/#/liga');
   const codigo = (await admin.locator('code').first().textContent())!.trim();
   expect(codigo).toMatch(/^[0-9A-F]{8}$/);
@@ -44,7 +43,7 @@ test('liga com 2 treinadores: convite, times diferentes, maioria, trava e força
   const amigo = await novoTreinador(browser, 'Amigo E2E');
   await amigo.getByPlaceholder('Ex.: 3F9A1C2B').fill(codigo);
   await amigo.getByRole('button', { name: 'Entrar na liga' }).click();
-  await escolherTime(amigo, 'Palmeiras', /Argentina/);
+  await escolherTime(amigo, 'Palmeiras');
   await amigo.goto('/#/liga');
 
   // dois membros, cada um com seu clube

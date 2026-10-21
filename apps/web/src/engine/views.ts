@@ -15,6 +15,7 @@ import {
   fmtDate,
   groupStandings,
   isClubHuman,
+  lideresDaCompeticao,
   mediaMoralClube,
   isNationHuman,
   montarInput,
@@ -318,6 +319,7 @@ function jogador(w: WorldState, h: string, a: { id: string }) {
     relatorio: rel ? { conhecimento: rel.conhecimento, texto: rel.texto, potencial: rel.potencial, overall: rel.overall } : null,
     temporada,
     carreira: p.car,
+    premios: (p.premios ?? []).slice().reverse(),
     selecao: p.sel,
     hist: p.hist.slice(-12).map((x) => ({ ...x, clubeNome: x.clube ? nomeTime(w, x.clube) : '—' })),
     contrato: p.contrato,
@@ -357,6 +359,47 @@ function tatica(w: WorldState, h: string, a: { alvo: 'clube' | 'selecao' }) {
   };
 }
 
+/** Prévia da minha situação numa competição: trecho da tabela do meu grupo ou meu confronto de mata-mata. */
+function previaCompeticao(w: WorldState, c: WorldState['comps'][string], meus: string[]) {
+  if (!meus.some((t) => c.fases.some((s) => s.participantes.includes(t)))) return null;
+  // última fase em que estou
+  for (let fi = c.fases.length - 1; fi >= 0; fi--) {
+    const s = c.fases[fi];
+    if (!s.gerada) continue;
+    const eu = meus.find((t) => s.participantes.includes(t));
+    if (!eu) continue;
+    if (s.tipo === 'mata') {
+      const t = s.ties.find((x) => x.a === eu || x.b === eu);
+      if (!t) continue;
+      const jogos = t.jogos.map((id) => w.fixtures[id]).filter(Boolean);
+      let gEu = 0;
+      let gAdv = 0;
+      for (const f of jogos) {
+        if (!f.res) continue;
+        gEu += f.casa === eu ? f.res.gc : f.res.gf;
+        gAdv += f.casa === eu ? f.res.gf : f.res.gc;
+      }
+      const adv = t.a === eu ? t.b : t.a;
+      const situacao = t.vencedor ? (t.vencedor === eu ? (c.campeao === eu ? 'Campeão' : 'Classificado') : 'Eliminado') : jogos.some((f) => f.res) ? 'Em disputa' : 'A disputar';
+      return { tipo: 'mata' as const, fase: s.nome, adversario: adv ? timeRef(w, adv) : null, eu: timeRef(w, eu), placar: jogos.some((f) => f.res) ? `${gEu}–${gAdv}` : null, situacao };
+    }
+    const gi = s.grupos.findIndex((g) => g.times.includes(eu));
+    if (gi < 0) continue;
+    const linhas = groupStandings(w, c, fi, gi);
+    const pos = linhas.findIndex((r) => r.time === eu);
+    const ini = Math.max(0, Math.min(pos - 2, linhas.length - 5));
+    return {
+      tipo: 'tabela' as const,
+      fase: s.nome + (s.grupos.length > 1 ? ` · ${s.grupos[gi].nome}` : ''),
+      posicao: pos + 1,
+      total: linhas.length,
+      linhas: linhas.slice(ini, ini + 5).map((r) => ({ pos: linhas.indexOf(r) + 1, time: timeRef(w, r.time), j: r.j, pts: r.pts, sg: r.gp - r.gc, meu: r.time === eu })),
+      faixas: faixasDe(c, fi),
+    };
+  }
+  return null;
+}
+
 function competicoes(w: WorldState, h: string) {
   const coach = meuCoach(w, h);
   const meus = [coach?.clube, coach?.selecao].filter(Boolean) as string[];
@@ -374,6 +417,7 @@ function competicoes(w: WorldState, h: string) {
       campeao: c.campeao ? nomeTime(w, c.campeao) : undefined,
       minha: meus.some((t) => c.fases.some((s) => s.participantes.includes(t))),
       importancia: c.importancia,
+      previa: c.ano === w.ano ? previaCompeticao(w, c, meus) : null,
     }))
     .sort((a, b) => Number(b.minha) - Number(a.minha) || b.importancia - a.importancia || a.nome.localeCompare(b.nome));
   return lista;
@@ -400,7 +444,20 @@ function competicao(w: WorldState, h: string, a: { id: string }) {
     .sort((x, y) => y[1] - x[1])
     .slice(0, 20)
     .map(([pid, g]) => ({ id: pid, nome: w.players[pid]?.apelido ?? '?', time: w.players[pid]?.clube ? nomeTime(w, w.players[pid].clube!) : '', gols: g }));
-  return { id: c.id, nome: c.nome, curto: c.curto, ano: c.ano, encerrada: c.encerrada, campeao: c.campeao ? timeRef(w, c.campeao) : null, vice: c.vice ? timeRef(w, c.vice) : null, fases, artilharia: art, meus: [...meus], faseAtual: Math.max(0, c.fases.findIndex((s) => !s.concluida)) };
+  // líderes estatísticos (artilharia, assistências, goleiros menos vazados)
+  const ls = c.base ? [] : lideresDaCompeticao(w, c.id);
+  const linha = (l: (typeof ls)[number]) => ({ id: l.jogador, nome: l.nome, pos: l.pos, time: timeRef(w, l.time), j: l.j, g: l.g, a: l.a, nota: Math.round(l.nota * 100) / 100, gs: l.gs, sg: l.sg, mediaGs: l.j ? Math.round((l.gs / l.j) * 100) / 100 : 0 });
+  const maxJ = ls.reduce((m, l) => Math.max(m, l.j), 0);
+  const minGol = Math.max(1, Math.round(maxJ * 0.45));
+  const estatisticas = {
+    gols: [...ls].filter((l) => l.g > 0).sort((x, y) => y.g - x.g || x.j - y.j).slice(0, 15).map(linha),
+    assistencias: [...ls].filter((l) => l.a > 0).sort((x, y) => y.a - x.a || x.j - y.j).slice(0, 15).map(linha),
+    goleiros: [...ls].filter((l) => l.pos === 'GOL' && l.j >= minGol && l.gs + l.sg > 0).sort((x, y) => x.gs / x.j - y.gs / y.j || y.sg - x.sg).slice(0, 10).map(linha),
+    notas: [...ls].filter((l) => l.j >= minGol).sort((x, y) => y.nota - x.nota).slice(0, 10).map(linha),
+  };
+  const temporada = w.historico.temporadas.find((t) => t.ano === c.ano);
+  const premios = (temporada?.premios ?? []).filter((p) => p.id.endsWith('_' + c.tipo)).map((p) => ({ ...p, timeRef: p.time ? timeRef(w, p.time) : null }));
+  return { id: c.id, nome: c.nome, curto: c.curto, ano: c.ano, encerrada: c.encerrada, campeao: c.campeao ? timeRef(w, c.campeao) : null, vice: c.vice ? timeRef(w, c.vice) : null, fases, artilharia: art, estatisticas, premios, meus: [...meus], faseAtual: Math.max(0, c.fases.findIndex((s) => !s.concluida)) };
 }
 
 /** Zonas coloridas na tabela (acesso, rebaixamento, classificação). */

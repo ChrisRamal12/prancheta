@@ -235,6 +235,15 @@ export default function Jogador() {
             </tbody>
           </table>
           <div className="text-sm">
+            {dados.premios.length > 0 && (
+              <div className="mb-3 flex flex-wrap gap-1.5">
+                {dados.premios.map((p, i) => (
+                  <span key={i} className="rounded-full border border-canario/30 bg-canario-suave px-2.5 py-1 text-xs font-semibold text-canario">
+                    🏅 {p.nome} {p.ano}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="mb-2 text-giz-2">
               Carreira no jogo: <b>{dados.carreira.j}</b> jogos, <b>{dados.carreira.g}</b> gols, <b>{dados.carreira.titulos}</b> títulos · Seleção: <b>{dados.selecao.j}</b> jogos, <b>{dados.selecao.g}</b> gols
             </div>

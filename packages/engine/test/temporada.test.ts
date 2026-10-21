@@ -27,6 +27,13 @@ describe('temporada completa multiplayer', () => {
     const campeao = (comp: string) => t.campeoes.find((c) => c.comp === comp)?.campeao;
     for (const comp of ['BRA_A', 'BRA_B', 'CDB', 'LIB', 'SUL', 'WC']) expect(campeao(comp), comp).toBeTruthy();
     expect(t.campeoes.some((c) => c.comp.startsWith('EST_'))).toBe(true);
+    // prêmios individuais e estatísticas de goleiro
+    const ids = new Set((t.premios ?? []).map((p) => p.id));
+    for (const p of ['bola_de_ouro', 'craque_BRA_A', 'artilheiro_BRA_A', 'garcom_BRA_A', 'luva_BRA_A', 'craque_WC']) expect(ids.has(p), p).toBe(true);
+    expect((t.premios ?? []).filter((p) => p.id === 'selecao_BRA_A').length).toBe(11);
+    const luva = t.premios!.find((p) => p.id === 'luva_BRA_A')!;
+    expect(w.players[luva.jogador!].pos).toBe('GOL');
+    expect(w.players[luva.jogador!].premios?.some((p) => p.ano === 2026)).toBe(true);
     // os dois treinadores seguem no mundo, com carreira registrada
     for (const h of ['u1', 'u2']) {
       const coach = w.coaches[w.humans[h].coach];
