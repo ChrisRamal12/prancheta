@@ -27,7 +27,8 @@ function carregarManifest(): Promise<Manifest> {
       // t:/u: = miniaturas do Wikimedia · a:<id> = foto da API-Football (scripts/import/fotos-apifootball.ts)
       const host = (v: string) =>
         v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('a:') ? `https://media.api-sports.io/football/players/${v.slice(2)}.png` : v;
-      const abs = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, host(v)]));
+      // várias fontes separadas por "|" (ex.: API-Football e Wikimedia): o rosto tenta na ordem
+      const abs = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.split('|').map(host).join('|')]));
       return { clubes: abs(r.clubes), jogadores: abs(r.jogadores) };
     })
     .catch(() => vazio);
@@ -66,9 +67,10 @@ export function Escudo({ id, cores, sigla, tamanho = 32, className = '' }: { id:
 
 export function Rosto({ id, cores = ['#1d6b3a', '#ffffff'], nac = 'BRA', tamanho = 40, className = '' }: { id: string; cores?: string[]; nac?: string; tamanho?: number; className?: string }) {
   const m = useManifest();
-  const real = m?.jogadores[id];
-  const [falhou, setFalhou] = useState<string | null>(null);
-  const foto = !!real && falhou !== real;
+  // URLs que falharam (guardadas por URL para não herdar falhas quando o componente recebe outro id)
+  const [falhas, setFalhas] = useState<string[]>([]);
+  const real = (m?.jogadores[id] ?? '').split('|').find((u) => u && !falhas.includes(u));
+  const foto = !!real;
   const src = foto ? real : svgDataUri(rostoSVG(id, cores[0], cores[1] ?? '#ffffff', nac));
   return (
     <img
@@ -79,7 +81,7 @@ export function Rosto({ id, cores = ['#1d6b3a', '#ffffff'], nac = 'BRA', tamanho
       referrerPolicy="no-referrer"
       className={`shrink-0 rounded-full object-cover ${foto ? 'bg-lousa-4 object-[50%_20%]' : ''} ${className}`}
       style={{ width: tamanho, height: tamanho }}
-      onError={() => setFalhou(real ?? null)}
+      onError={() => real && setFalhas((f) => [...f, real])}
       loading="lazy"
     />
   );

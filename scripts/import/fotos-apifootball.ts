@@ -39,12 +39,22 @@ async function api<T>(caminho: string): Promise<T> {
   const arq = join(CACHE, caminho.replace(/[^a-z0-9]+/gi, '_') + '.json');
   if (existsSync(arq)) return JSON.parse(readFileSync(arq, 'utf8')) as T;
   if (restantes <= 0) throw new LimiteAtingido();
-  await new Promise((r) => setTimeout(r, 6500)); // plano gratuito: ~10 requisições/minuto
-  const res = await fetch('https://v3.football.api-sports.io' + caminho, { headers: { 'x-apisports-key': chave() } });
-  const rest = Number(res.headers.get('x-ratelimit-requests-remaining'));
-  if (Number.isFinite(rest)) restantes = rest;
-  const j = (await res.json()) as { errors?: Record<string, string> | unknown[]; response?: unknown };
-  const erros = j.errors && !Array.isArray(j.errors) ? Object.values(j.errors).join(' ') : '';
+  let j: { errors?: Record<string, string> | unknown[]; response?: unknown } = {};
+  let erros = '';
+  for (let tentativa = 0; tentativa < 6; tentativa++) {
+    await new Promise((r) => setTimeout(r, 6500)); // plano gratuito: ~10 requisições/minuto
+    const res = await fetch('https://v3.football.api-sports.io' + caminho, { headers: { 'x-apisports-key': chave() } });
+    const rest = Number(res.headers.get('x-ratelimit-requests-remaining'));
+    if (Number.isFinite(rest)) restantes = rest;
+    j = (await res.json()) as typeof j;
+    erros = j.errors && !Array.isArray(j.errors) ? Object.values(j.errors).join(' ') : '';
+    // limite por minuto: espera e tenta de novo; limite diário: para (continua amanhã pelo cache)
+    if (/per-minute|per minute/i.test(erros)) {
+      await new Promise((r) => setTimeout(r, 61_000));
+      continue;
+    }
+    break;
+  }
   if (/limit|quota|requests/i.test(erros)) throw new LimiteAtingido(erros);
   if (erros) throw new Error(`API-Football: ${erros}`);
   usadas++;
@@ -132,7 +142,9 @@ try {
       const top = cands[0];
       if (!top || top.s < 0.75) continue;
       // foto padronizada da API tem prioridade sobre a do Wikimedia (muitas são fotos de jogo)
-      assets.jogadores[top.j.id] = 'a:' + pa.id;
+      // a do Wikimedia fica como alternativa (usada se a da API não carregar na rede do jogador)
+      const anterior = (assets.jogadores[top.j.id] ?? '').split('|').filter((x) => x && !x.startsWith('a:'))[0];
+      assets.jogadores[top.j.id] = 'a:' + pa.id + (anterior ? '|' + anterior : '');
       fotos++;
     }
   }

@@ -77,6 +77,11 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **20 temporadas só com IA com a base ampliada** (`npm run sim:20`, ~19 min): sem erros e sem competições presas; ~31,6 mil jogadores ativos estáveis; top-100 86–88; caixa mediano da Série A entre R$ 162 mi e R$ 298 mi, dívida média ~R$ 1 mi, folha/receita da Série A 0,32–0,59; 2,3–2,7 gols por jogo; campeões variados.
 - **Mercado** em lista com rosto, bandeira, selos (suspenso/emprestado/livre/à venda), interesse do jogador em vir para o seu clube, valor e overall; filtros extras num painel recolhível. Craques jovens de clubes de ponta no exterior recusam o futebol brasileiro.
 
+## Fotos pela API-Football (21/10/2026)
+- `npm run import:fotos` (chave em `scripts/.env`, ignorado pelo git): 89 times casados e 2.104 fotos no 1º dia (limite grátis de 100 requisições/dia). Cobertura de fotos: Série A 40% → 82%, Série B 18% → 63%, clubes continentais 16% → 51%; total 7.808 jogadores com foto. Rodar de novo nos próximos dias continua pelas Séries C/D e estrangeiros (o cache evita gastar a cota com o que já veio).
+- Fotos com várias fontes (API-Football e Wikimedia): se uma não carregar na rede do jogador, o jogo tenta a outra e, por fim, o rosto gerado.
+- Negociações com réguas de valor (sem digitar) e painel com atalhos clicáveis.
+
 ## Como jogar com os amigos
 1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.
 2. **Nova liga** → escolha o clube → na sala, copie o link de convite e mande aos amigos (seleções chegam por convite durante o jogo).

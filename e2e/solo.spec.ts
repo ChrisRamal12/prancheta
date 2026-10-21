@@ -3,7 +3,8 @@ import { test, expect, type Page } from '@playwright/test';
 function coletarErros(page: Page): string[] {
   const erros: string[] = [];
   page.on('pageerror', (e) => erros.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
+  // falhas ao carregar imagens externas (escudos/fotos) dependem da rede, não do app: o jogo cai para outra fonte
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && erros.push(m.text()));
   return erros;
 }
 
