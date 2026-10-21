@@ -2,8 +2,7 @@
  * Fotos de jogadores pela API-Football (api-sports.io): cada elenco (`/players/squads?team=`) vem com a foto
  * de cada jogador (media.api-sports.io). Só os IDs entram no repositório; as imagens são carregadas pelo navegador.
  *
- * Chave: crie `scripts/.env` (ignorado pelo git) com a linha
- *   APIFOOTBALL_KEY=sua-chave
+ * Chave e cache: veja scripts/import/apifootball.ts.
  *
  *   npx tsx scripts/import/fotos-apifootball.ts            → atualiza packages/data/seeds/assets-remotos.json
  *
@@ -11,56 +10,12 @@
  * (scripts/.cache/apifootball) e, se o limite acabar, basta rodar de novo no dia seguinte — continua de onde parou.
  * Prioridade: Série A, Série B, clubes das copas continentais, Séries C/D e, por último, clubes estrangeiros.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ClubeSeed, JogadorSeed } from '../../packages/data/src/schema';
+import { api, LimiteAtingido, requisicoesUsadas } from './apifootball';
 
-const RAIZ = join(import.meta.dirname, '..', '..');
-const SEEDS = join(RAIZ, 'packages', 'data', 'seeds');
-const CACHE = join(RAIZ, 'scripts', '.cache', 'apifootball');
-mkdirSync(CACHE, { recursive: true });
-
-function chave(): string {
-  if (process.env.APIFOOTBALL_KEY) return process.env.APIFOOTBALL_KEY;
-  const f = join(RAIZ, 'scripts', '.env');
-  if (existsSync(f)) {
-    const m = readFileSync(f, 'utf8').match(/^\s*APIFOOTBALL_KEY\s*=\s*(.+?)\s*$/m);
-    if (m) return m[1].replace(/^["']|["']$/g, '');
-  }
-  throw new Error('Defina APIFOOTBALL_KEY em scripts/.env (veja o cabeçalho deste arquivo).');
-}
-
-class LimiteAtingido extends Error {}
-let restantes = Infinity;
-let usadas = 0;
-
-/** GET com cache em disco; não gasta cota com o que já foi baixado. */
-async function api<T>(caminho: string): Promise<T> {
-  const arq = join(CACHE, caminho.replace(/[^a-z0-9]+/gi, '_') + '.json');
-  if (existsSync(arq)) return JSON.parse(readFileSync(arq, 'utf8')) as T;
-  if (restantes <= 0) throw new LimiteAtingido();
-  let j: { errors?: Record<string, string> | unknown[]; response?: unknown } = {};
-  let erros = '';
-  for (let tentativa = 0; tentativa < 6; tentativa++) {
-    await new Promise((r) => setTimeout(r, 6500)); // plano gratuito: ~10 requisições/minuto
-    const res = await fetch('https://v3.football.api-sports.io' + caminho, { headers: { 'x-apisports-key': chave() } });
-    const rest = Number(res.headers.get('x-ratelimit-requests-remaining'));
-    if (Number.isFinite(rest)) restantes = rest;
-    j = (await res.json()) as typeof j;
-    erros = j.errors && !Array.isArray(j.errors) ? Object.values(j.errors).join(' ') : '';
-    // limite por minuto: espera e tenta de novo; limite diário: para (continua amanhã pelo cache)
-    if (/per-minute|per minute/i.test(erros)) {
-      await new Promise((r) => setTimeout(r, 61_000));
-      continue;
-    }
-    break;
-  }
-  if (/limit|quota|requests/i.test(erros)) throw new LimiteAtingido(erros);
-  if (erros) throw new Error(`API-Football: ${erros}`);
-  usadas++;
-  writeFileSync(arq, JSON.stringify(j));
-  return j as T;
-}
+const SEEDS = join(import.meta.dirname, '..', '..', 'packages', 'data', 'seeds');
 
 interface TimeApi {
   team: { id: number; name: string; code: string | null; country: string };
@@ -153,4 +108,4 @@ try {
   console.log('Limite diário da API atingido — rode de novo amanhã para continuar (o cache guarda o que já veio).');
 }
 writeFileSync(arqAssets, JSON.stringify(assets));
-console.log(`times casados: ${times} · fotos da API-Football: ${fotos} · requisições usadas agora: ${usadas}`);
+console.log(`times casados: ${times} · fotos da API-Football: ${fotos} · requisições usadas agora: ${requisicoesUsadas()}`);

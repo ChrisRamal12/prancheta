@@ -7,12 +7,13 @@
  *
  *   npx tsx scripts/import/enriquecer.ts      (lê e regrava packages/data/seeds/jogadores.json)
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ClubeSeed, JogadorSeed } from '../../packages/data/src/schema';
 import { getJSON } from './http';
 import { LIGA_PAIS, SELECOES } from './tabelas';
 import { aplicarCuradoria } from './curadoria';
+import { aplicarDesempenho, type AjusteDesempenho } from './desempenho';
 
 type Pos = JogadorSeed['pos'];
 type JogadorBase = JogadorSeed & { ovrSitelinks?: number; potSitelinks?: number };
@@ -269,5 +270,15 @@ if (process.argv[1]?.endsWith('enriquecer.ts')) {
   console.log(`posições corrigidas: ${r.posicoes} · jogadores com visualizações: ${r.comVisitas}`);
   const cur = aplicarCuradoria(jogadores);
   console.log(`curadoria: ${cur.aplicados} jogadores${cur.naoEncontrados.length ? ` · não encontrados: ${cur.naoEncontrados.join(', ')}` : ''}`);
+  // reavaliação por desempenho recente (scripts/import/desempenho.ts), sobre o overall recém-calculado
+  const arqDesempenho = join(dir, 'desempenho.json');
+  if (existsSync(arqDesempenho)) {
+    for (const j of jogadores as (JogadorSeed & { ovrAntesDesempenho?: number; potAntesDesempenho?: number })[]) {
+      delete j.ovrAntesDesempenho;
+      delete j.potAntesDesempenho;
+    }
+    const n = aplicarDesempenho(jogadores, (JSON.parse(readFileSync(arqDesempenho, 'utf8')) as { ajustes: Record<string, AjusteDesempenho> }).ajustes);
+    console.log(`desempenho: ${n} jogadores ajustados`);
+  }
   writeFileSync(join(dir, 'jogadores.json'), JSON.stringify(jogadores));
 }

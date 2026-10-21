@@ -46,6 +46,9 @@ export const JogadorSeed = z.object({
   /** overall/potencial da calibração só por sitelinks (antes do ajuste por visualizações; ver scripts/import/enriquecer.ts) */
   ovrSitelinks: z.number().optional(),
   potSitelinks: z.number().optional(),
+  /** overall/potencial antes da reavaliação por desempenho recente (scripts/import/desempenho.ts) */
+  ovrAntesDesempenho: z.number().optional(),
+  potAntesDesempenho: z.number().optional(),
   /** visualizações da Wikipedia (en + pt) nos 60 dias anteriores à coleta */
   visitas: z.number().int().nonnegative().optional(),
   /** fama: nº de wikis com artigo */

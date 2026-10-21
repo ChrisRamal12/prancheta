@@ -88,6 +88,12 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Voltar** no cabeçalho de todas as telas do jogo e **Sair da carreira** no Painel, na barra lateral e no menu "Mais" (salva e volta ao início).
 - Janelas (modais e a tela de dias) renderizadas no `body`, para não ficarem presas ao cabeçalho com desfoque.
 
+## Overall da Série A pelo desempenho de 2026 (21/10/2026)
+- `npm run import:desempenho` (`scripts/import/desempenho.ts`) reavalia os jogadores da Série A: papel no time (jogos como titular), gols e assistências, aproveitamento de defesas dos goleiros e posição do clube, com estatísticas da ESPN (temporada atual); nota média de 2024 da API-Football como histórico (`scripts/import/desempenho-apifootball.ts`; o plano gratuito só libera 2022–2024).
+- Pesquisa editorial (convocação de set/2026, artilharia, notas Sofascore, melhores por posição) fixa o overall dos destaques; as fontes ficam no script.
+- Piso de titular de Série A (63–66): os elencos dos clubes menores vinham subestimados (titulares com 48–60).
+- O resultado fica em `packages/data/seeds/desempenho.json` e é reaplicado pelo enriquecimento; o relatório por clube (antes, depois e motivo) está em `docs/DESEMPENHO.md`.
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |
