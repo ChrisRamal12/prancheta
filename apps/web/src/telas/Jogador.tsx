@@ -36,7 +36,7 @@ export default function Jogador() {
     { nome: 'Goleiro', idx: [18, 19, 20] },
   ];
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
       <Cartao className="lg:col-span-3">
         <div className="flex flex-wrap items-center gap-4">
           <Rosto id={j.asset} nac={j.nac} tamanho={84} />

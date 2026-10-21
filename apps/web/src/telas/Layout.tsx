@@ -4,43 +4,50 @@ import { useJogo } from '../store';
 import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
 import { BarraAvanco } from './BarraAvanco';
+import { Icone, type NomeIcone } from '../ui/icones';
 
-const ICONES: Record<string, string> = {
-  jogo: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
-  elenco: 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6',
-  tatica: 'M4 4h16v16H4zM12 4v16M4 12h16M8 8l1.5 1.5M16 15l1.5 1.5',
-  competicoes: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM5 5H3v2a3 3 0 003 3M19 5h2v2a3 3 0 01-3 3',
-  mercado: 'M4 7h16l-1.5 11a2 2 0 01-2 2h-9a2 2 0 01-2-2zM9 7V5a3 3 0 016 0v2',
-  mais: 'M5 12h.01M12 12h.01M19 12h.01',
-};
-
-function Icone({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={d} />
-    </svg>
-  );
+interface ItemNav {
+  to: string;
+  nome: string;
+  icone: NomeIcone;
 }
 
-const PRINCIPAIS = [
-  { to: '/jogo', nome: 'Painel', icone: 'jogo' },
+const PRINCIPAIS: ItemNav[] = [
+  { to: '/jogo', nome: 'Painel', icone: 'painel' },
   { to: '/elenco', nome: 'Elenco', icone: 'elenco' },
   { to: '/tatica', nome: 'Tática', icone: 'tatica' },
-  { to: '/competicoes', nome: 'Tabelas', icone: 'competicoes' },
+  { to: '/competicoes', nome: 'Tabelas', icone: 'tabelas' },
   { to: '/mercado', nome: 'Mercado', icone: 'mercado' },
 ];
 
-const SECUNDARIOS = [
-  { to: '/calendario', nome: 'Calendário' },
-  { to: '/base', nome: 'Base' },
-  { to: '/clube', nome: 'Clube, CT e finanças' },
-  { to: '/selecao', nome: 'Seleção' },
-  { to: '/carreira', nome: 'Carreira' },
-  { to: '/noticias', nome: 'Notícias' },
-  { to: '/historico', nome: 'História do mundo' },
-  { to: '/editor', nome: 'Editor de elencos' },
-  { to: '/ajustes', nome: 'Jogo e salvamento' },
+/** Grupos da barra lateral (Figma: Painel — desktop). */
+const GRUPOS: { nome: string; itens: ItemNav[] }[] = [
+  { nome: 'Clube', itens: [PRINCIPAIS[0], PRINCIPAIS[1], PRINCIPAIS[2], { to: '/base', nome: 'Base', icone: 'base' }, { to: '/clube', nome: 'Clube, CT e finanças', icone: 'clube' }] },
+  { nome: 'Competições', itens: [PRINCIPAIS[3], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }] },
+  { nome: 'Gestão', itens: [PRINCIPAIS[4], { to: '/selecao', nome: 'Seleção', icone: 'selecao' }, { to: '/carreira', nome: 'Carreira', icone: 'carreira' }, { to: '/noticias', nome: 'Notícias', icone: 'noticias' }] },
+  { nome: 'Mundo', itens: [{ to: '/historico', nome: 'História do mundo', icone: 'historia' }, { to: '/editor', nome: 'Editor de elencos', icone: 'editor' }, { to: '/ajustes', nome: 'Jogo e salvamento', icone: 'salvar' }] },
 ];
+
+const ITEM_LIGA: ItemNav = { to: '/liga', nome: 'Liga, chat e admin', icone: 'liga' };
+
+function LinkNav({ i, onClick }: { i: ItemNav; onClick?: () => void }) {
+  return (
+    <NavLink
+      to={i.to}
+      onClick={onClick}
+      className={({ isActive }) => `flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition ${isActive ? 'bg-canario-suave font-semibold text-canario' : 'text-giz-2 hover:bg-lousa-3 hover:text-giz'}`}
+    >
+      {({ isActive }) => (
+        <>
+          <span className={isActive ? 'text-canario' : 'text-giz-3'}>
+            <Icone nome={i.icone} />
+          </span>
+          {i.nome}
+        </>
+      )}
+    </NavLink>
+  );
+}
 
 export function Layout() {
   const r = useJogo((s) => s.resumo);
@@ -48,68 +55,93 @@ export function Layout() {
   const avisos = useJogo((s) => s.avisos);
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
-  const secundarios = modo === 'liga' ? [{ to: '/liga', nome: 'Liga, chat e admin' }, ...SECUNDARIOS] : SECUNDARIOS;
+  const grupos = modo === 'liga' ? [{ nome: 'Liga', itens: [ITEM_LIGA] }, ...GRUPOS] : GRUPOS;
+  const secundarios = grupos.flatMap((g) => g.itens).filter((i) => !PRINCIPAIS.includes(i));
   return (
-    <div className="mx-auto flex min-h-full max-w-7xl">
+    <div className="flex min-h-full">
       {/* barra lateral (desktop) */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-white/5 p-3 lg:flex">
-        <button className="mb-3 flex items-center gap-2 px-2 text-left" onClick={() => nav('/jogo')}>
-          <img src="/favicon.svg" className="h-8 w-8" alt="" />
-          <span className="titulo-placar text-2xl text-canario">Prancheta</span>
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-borda bg-lousa-2 px-4 py-5 lg:flex" aria-label="Menu">
+        <button className="mb-4 flex items-center gap-2.5 px-2 text-left" onClick={() => nav('/jogo')}>
+          <span className="titulo-placar flex h-8 w-8 items-center justify-center rounded-[9px] bg-canario text-2xl text-[#1a1600]">P</span>
+          <span className="titulo-placar text-[26px] leading-none tracking-wider text-giz">Prancheta</span>
         </button>
-        {[...PRINCIPAIS, ...secundarios].map((i) => (
-          <NavLink key={i.to} to={i.to} className={({ isActive }) => `rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-lousa-3 text-canario' : 'text-giz-2 hover:bg-lousa-2'}`}>
-            {i.nome}
-          </NavLink>
-        ))}
+        {(r?.clube || r?.selecao) && (
+          <div className="mb-2 flex items-center gap-3 rounded-xl border border-borda bg-lousa-3 p-3">
+            {r?.clube ? <Escudo id={r.clube.asset} cores={r.clube.cores} sigla={r.clube.sigla} tamanho={40} /> : r?.selecao && <Bandeira id={r.selecao.id} cores={r.selecao.cores} />}
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-sm font-semibold">{r?.clube?.curto ?? r?.selecao?.nome}</div>
+              <div className="truncate text-xs text-giz-3">{r?.clube && r?.selecao ? `e ${r.selecao.nome}` : modo === 'liga' ? 'Liga entre amigos' : 'Carreira solo'}</div>
+            </div>
+          </div>
+        )}
+        <nav className="flex flex-col gap-0.5">
+          {grupos.map((g) => (
+            <div key={g.nome} className="flex flex-col gap-0.5">
+              <div className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-giz-3">{g.nome}</div>
+              {g.itens.map((i) => (
+                <LinkNav key={i.to} i={i} />
+              ))}
+            </div>
+          ))}
+        </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-white/5 bg-lousa/90 backdrop-blur">
-          <div className="flex items-center gap-2 px-3 py-2 sm:px-4">
-            {r?.clube && <Escudo id={r.clube.asset} cores={r.clube.cores} sigla={r.clube.sigla} tamanho={30} />}
-            {!r?.clube && r?.selecao && <Bandeira id={r.selecao.id} cores={r.selecao.cores} />}
-            <div className="min-w-0 flex-1 leading-tight">
-              <div className="truncate text-sm font-semibold">{r?.clube?.curto ?? r?.selecao?.nome ?? 'Sem time'}</div>
-              <div className="truncate text-xs text-giz-3">
-                {r?.data} · {r?.clube ? dinheiro(r.clube.caixa) : ''} {r?.janelaAberta ? '· janela aberta' : ''}
+        <header className="sticky top-0 z-30 border-b border-borda bg-lousa/85 backdrop-blur-md">
+          <div className="mx-auto flex max-w-[1180px] items-center gap-2 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
+              {r?.clube && <Escudo id={r.clube.asset} cores={r.clube.cores} sigla={r.clube.sigla} tamanho={34} />}
+              {!r?.clube && r?.selecao && <Bandeira id={r.selecao.id} cores={r.selecao.cores} />}
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-sm font-semibold">{r?.clube?.curto ?? r?.selecao?.nome ?? 'Sem time'}</div>
+                <div className="truncate text-xs text-giz-3">
+                  {r?.data}
+                  {r?.clube ? ` · ${dinheiro(r.clube.caixa)}` : ''}
+                </div>
               </div>
+            </div>
+            <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
+              {r?.data && <span className="chip">{r.data}</span>}
+              {r?.clube && <span className="chip">Caixa {dinheiro(r.clube.caixa)}</span>}
+              {r?.janelaAberta && (
+                <span className="chip border-transparent bg-grama-suave text-grama">
+                  <span className="h-1.5 w-1.5 rounded-full bg-grama" /> Janela aberta
+                </span>
+              )}
             </div>
             <BarraAvanco />
           </div>
         </header>
-        <main className="flex-1 px-3 pb-24 pt-3 sm:px-4 lg:pb-6">
+        <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-10">
           <Outlet />
         </main>
       </div>
       {/* barra inferior (mobile) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-lousa-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação principal">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-borda bg-lousa-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden" aria-label="Navegação principal">
         <div className="mx-auto grid max-w-lg grid-cols-6">
           {PRINCIPAIS.map((i) => (
-            <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[10px] font-semibold ${isActive ? 'text-canario' : 'text-giz-3'}`}>
-              <Icone d={ICONES[i.icone]} />
+            <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${isActive ? 'text-canario' : 'text-giz-3'}`}>
+              <Icone nome={i.icone} />
               {i.nome}
             </NavLink>
           ))}
-          <button onClick={() => setMenu(true)} className="flex flex-col items-center gap-0.5 py-2 text-[10px] font-semibold text-giz-3">
-            <Icone d={ICONES.mais} />
+          <button onClick={() => setMenu(true)} className="flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium text-giz-3">
+            <Icone nome="mais" />
             Mais
           </button>
         </div>
       </nav>
       {menu && (
         <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onClick={() => setMenu(false)}>
-          <div className="cartao surgir absolute inset-x-2 bottom-20 p-2" onClick={(e) => e.stopPropagation()}>
+          <div className="cartao surgir absolute inset-x-3 bottom-24 grid grid-cols-1 gap-0.5 p-2" onClick={(e) => e.stopPropagation()}>
             {secundarios.map((i) => (
-              <NavLink key={i.to} to={i.to} onClick={() => setMenu(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-giz hover:bg-lousa-3">
-                {i.nome}
-              </NavLink>
+              <LinkNav key={i.to} i={i} onClick={() => setMenu(false)} />
             ))}
           </div>
         </div>
       )}
       <div className="pointer-events-none fixed inset-x-0 top-14 z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
         {avisos.map((a) => (
-          <div key={a.id} className={`surgir pointer-events-auto max-w-md rounded-xl px-4 py-2 text-sm font-medium shadow-lg ${a.tipo === 'erro' ? 'bg-tijolo text-white' : a.tipo === 'ok' ? 'bg-grama text-black' : 'bg-lousa-4 text-giz'}`}>
+          <div key={a.id} className={`surgir pointer-events-auto max-w-md rounded-xl px-4 py-2 text-sm font-medium shadow-lg ${a.tipo === 'erro' ? 'bg-tijolo text-white' : a.tipo === 'ok' ? 'bg-grama text-black' : 'border border-linha bg-lousa-3 text-giz'}`}>
             {a.texto}
           </div>
         ))}

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { COR_POS, corOvr } from './format';
+import { COR_POS } from './format';
 
 export function Cartao({ titulo, acao, children, className = '' }: { titulo?: ReactNode; acao?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`cartao p-3 sm:p-4 ${className}`}>
+    <section className={`cartao p-4 sm:p-5 ${className}`}>
       {(titulo || acao) && (
-        <header className="mb-2 flex items-center justify-between gap-2">
-          {titulo && <h2 className="titulo-placar text-lg text-giz">{titulo}</h2>}
+        <header className="mb-3 flex items-center justify-between gap-2">
+          {titulo && <h2 className="titulo-placar titulo-cartao text-xl text-giz">{titulo}</h2>}
           {acao}
         </header>
       )}
@@ -23,9 +23,11 @@ export function PosBadge({ pos }: { pos: string }) {
   );
 }
 
+/** Selo de overall (Figma "Selo OVR"): ≥80 canário sólido, 72–79 verde, 62–71 neutro, abaixo apagado. */
 export function Ovr({ v, grande = false }: { v: number; grande?: boolean }) {
+  const faixa = v >= 80 ? 'bg-canario text-[#1a1600]' : v >= 72 ? 'bg-grama-suave text-grama' : v >= 62 ? 'bg-lousa-4 text-giz' : 'bg-fundo-inset text-giz-3';
   return (
-    <span className={`num inline-flex items-center justify-center rounded-md font-extrabold ${grande ? 'h-11 w-11 text-2xl' : 'h-7 w-8 text-base'}`} style={{ background: corOvr(v) + '22', color: corOvr(v), border: `1px solid ${corOvr(v)}66` }}>
+    <span className={`num inline-flex items-center justify-center rounded-lg font-bold ${faixa} ${grande ? 'h-12 w-12 text-2xl' : 'h-7 w-10 text-lg'}`} title={`Overall ${v}`}>
       {v}
     </span>
   );
@@ -33,9 +35,9 @@ export function Ovr({ v, grande = false }: { v: number; grande?: boolean }) {
 
 export function Barra({ v, max = 100, cor, alto = false }: { v: number; max?: number; cor?: string; alto?: boolean }) {
   const p = Math.max(0, Math.min(100, (v / max) * 100));
-  const c = cor ?? (p >= 75 ? '#4fd18b' : p >= 50 ? '#ffd400' : p >= 30 ? '#ffb37a' : '#ff6b4a');
+  const c = cor ?? (p >= 75 ? '#2bd576' : p >= 50 ? '#ffd400' : p >= 30 ? '#ffb37a' : '#ff5a47');
   return (
-    <div className={`w-full overflow-hidden rounded-full bg-black/30 ${alto ? 'h-2.5' : 'h-1.5'}`} role="meter" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}>
+    <div className={`w-full overflow-hidden rounded-full bg-fundo-inset ${alto ? 'h-2.5' : 'h-1.5'}`} role="meter" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}>
       <div className="h-full rounded-full transition-all" style={{ width: `${p}%`, background: c }} />
     </div>
   );
@@ -50,7 +52,7 @@ export function Abas<T extends string>({ abas, atual, onChange }: { abas: { id: 
           role="tab"
           aria-selected={a.id === atual}
           onClick={() => onChange(a.id)}
-          className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${a.id === atual ? 'bg-canario text-black' : 'bg-lousa-3 text-giz-2 hover:bg-lousa-4'}`}
+          className={`relative shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition ${a.id === atual ? 'bg-canario text-[#1a1600]' : 'border border-borda bg-lousa-2 text-giz-2 hover:bg-lousa-3 hover:text-giz'}`}
         >
           {a.nome}
           {!!a.badge && <span className="ml-1.5 rounded-full bg-tijolo px-1.5 text-[10px] text-white">{a.badge}</span>}

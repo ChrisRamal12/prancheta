@@ -17,7 +17,7 @@ export default function Calendario() {
     porMes.get(k)!.push(f);
   }
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
       <Cartao titulo="Calendário do meu time" className="lg:col-span-2">
         {!dados.length && <Vazio>Sem jogos.</Vazio>}
         {[...porMes.entries()].map(([mes, js]) => (

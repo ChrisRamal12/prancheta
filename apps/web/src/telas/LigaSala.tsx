@@ -57,7 +57,7 @@ export default function LigaSala() {
   if (!liga) return <Cartao titulo="Liga"><p className="text-sm text-giz-2">Abra uma liga pela tela de ligas.</p></Cartao>;
   const link = `${location.origin}${location.pathname}#/convite/${liga.codigo}`;
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
       <div className="space-y-3 lg:col-span-2">
         <Cartao titulo={liga.nome} acao={<span className="text-xs text-giz-3">turno {liga.turno} · {liga.modo === 'exclusivo' ? 'clube OU seleção' : 'clube + seleção'}</span>}>
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

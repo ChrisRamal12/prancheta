@@ -15,6 +15,7 @@ import {
   fmtDate,
   groupStandings,
   isClubHuman,
+  mediaMoralClube,
   isNationHuman,
   montarInput,
   NOMES_ESTRUTURA,
@@ -222,6 +223,20 @@ function resumo(w: WorldState, h: string) {
     }
   }
   const jogoHoje = proximo && proximo.dia === w.dia ? proximo.id : undefined;
+  // forma recente do meu time principal (últimos 5 jogos já disputados)
+  const alvoForma = club?.id ?? nation?.id;
+  const forma: ('V' | 'E' | 'D')[] = [];
+  if (alvoForma) {
+    const jogados = Object.values(w.fixtures)
+      .filter((f) => f.res && (f.casa === alvoForma || f.fora === alvoForma) && !w.comps[f.comp]?.base)
+      .sort((a, b) => b.dia - a.dia)
+      .slice(0, 5);
+    for (const f of jogados.reverse()) {
+      const meus = f.casa === alvoForma ? f.res!.gc : f.res!.gf;
+      const deles = f.casa === alvoForma ? f.res!.gf : f.res!.gc;
+      forma.push(meus > deles ? 'V' : meus === deles ? 'E' : 'D');
+    }
+  }
   const naoLidas = w.noticias.filter((n) => n.humanos?.includes(h) && n.dia >= w.dia - 7).length;
   const pendencias = {
     ofertasRecebidas: Object.values(w.ofertas).filter((o) => o.aguardaHumano === 'vendedor' && o.para === club?.id).length,
@@ -250,12 +265,15 @@ function resumo(w: WorldState, h: string) {
           divida: club.fin.divida,
           confianca: Math.round(club.diretoria.confianca),
           humorTorcida: Math.round(club.organizada.humor),
+          moral: Math.round(mediaMoralClube(w, club)),
+          estadio: club.estadio.nome,
           asset: club.asset,
         }
       : null,
     selecao: nation ? { id: nation.id, nome: nation.nome, cores: nation.cores, ranking: nation.posRanking, confianca: Math.round(nation.confianca) } : null,
     proximo: proximo ? fixtureView(w, proximo) : null,
     jogoHoje,
+    forma,
     naoLidas,
     pendencias,
     janelaAberta: w.janelaAberta,

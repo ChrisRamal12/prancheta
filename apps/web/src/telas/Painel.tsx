@@ -1,3 +1,4 @@
+import type React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
 import { useView } from '../ui/hooks';
@@ -16,30 +17,47 @@ export function TimeMini({ t, tamanho = 28, nome = true }: { t: TimeRef; tamanho
 }
 
 export function LinhaJogo({ f, onClick }: { f: FixtureView; onClick?: () => void }) {
+  // f.data vem como "dom, 11/jan/2026" (ou "11/jan/2026")
+  const [semana, resto] = f.data.includes(',') ? f.data.split(/,\s*/) : ['', f.data];
+  const [dia, mes] = resto.split('/');
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5">
-      <span className="w-14 shrink-0 text-[11px] text-giz-3">{f.data.replace(/\/\d{4}$/, '')}</span>
-      <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-right">
-        <span className="truncate">{f.casa.nome}</span>
-        <TimeMini t={f.casa} tamanho={20} nome={false} />
+    <button onClick={onClick} className="linha-lista flex w-full min-w-0 items-center gap-2 px-2.5 py-2.5 text-left text-sm transition hover:bg-lousa-4 sm:gap-3 sm:px-3">
+      <span className="flex h-11 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[10px] bg-fundo-inset leading-none" title={f.data}>
+        <span className="text-[10px] font-semibold uppercase text-giz-3">{semana || mes}</span>
+        <span className="num text-lg font-bold text-giz">{dia}</span>
       </span>
-      <span className="num w-14 shrink-0 text-center text-base font-bold">
+      <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right">
+        <span className={`truncate font-medium ${f.casa.humano ? 'text-canario' : ''}`}>
+          <span className="sm:hidden">{f.casa.sigla}</span>
+          <span className="hidden sm:inline">{f.casa.nome}</span>
+        </span>
+        <TimeMini t={f.casa} tamanho={24} nome={false} />
+      </span>
+      <span className="num w-14 shrink-0 text-center text-lg font-bold">
         {f.res ? (
           <>
             {f.res.gc}–{f.res.gf}
             {f.res.pc !== undefined && <span className="block text-[10px] font-normal text-giz-3">({f.res.pc}–{f.res.pf} pên.)</span>}
           </>
         ) : (
-          <span className="text-giz-3">×</span>
+          <span className="text-sm text-giz-3">×</span>
         )}
       </span>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <TimeMini t={f.fora} tamanho={20} nome={false} />
-        <span className="truncate">{f.fora.nome}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <TimeMini t={f.fora} tamanho={24} nome={false} />
+        <span className={`truncate font-medium ${f.fora.humano ? 'text-canario' : ''}`}>
+          <span className="sm:hidden">{f.fora.sigla}</span>
+          <span className="hidden sm:inline">{f.fora.nome}</span>
+        </span>
       </span>
-      <span className="hidden w-24 shrink-0 truncate text-right text-[11px] text-giz-3 sm:block">{f.compNome}</span>
+      <span className="hidden w-28 shrink-0 truncate text-right text-xs text-giz-3 sm:block">{f.compNome}</span>
     </button>
   );
+}
+
+/** Mistura a cor do clube com o fundo para o degradê do destaque (mantém o texto legível). */
+function tom(cor: string, forca = 0.45): string {
+  return `color-mix(in srgb, ${cor} ${Math.round(forca * 100)}%, #0e1512)`;
 }
 
 function ProximoJogo() {
@@ -48,34 +66,91 @@ function ProximoJogo() {
   const p = r?.proximo;
   if (!p) return <Cartao titulo="Próximo jogo"><Vazio>Nenhum jogo agendado.</Vazio></Cartao>;
   const hoje = r?.jogoHoje === p.id;
-  return (
-    <Cartao titulo={hoje ? 'Jogo hoje!' : 'Próximo jogo'} acao={<span className="text-xs text-giz-3">{p.compNome} · {p.fase}{p.grupo ? ` · ${p.grupo}` : ''}</span>}>
-      <div className="flex items-center justify-between gap-2 py-2">
-        <div className="flex flex-1 flex-col items-center gap-1 text-center">
-          <TimeMini t={p.casa} tamanho={56} nome={false} />
-          <span className={`text-sm font-semibold ${p.casa.humano ? 'text-canario' : ''}`}>{p.casa.nome}</span>
-        </div>
-        <div className="text-center">
-          <div className="titulo-placar text-3xl text-giz-3">×</div>
-          <div className="text-xs text-giz-2">{p.data}</div>
-          {p.classico && <div className="mt-1 rounded-full bg-tijolo/20 px-2 text-[11px] font-bold text-tijolo">CLÁSSICO</div>}
-        </div>
-        <div className="flex flex-1 flex-col items-center gap-1 text-center">
-          <TimeMini t={p.fora} tamanho={56} nome={false} />
-          <span className={`text-sm font-semibold ${p.fora.humano ? 'text-canario' : ''}`}>{p.fora.nome}</span>
-        </div>
+  const lado = (t: TimeRef, direita: boolean) => (
+    <div className={`flex min-w-0 flex-1 items-center gap-3 sm:gap-4 ${direita ? 'flex-row-reverse text-right' : ''}`}>
+      <TimeMini t={t} tamanho={64} nome={false} />
+      <div className="min-w-0">
+        <div className={`titulo-placar truncate text-xl sm:text-3xl ${t.humano ? 'text-canario' : 'text-giz'}`}>{t.nome}</div>
+        <div className="text-xs text-giz-3">{t.id === p.casa.id ? 'mandante' : 'visitante'}</div>
       </div>
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
+    </div>
+  );
+  return (
+    <section
+      className="relative overflow-hidden rounded-[20px] border border-borda p-5 sm:p-7"
+      style={{ background: `linear-gradient(100deg, ${tom(p.casa.cores[0])} 0%, #141d19 42%, #141d19 58%, ${tom(p.fora.cores[0])} 100%)` }}
+    >
+      <div className="mb-5 flex flex-wrap items-center gap-2.5">
+        <span className={`rounded-full px-3 py-1 text-xs font-bold tracking-wide ${hoje ? 'bg-canario text-[#1a1600]' : 'bg-black/30 text-giz'}`}>{hoje ? 'JOGO HOJE' : 'PRÓXIMO JOGO'}</span>
+        {p.classico && <span className="rounded-full bg-tijolo px-3 py-1 text-xs font-bold tracking-wide text-white">CLÁSSICO</span>}
+        <span className="text-sm text-giz-2">
+          {p.compNome} · {p.fase}
+          {p.grupo ? ` · ${p.grupo}` : ''}
+        </span>
+      </div>
+      <div className="flex items-center gap-3 sm:gap-6">
+        {lado(p.casa, false)}
+        <div className="shrink-0 text-center">
+          <div className="titulo-placar text-3xl text-canario sm:text-4xl">{hoje ? 'HOJE' : p.data.replace(/^\w+,\s*/, '').replace(/\/\d{4}$/, '')}</div>
+          <div className="text-xs text-giz-3">{p.data.split(',')[0]}</div>
+        </div>
+        {lado(p.fora, true)}
+      </div>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button className="btn btn-sec" onClick={() => nav(r?.selecao && (p.casa.id === r.selecao.id || p.fora.id === r.selecao.id) ? '/tatica-selecao' : '/tatica')}>
           Escalação e tática
         </button>
         {hoje && (
-          <button className="btn btn-primario" onClick={() => nav(`/partida/${p.id}`)}>
+          <button className="btn btn-primario px-5" onClick={() => nav(`/partida/${p.id}`)}>
             Ir para o jogo
           </button>
         )}
       </div>
-    </Cartao>
+    </section>
+  );
+}
+
+function Indicador({ rotulo, valor, sub, cor = 'text-giz' }: { rotulo: string; valor: React.ReactNode; sub?: React.ReactNode; cor?: string }) {
+  return (
+    <div className="cartao px-4 py-3.5 sm:px-5 sm:py-4">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-giz-3">{rotulo}</div>
+      <div className={`num mt-1 text-[28px] font-bold leading-tight sm:text-4xl ${cor}`}>{valor}</div>
+      {sub && <div className="mt-0.5 truncate text-xs text-giz-2">{sub}</div>}
+    </div>
+  );
+}
+
+function Indicadores() {
+  const r = useJogo((s) => s.resumo);
+  if (!r?.coach) return null;
+  const forma = r.forma ?? [];
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Indicador
+        rotulo="Forma recente"
+        valor={
+          forma.length ? (
+            <span className="flex gap-1">
+              {forma.map((x, i) => (
+                <span key={i} className={`inline-flex h-8 w-7 items-center justify-center rounded-md text-base ${x === 'V' ? 'bg-grama-suave text-grama' : x === 'E' ? 'bg-lousa-4 text-giz-2' : 'bg-tijolo-suave text-tijolo'}`}>
+                  {x}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-giz-3">—</span>
+          )
+        }
+        sub={forma.length ? 'últimos jogos' : 'temporada começando'}
+      />
+      {r.clube ? (
+        <Indicador rotulo="Moral do elenco" valor={`${r.clube.moral}%`} sub={r.clube.moral >= 70 ? 'grupo confiante' : r.clube.moral >= 50 ? 'clima normal' : 'ambiente pesado'} cor={r.clube.moral >= 70 ? 'text-grama' : r.clube.moral >= 50 ? 'text-giz' : 'text-tijolo'} />
+      ) : (
+        <Indicador rotulo="Ranking FIFA" valor={`${r.selecao?.ranking ?? '—'}º`} sub={r.selecao?.nome} />
+      )}
+      {r.clube ? <Indicador rotulo="Caixa" valor={dinheiro(r.clube.caixa)} sub={<>dívida <span className="text-tijolo">{dinheiro(r.clube.divida)}</span></>} /> : <Indicador rotulo="Federação" valor={`${r.selecao?.confianca ?? 0}%`} sub="confiança" />}
+      <Indicador rotulo="Reputação" valor={r.coach.rep} sub={r.coach.rep >= 80 ? 'treinador de elite' : r.coach.rep >= 60 ? 'treinador nacional' : 'em ascensão'} cor="text-canario" />
+    </div>
   );
 }
 
@@ -84,7 +159,7 @@ function Situacao() {
   if (!r?.coach) return null;
   return (
     <Cartao titulo="Situação">
-      <div className="space-y-2.5 text-sm">
+      <div className="space-y-3.5 text-sm">
         {r.clube && (
           <>
             <Linha rotulo="Diretoria" v={r.clube.confianca} />
@@ -114,9 +189,9 @@ function Situacao() {
 function Linha({ rotulo, v }: { rotulo: string; v: number }) {
   return (
     <div>
-      <div className="mb-1 flex justify-between text-xs text-giz-2">
+      <div className="mb-1.5 flex justify-between text-[13px] text-giz-2">
         <span>{rotulo}</span>
-        <span className="num">{Math.round(v)}%</span>
+        <span className="num text-[15px] font-bold text-giz">{Math.round(v)}%</span>
       </div>
       <Barra v={v} />
     </div>
@@ -138,7 +213,7 @@ function CaixaEntrada() {
       {vazio && <Vazio>Nada pendente. Bom trabalho, professor.</Vazio>}
       <div className="space-y-3">
         {entrevista && (
-          <div className="rounded-xl bg-lousa-3/60 p-3">
+          <div className="linha-lista p-3.5">
             <div className="etiqueta mb-1">Coletiva de imprensa</div>
             <p className="mb-2 text-sm italic">“{entrevista.pergunta}”</p>
             <div className="flex flex-col gap-1.5">
@@ -181,7 +256,7 @@ function CaixaEntrada() {
           </div>
         )}
         {recebidas.length > 0 && (
-          <button className="flex w-full items-center justify-between rounded-xl bg-lousa-3/60 p-3 text-left text-sm" onClick={() => nav('/mercado?aba=negociacoes')}>
+          <button className="flex w-full items-center justify-between linha-lista p-3.5 text-left text-sm" onClick={() => nav('/mercado?aba=negociacoes')}>
             <span>
               <b>{recebidas.length}</b> proposta(s) por jogadores seus
             </span>
@@ -189,7 +264,7 @@ function CaixaEntrada() {
           </button>
         )}
         {negociando.length > 0 && (
-          <button className="flex w-full items-center justify-between rounded-xl bg-lousa-3/60 p-3 text-left text-sm" onClick={() => nav('/mercado?aba=negociacoes')}>
+          <button className="flex w-full items-center justify-between linha-lista p-3.5 text-left text-sm" onClick={() => nav('/mercado?aba=negociacoes')}>
             <span>
               <b>{negociando.length}</b> negociação(ões) aguardando você
             </span>
@@ -204,13 +279,13 @@ function CaixaEntrada() {
 function Noticias() {
   const { dados } = useView('noticias', { limite: 8 });
   return (
-    <Cartao titulo="Notícias" acao={<Link className="text-xs text-canario" to="/noticias">ver todas</Link>}>
+    <Cartao titulo="Notícias" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/noticias">ver todas →</Link>}>
       {!dados?.length && <Vazio>Sem notícias.</Vazio>}
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {dados?.slice(0, 7).map((n) => (
           <li key={n.id} className="text-sm">
             <div className="flex gap-2">
-              <span className="w-12 shrink-0 text-[11px] text-giz-3">{n.data}</span>
+              <span className="num w-12 shrink-0 pt-0.5 text-sm font-semibold uppercase text-giz-3">{n.data}</span>
               <div className="min-w-0">
                 <div className={`font-semibold ${n.minha ? 'text-giz' : 'text-giz-2'}`}>{n.titulo}</div>
                 <div className="line-clamp-2 text-xs text-giz-3">{n.texto}</div>
@@ -231,14 +306,18 @@ function MeusJogos() {
   const passados = dados.filter((f) => f.res).slice(-5).reverse();
   const futuros = dados.filter((f) => !f.res && f.dia >= (r?.dia ?? 0)).slice(0, 4);
   return (
-    <Cartao titulo="Meus jogos" acao={<Link className="text-xs text-canario" to="/calendario">calendário</Link>}>
-      {futuros.map((f) => (
-        <LinhaJogo key={f.id} f={f} />
-      ))}
-      {passados.length > 0 && <div className="etiqueta mt-2 px-2">Últimos resultados</div>}
-      {passados.map((f) => (
-        <LinhaJogo key={f.id} f={f} onClick={() => nav(`/partida/${f.id}`)} />
-      ))}
+    <Cartao titulo="Meus jogos" acao={<Link className="text-xs font-semibold text-canario hover:underline" to="/calendario">calendário →</Link>}>
+      <div className="space-y-2">
+        {futuros.map((f) => (
+          <LinhaJogo key={f.id} f={f} />
+        ))}
+      </div>
+      {passados.length > 0 && <div className="etiqueta mb-2 mt-4 px-1">Últimos resultados</div>}
+      <div className="space-y-2">
+        {passados.map((f) => (
+          <LinhaJogo key={f.id} f={f} onClick={() => nav(`/partida/${f.id}`)} />
+        ))}
+      </div>
     </Cartao>
   );
 }
@@ -257,15 +336,22 @@ export default function Painel() {
     );
   }
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
-      <div className="space-y-3 lg:col-span-2">
-        <ProximoJogo />
-        <CaixaEntrada />
-        <MeusJogos />
+    <div className="space-y-4">
+      <div>
+        <div className="text-sm text-giz-3">Bom trabalho, {r.coach.nome.split(' ')[0]}</div>
+        <h1 className="titulo-placar text-4xl text-giz">Painel</h1>
       </div>
-      <div className="space-y-3">
-        <Situacao />
-        <Noticias />
+      <ProximoJogo />
+      <Indicadores />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          <CaixaEntrada />
+          <MeusJogos />
+        </div>
+        <div className="min-w-0 space-y-4">
+          <Situacao />
+          <Noticias />
+        </div>
       </div>
     </div>
   );
