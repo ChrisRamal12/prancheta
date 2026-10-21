@@ -1,0 +1,31 @@
+{
+  "name": "prancheta",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @prancheta/web",
+    "build": "npm run typecheck && npm run build -w @prancheta/web",
+    "typecheck": "tsc -p packages/engine && tsc -p packages/data && tsc -p apps/web",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "import:data": "tsx scripts/import/index.ts",
+    "build:world": "tsx scripts/build-world.ts",
+    "assets:local": "tsx scripts/download-assets.ts",
+    "sim:20": "tsx scripts/simulate-seasons.ts 20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.13.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.72.0",
+    "vitest": "^3.2.7"
+  }
+}

@@ -1,0 +1,136 @@
+import type { Escalacao, MatchResult, Pos, Tatica } from '../types';
+
+/** Snapshot de um jogador para a partida (independente do estado do mundo). */
+export interface MatchPlayer {
+  id: string;
+  nome: string;
+  num: number;
+  pos: Pos;
+  posSec: Pos[];
+  a: number[];
+  cond: number;
+  moral: number;
+  forma: number;
+  temp: number; // temperamento 1-20
+  pres: number; // pressão 1-20
+  gk: boolean;
+}
+
+export interface TeamSheet {
+  id: string;
+  nome: string;
+  sigla: string;
+  cores: [string, string];
+  tatica: Tatica;
+  escalacao: Escalacao;
+  jogadores: Record<string, MatchPlayer>;
+  /** controle: IA faz substituições? */
+  ia: boolean;
+  /** força de vínculo/entrosamento 0-1 (seleções e elencos novos) */
+  entrosamento: number;
+}
+
+export interface MatchContext {
+  seed: string;
+  neutro: boolean;
+  /** precisa de vencedor (prorrogação/pênaltis) */
+  decisivo: boolean;
+  prorrogacao: boolean;
+  /** placar agregado do jogo de ida (casa do jogo atual, fora do jogo atual) */
+  agregado?: [number, number];
+  /** fator de mando (0 = neutro) */
+  mando: number;
+  classico: boolean;
+  /** número máximo de substituições */
+  maxSubs: number;
+  /** guardar eventos para visualização */
+  eventos: boolean;
+}
+
+export interface MatchInput {
+  casa: TeamSheet;
+  fora: TeamSheet;
+  ctx: MatchContext;
+}
+
+export type EventKind =
+  | 'inicio'
+  | 'intervalo'
+  | 'reinicio'
+  | 'fim'
+  | 'passe'
+  | 'passe_longo'
+  | 'conducao'
+  | 'drible'
+  | 'drible_falha'
+  | 'desarme'
+  | 'interceptacao'
+  | 'cruzamento'
+  | 'chute'
+  | 'defesa'
+  | 'gol'
+  | 'fora'
+  | 'bloqueio'
+  | 'falta'
+  | 'amarelo'
+  | 'vermelho'
+  | 'escanteio'
+  | 'tiro_meta'
+  | 'lateral'
+  | 'impedimento'
+  | 'penalti'
+  | 'substituicao'
+  | 'lesao'
+  | 'tatica'
+  | 'prorrogacao'
+  | 'disputa_penaltis'
+  | 'penalti_disputa'
+  | 'saida_bola'
+  | 'afastamento';
+
+export interface MatchEvent {
+  /** segundo de jogo (contínuo, inclui acréscimos) */
+  t: number;
+  /** minuto exibido */
+  min: number;
+  k: EventKind;
+  /** time (0 casa, 1 fora) */
+  tm: 0 | 1;
+  /** jogador (id) */
+  p?: string;
+  /** alvo/recebedor (id) */
+  r?: string;
+  /** posição da bola no início (coords absolutas: x 0-105 casa→fora, y 0-68) */
+  x: number;
+  y: number;
+  /** posição final da bola */
+  x2?: number;
+  y2?: number;
+  /** extra (xG, resultado do pênalti, etc.) */
+  v?: number;
+  txt?: string;
+}
+
+export type MatchCommand =
+  | { tipo: 'sub'; time: 0 | 1; sai: string; entra: string }
+  | { tipo: 'tatica'; time: 0 | 1; tatica: Partial<Tatica> }
+  | { tipo: 'troca_posicao'; time: 0 | 1; a: string; b: string };
+
+/** Comando registrado com o passo do simulador em que deve ser aplicado. */
+export interface TimedCommand {
+  passo: number;
+  cmd: MatchCommand;
+}
+
+export interface MatchOutput {
+  res: MatchResult;
+  eventos: MatchEvent[];
+  /** minutos jogados por jogador */
+  minutos: Record<string, number>;
+  /** condição final por jogador */
+  condFinal: Record<string, number>;
+  /** quem jogou de cada time */
+  participantes: [string[], string[]];
+  /** quem foi expulso */
+  expulsos: string[];
+}

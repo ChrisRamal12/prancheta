@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+*.log
+.vite/
+playwright-report/
+test-results/
+# imagens reais (escudos/fotos) baixadas localmente — nunca versionar
+apps/web/public/assets-local/
+scripts/.cache/
+.vercel
