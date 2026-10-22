@@ -3,12 +3,13 @@ import { Carregamento } from './ui/Carregamento';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { gravarSessao, lerSessao, useJogo } from './store';
 import { carregarSaveNoMotor } from './persist';
-import { Layout } from './telas/Layout';
 import { Inicio } from './telas/Inicio';
-import { NovoJogo } from './telas/NovoJogo';
 import { Carregando } from './ui/comp';
 import { usePresenca } from './liga/telemetria';
 
+// estrutura do jogo e tela de novo jogo sob demanda: a tela inicial abre só com o essencial
+const Layout = lazy(() => import('./telas/Layout').then((m) => ({ default: m.Layout })));
+const NovoJogo = lazy(() => import('./telas/NovoJogo').then((m) => ({ default: m.NovoJogo })));
 const Painel = lazy(() => import('./telas/Painel'));
 const Elenco = lazy(() => import('./telas/Elenco'));
 const Jogador = lazy(() => import('./telas/Jogador'));
