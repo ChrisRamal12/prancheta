@@ -129,6 +129,9 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Comparar jogadores** (ficha de qualquer jogador → "⇆ Comparar"): até 4 lado a lado, overall na posição escolhida, atributos com o melhor de cada linha destacado, valor, salário, contrato, potencial e temporada; jogadores de outros clubes aparecem como os olheiros os enxergam (faixas). Já abre com os melhores do meu elenco na posição.
 - **Campinho da tática** mostra o desenho "com a bola" / "sem a bola": lateral de apoio sobe ao meio, ponta invertido fecha, falso 9 recua, box-to-box/meia atacante avançam; mentalidade, linha e largura também movem o time (com animação). Na partida 2D os papéis agora mudam o posicionamento com a bola (a IA usa o papel padrão, então a calibração ficou idêntica).
 
+- **Cartão do dia** no painel (lugar do "próximo jogo" quando não é dia de jogo): data grande, e conforme o dia — o jogo de ontem com placar e vitória/empate/derrota (rever partida, tabela), a manchete do dia (sua ou uma grande transferência) ou o treino do dia (pelo treino coletivo do clube; recuperação depois de jogo) — e "Próximo jogo em N dias". Setas ‹ agora › folheiam a agenda (dias passados e futuros) e o contador mostra jogos disputados/total da temporada.
+- **Passar os dias no próprio cartão:** "Próxima partida" anda um dia por vez até o jogo (com "Parar"), parando antes na abertura/fechamento da janela, convite de emprego ou proposta de SAF; "+1 dia" anda um. A janela "Passando os dias" saiu.
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

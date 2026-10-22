@@ -573,6 +573,72 @@ function resumoDias(w: WorldState, h: string, a: { de: number; ate: number }) {
   return out;
 }
 
+/**
+ * Cartão do dia (painel): o que aconteceu ou vai acontecer num dia — meus jogos, o jogo de ontem,
+ * a próxima partida, o treino e a manchete do dia. `dia` ausente = hoje.
+ */
+function diaAgenda(w: WorldState, h: string, a: { dia?: number }) {
+  const coach = meuCoach(w, h);
+  const club = coach?.clube ? w.clubs[coach.clube] : undefined;
+  const meus = new Set([coach?.clube, coach?.selecao].filter(Boolean) as string[]);
+  const meusJogos = Object.values(w.fixtures)
+    .filter((f) => (meus.has(f.casa) || meus.has(f.fora)) && !w.comps[f.comp]?.base && w.comps[f.comp]?.ano === w.ano)
+    .sort((x, y) => x.dia - y.dia);
+  const inicio = Math.min(w.dia, meusJogos[0]?.dia ?? w.dia);
+  const fim = Math.max(w.dia, meusJogos[meusJogos.length - 1]?.dia ?? w.dia);
+  const dia = Math.max(inicio, Math.min(fim, a.dia ?? w.dia));
+  const doDia = meusJogos.filter((f) => f.dia === dia);
+  const ontem = meusJogos.filter((f) => f.dia === dia - 1 && f.res).at(-1);
+  const prox = meusJogos.find((f) => f.dia > dia || (f.dia === dia && !f.res));
+  const civ = toCivil(dia);
+  const lado = (f: Fixture) => (meus.has(f.casa) ? 0 : 1);
+  const resultado = (f: Fixture): 'vitoria' | 'empate' | 'derrota' | null => {
+    if (!f.res) return null;
+    const [eu, eles] = lado(f) === 0 ? [f.res.gc, f.res.gf] : [f.res.gf, f.res.gc];
+    if (eu === eles && f.res.pc !== undefined) {
+      const [pe, pd] = lado(f) === 0 ? [f.res.pc, f.res.pf ?? 0] : [f.res.pf ?? 0, f.res.pc];
+      return pe > pd ? 'vitoria' : 'derrota';
+    }
+    return eu > eles ? 'vitoria' : eu < eles ? 'derrota' : 'empate';
+  };
+  const jogoComResultado = (f: Fixture) => ({ f: fixtureView(w, f), lado: lado(f), resultado: resultado(f) });
+  // manchete do dia: minha primeiro; senão, a maior transferência ou notícia geral
+  const noticias = w.noticias.filter((n) => n.dia === dia);
+  const minha = noticias.filter((n) => n.humanos?.includes(h) && n.tipo !== 'diretoria').at(-1);
+  const transf = w.transferencias.filter((t) => t.dia === dia).sort((x, y) => (meus.has(y.para) ? 1e12 : y.valor) - (meus.has(x.para) ? 1e12 : x.valor))[0];
+  const geral = noticias.filter((n) => n.tipo === 'titulo' || n.tipo === 'geral').at(-1);
+  const manchete = minha
+    ? { tipo: minha.tipo, titulo: minha.titulo, texto: minha.texto, minha: true }
+    : transf && (transf.valor >= 20_000_000 || meus.has(transf.para))
+      ? { tipo: 'mercado', titulo: `${transf.para ? nomeTime(w, transf.para) : ''} fecha com ${transf.nome}`, texto: `${transf.de ? `Sai do ${nomeTime(w, transf.de)}` : 'Chega sem clube'}${transf.valor ? ` por ${fmtDinheiroCurto(transf.valor)}` : ''}.`, minha: meus.has(transf.para) }
+      : geral
+        ? { tipo: geral.tipo, titulo: geral.titulo, texto: geral.texto, minha: false }
+        : null;
+  const jogados = meusJogos.filter((f) => f.dia <= dia).length;
+  return {
+    dia,
+    hoje: w.dia,
+    inicio,
+    fim,
+    d: civ.d,
+    mes: civ.m,
+    ano: civ.y,
+    semana: fmtDate(dia, { semana: true }).split(',')[0],
+    jogos: doDia.map(jogoComResultado),
+    ontem: ontem ? jogoComResultado(ontem) : null,
+    proximo: prox ? { ...jogoComResultado(prox), dias: prox.dia - dia } : null,
+    manchete,
+    treino: club?.treino ?? null,
+    jogados,
+    total: meusJogos.length,
+  };
+}
+
+/** "R$ 35 mi" para manchetes. */
+function fmtDinheiroCurto(v: number): string {
+  return v >= 1_000_000 ? `R$ ${Math.round(v / 100_000) / 10} mi` : `R$ ${Math.round(v / 1000)} mil`;
+}
+
 function caixaEntrada(w: WorldState, h: string) {
   const coach = meuCoach(w, h);
   const club = coach?.clube ? w.clubs[coach.clube] : undefined;
@@ -965,6 +1031,7 @@ void faseAlcancada;
 export const VIEWS = {
   resumo,
   resumoDias,
+  diaAgenda,
   elenco,
   jogador,
   comparar,

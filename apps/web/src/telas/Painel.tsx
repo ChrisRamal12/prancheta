@@ -8,6 +8,7 @@ import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
 import type { FixtureView, TimeRef } from '../engine/views';
 import { DiaDeJogo } from './DiaDeJogo';
+import { CartaoDoDia } from './CartaoDoDia';
 
 export function TimeMini({ t, tamanho = 28, nome = true }: { t: TimeRef; tamanho?: number; nome?: boolean }) {
   return (
@@ -57,21 +58,15 @@ export function LinhaJogo({ f, onClick }: { f: FixtureView; onClick?: () => void
   );
 }
 
-/** Mistura a cor do clube com o fundo para o degradê do destaque (mantém o texto legível). */
-function tom(cor: string, forca = 0.45): string {
-  return `color-mix(in srgb, ${cor} ${Math.round(forca * 100)}%, #0e1512)`;
-}
-
 function ProximoJogo() {
   const r = useJogo((s) => s.resumo);
   const ocupado = useJogo((s) => s.ocupado);
   const nav = useNavigate();
   const p = r?.proximo;
-  if (!p) return <Cartao titulo="Próximo jogo"><Vazio>Nenhum jogo agendado.</Vazio></Cartao>;
-  const hoje = r?.jogoHoje === p.id;
+  const hoje = !!p && r?.jogoHoje === p.id;
   // no dia do jogo, a central vira o card de decisão: formação, mentalidade e jogar/simular/prévia
-  const meuLado = [r?.clube?.id, r?.selecao?.id].includes(p.casa.id) ? 0 : [r?.clube?.id, r?.selecao?.id].includes(p.fora.id) ? 1 : null;
-  if (hoje && meuLado !== null) {
+  const meuLado = !p ? null : [r?.clube?.id, r?.selecao?.id].includes(p.casa.id) ? 0 : [r?.clube?.id, r?.selecao?.id].includes(p.fora.id) ? 1 : null;
+  if (p && hoje && meuLado !== null) {
     const alvo = r?.selecao && (p.casa.id === r.selecao.id || p.fora.id === r.selecao.id) ? 'selecao' : 'clube';
     return (
       <DiaDeJogo
@@ -85,52 +80,8 @@ function ProximoJogo() {
       />
     );
   }
-  const lado = (t: TimeRef, direita: boolean) => (
-    <Link to={t.tipo === 'clube' ? `/elenco/${t.id}` : '/selecao'} className={`flex min-w-0 flex-1 items-center gap-3 sm:gap-4 ${direita ? 'flex-row-reverse text-right' : ''}`} aria-label={`Elenco do ${t.nome}`}>
-      <TimeMini t={t} tamanho={64} nome={false} />
-      <div className="min-w-0">
-        <div className={`titulo-placar truncate text-xl sm:text-3xl ${t.humano ? 'text-canario' : 'text-giz'}`}>
-          {/* no celular o nome inteiro não cabe ao lado do escudo: vai a sigla */}
-          <span className="sm:hidden">{t.sigla}</span>
-          <span className="hidden sm:inline">{t.nome}</span>
-        </div>
-        <div className="text-xs text-giz-3">{t.id === p.casa.id ? 'mandante' : 'visitante'}</div>
-      </div>
-    </Link>
-  );
-  return (
-    <section
-      className="relative overflow-hidden rounded-[20px] border border-borda p-5 sm:p-7"
-      style={{ background: `linear-gradient(100deg, ${tom(p.casa.cores[0])} 0%, #141d19 42%, #141d19 58%, ${tom(p.fora.cores[0])} 100%)` }}
-    >
-      <div className="mb-5 flex flex-wrap items-center gap-2.5">
-        <span className={`rounded-full px-3 py-1 text-xs font-bold tracking-wide ${hoje ? 'bg-canario text-[#1a1600]' : 'bg-black/30 text-giz'}`}>{hoje ? 'JOGO HOJE' : 'PRÓXIMO JOGO'}</span>
-        {p.classico && <span className="rounded-full bg-tijolo px-3 py-1 text-xs font-bold tracking-wide text-white">CLÁSSICO</span>}
-        <Link to={`/competicao/${p.comp}`} className="text-sm text-giz-2 underline-offset-2 hover:underline">
-          {p.compNome} · {p.fase}
-          {p.grupo ? ` · ${p.grupo}` : ''} ›
-        </Link>
-      </div>
-      <div className="flex items-center gap-3 sm:gap-6">
-        {lado(p.casa, false)}
-        <div className="shrink-0 text-center">
-          <div className="titulo-placar text-3xl text-canario sm:text-4xl">{hoje ? 'HOJE' : p.data.replace(/^\w+,\s*/, '').replace(/\/\d{4}$/, '')}</div>
-          <div className="text-xs text-giz-3">{p.data.split(',')[0]}</div>
-        </div>
-        {lado(p.fora, true)}
-      </div>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <button className="btn btn-sec" onClick={() => nav(r?.selecao && (p.casa.id === r.selecao.id || p.fora.id === r.selecao.id) ? '/tatica-selecao' : '/tatica')}>
-          Escalação e tática
-        </button>
-        {hoje && (
-          <button className="btn btn-primario px-5" onClick={() => nav(`/partida/${p.id}`)}>
-            Ir para o jogo
-          </button>
-        )}
-      </div>
-    </section>
-  );
+  // nos outros dias: o cartão do dia (jogo de ontem, treino, manchete, dias até a próxima partida)
+  return <CartaoDoDia />;
 }
 
 /** Indicador do painel: é um atalho para a tela do assunto (ex.: Caixa → finanças). */

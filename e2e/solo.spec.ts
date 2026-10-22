@@ -29,11 +29,9 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // avança até o dia do jogo do Flamengo
   const jogoHoje = page.getByRole('button', { name: /Jogo hoje/ });
   for (let i = 0; i < 6 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
+    // os dias passam no cartão do dia até o jogo (ou param antes numa decisão)
     await page.getByRole('button', { name: 'Avançar até a próxima partida' }).click();
-    // tela "Passando os dias": pula a animação e continua
-    await expect(page.getByText(/Passando os dias/)).toBeVisible({ timeout: 120_000 });
-    await page.getByRole('button', { name: /pular/ }).click({ timeout: 1500 }).catch(() => {});
-    await page.getByRole('button', { name: 'Continuar' }).click({ timeout: 120_000 });
+    await expect(page.getByRole('button', { name: /Avançar até a próxima partida|Jogo hoje/ })).toBeVisible({ timeout: 120_000 });
   }
   await expect(jogoHoje).toBeVisible();
   await jogoHoje.click();
@@ -59,12 +57,19 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await page.getByRole('button', { name: 'Voltar ao jogo' }).click();
   await page.getByRole('button', { name: /Começar o 2º tempo/ }).click();
   await page.getByRole('button', { name: /Ir para o fim/ }).click();
-  await expect(page.getByText(/Estatísticas|Fim de jogo|Notas/).first()).toBeVisible({ timeout: 120_000 });
-  // depois da partida o jogo para no dia seguinte (livre): dá para avançar um dia por vez
+  // fim de jogo: o dia fecha sozinho, abre o relatório e o painel já está no dia seguinte (livre)
+  await expect(page.getByRole('button', { name: /Assistir replay/ })).toBeVisible({ timeout: 120_000 });
   await page.goto('/#/jogo');
-  await expect(page.getByRole('button', { name: 'Avançar 1 dia' })).toBeVisible({ timeout: 60_000 });
-  await page.getByRole('button', { name: 'Avançar 1 dia' }).click();
   await expect(page.getByRole('button', { name: /Avançar 1 dia|Jogo hoje/ }).first()).toBeVisible({ timeout: 60_000 });
+  // (se o dia seguinte também tiver jogo — Copa e estadual na mesma semana —, o painel já mostra o dia de jogo)
+  if (!(await jogoHoje.isVisible())) {
+    const cartao = page.getByRole('region', { name: 'Cartão do dia' });
+    await expect(cartao.getByText('– ONTEM –')).toBeVisible();
+    await expect(cartao.getByText(/VITÓRIA|EMPATE|DERROTA/)).toBeVisible();
+    await expect(cartao.getByText(/Próximo jogo em|Jogo hoje/)).toBeVisible();
+    await page.getByRole('button', { name: 'Avançar 1 dia' }).click();
+    await expect(page.getByRole('button', { name: /Avançar 1 dia|Jogo hoje/ }).first()).toBeVisible({ timeout: 60_000 });
+  }
 
   // próximo jogo: simular rápido mostra o popup de resultado com o craque do jogo
   await page.goto('/#/jogo');
@@ -72,8 +77,7 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await expect(page.getByRole('button', { name: /Avançar até a próxima partida|Jogo hoje/ })).toBeVisible({ timeout: 60_000 });
   for (let i = 0; i < 8 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
     await page.getByRole('button', { name: 'Avançar até a próxima partida' }).click();
-    await page.getByRole('button', { name: /pular/ }).click({ timeout: 1500 }).catch(() => {});
-    await page.getByRole('button', { name: 'Continuar' }).click({ timeout: 120_000 });
+    await expect(page.getByRole('button', { name: /Avançar até a próxima partida|Jogo hoje/ })).toBeVisible({ timeout: 120_000 });
   }
   await jogoHoje.click();
   await page.getByRole('button', { name: 'Simular rápido' }).click();
