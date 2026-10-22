@@ -79,6 +79,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 
 ## Fotos pela API-Football (21/10/2026)
 - `npm run import:fotos` (chave em `scripts/.env`, ignorado pelo git): 89 times casados e 2.104 fotos no 1º dia (limite grátis de 100 requisições/dia). Cobertura de fotos: Série A 40% → 82%, Série B 18% → 63%, clubes continentais 16% → 51%; total 7.808 jogadores com foto. Rodar de novo nos próximos dias continua pelas Séries C/D e estrangeiros (o cache evita gastar a cota com o que já veio).
+- **Cobertura em 22/10/2026** (jogadores do elenco com foto real, contando todos os inscritos): Série A 66% (613/924), Série B 56%, Série C 32%, Série D 17%, mercado estrangeiro 39%. Os 40%/82% acima contavam só os jogadores dos times já casados com a API. O restante depende da cota diária da API-Football (100 requisições/dia por conta; contas extras do mesmo computador foram suspensas pela API) — sem foto, o jogo desenha o rosto.
 - Fotos com várias fontes (API-Football e Wikimedia): se uma não carregar na rede do jogador, o jogo tenta a outra e, por fim, o rosto gerado.
 - Negociações com réguas de valor (sem digitar) e painel com atalhos clicáveis.
 
