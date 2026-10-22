@@ -29,6 +29,8 @@ const Ligas = lazy(() => import('./telas/Ligas'));
 const LigaSala = lazy(() => import('./telas/LigaSala'));
 const Ajustes = lazy(() => import('./telas/Ajustes'));
 const AdminGeral = lazy(() => import('./telas/AdminGeral'));
+// leve e já usada pelo início e pelo painel (aviso de atualização): sem divisão de pacote
+import Novidades from './telas/Novidades';
 
 /** Ao recarregar a página, reabre o save solo ou a liga que estava aberta (na mesma rota). */
 function useRetomarSessao(): boolean {
@@ -70,6 +72,7 @@ export function App() {
         <Route path="/ligas" element={<Ligas />} />
         <Route path="/convite/:codigo" element={<Ligas />} />
         <Route path="/admin-geral" element={<AdminGeral />} />
+        <Route path="/novidades" element={<Novidades />} />
         {carregado ? (
           <Route element={<Layout />}>
             <Route path="/jogo" element={<Painel />} />

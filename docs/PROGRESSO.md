@@ -137,6 +137,8 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Notas no estilo Sofascore:** o motor conta, por jogador, gols, assistências, chutes e chutes no alvo, passes certos/errados/longos, divididas ganhas/perdidas, bolas recuperadas, bloqueios, afastamentos, defesas (e xG defendido), pênaltis, faltas, cartões e gols sofridos; a nota (3–10, base 6,4) sai desses números com retorno decrescente e o resultado pesa. Em 300 jogos: mediana 6,5, 90% até 7,6, notas 9+ em menos de 1%, craque nunca do time derrotado. A tela de notas separa mandante e visitante e mostra os números de cada jogador. Calibração dos jogos inalterada (3,27 gols/jogo).
 - Ligas: o carregamento diz "Passando os dias…" (com "x de y" quando há vários turnos para alcançar).
 
+- **Novidades no jogo:** tela de changelog (início e menu do jogo) com as atualizações de 21 e 22/10; quem ainda não viu a última recebe uma faixa "Atualização: …" no início e no painel.
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

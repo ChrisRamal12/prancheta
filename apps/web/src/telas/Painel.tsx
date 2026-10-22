@@ -9,6 +9,7 @@ import { dinheiro } from '../ui/format';
 import type { FixtureView, TimeRef } from '../engine/views';
 import { DiaDeJogo } from './DiaDeJogo';
 import { CartaoDoDia } from './CartaoDoDia';
+import { AvisoNovidade } from './Novidades';
 
 export function TimeMini({ t, tamanho = 28, nome = true }: { t: TimeRef; tamanho?: number; nome?: boolean }) {
   return (
@@ -323,6 +324,7 @@ export default function Painel() {
         </div>
         <SairCarreira className="btn btn-sec text-sm" rotulo="⏻ Sair" />
       </div>
+      <AvisoNovidade />
       <ProximoJogo />
       <Indicadores />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

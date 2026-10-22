@@ -1,0 +1,75 @@
+/**
+ * Changelog do jogo (tela "Novidades"). A primeira entrada é a mais recente: ao publicar uma atualização,
+ * acrescente uma entrada no topo com um `id` novo — quem ainda não viu recebe o aviso uma vez.
+ */
+export interface Atualizacao {
+  id: string;
+  data: string;
+  titulo: string;
+  itens: { area: string; texto: string }[];
+}
+
+export const NOVIDADES: Atualizacao[] = [
+  {
+    id: '2026-10-22b',
+    data: '22/10/2026',
+    titulo: 'Calendário, súmula e notas',
+    itens: [
+      { area: 'Calendário', texto: 'Nenhum time joga com menos de 3 dias de intervalo. Quando dois jogos ficam perto demais, o menos importante é adiado (o estadual cede para a Libertadores). Só se não couber antes do fim da temporada aceita 2 dias — nunca em dias seguidos.' },
+      { area: 'Súmula', texto: 'Gols (com assistência), cartões e lesões aparecem embaixo do time de cada jogador, na partida e no resultado do "Simular rápido".' },
+      { area: 'Notas', texto: 'Notas no estilo Sofascore: gols, assistências, chutes no alvo, passes certos e errados, divididas, bloqueios, defesas, cartões e o resultado do jogo. Quem perde dificilmente vira o craque do jogo.' },
+      { area: 'Notas', texto: 'As notas aparecem separadas por time, com os números de cada jogador.' },
+      { area: 'Ligas', texto: 'O carregamento agora diz "Passando os dias…".' },
+    ],
+  },
+  {
+    id: '2026-10-22a',
+    data: '22/10/2026',
+    titulo: 'Cartão do dia e partida ao vivo',
+    itens: [
+      { area: 'Painel', texto: 'Cartão do dia: o jogo de ontem com o placar, o treino do dia ou a manchete, e quantos dias faltam para a próxima partida. As setas ‹ agora › folheiam a agenda.' },
+      { area: 'Avanço', texto: '"+1 dia" e "Próxima partida": os dias passam no próprio cartão até o jogo, com botão para parar. Para sozinho na janela de transferências, em convites de emprego e propostas de SAF. Depois de cada partida o jogo para no dia seguinte.' },
+      { area: 'Partida', texto: 'Intervalo: o jogo ao vivo para no fim do 1º tempo, com placar e estatísticas, para mexer no time.' },
+      { area: 'Partida', texto: 'Substituições: a troca aparece na hora (sai ▼ / entra ▲), dá para desfazer cada uma ou desistir de todas antes de confirmar.' },
+      { area: 'Jogadores', texto: 'Comparar jogadores: na ficha de qualquer jogador, "⇆ Comparar" mostra até 4 lado a lado (overall na posição, atributos, valor, contrato e temporada).' },
+      { area: 'Tática', texto: 'O campinho mostra o time "com a bola" e "sem a bola": lateral de apoio sobe, ponta invertido fecha, falso 9 recua, e mentalidade, linha e largura também mexem nas posições.' },
+      { area: 'Tática', texto: 'Ao tocar numa posição, as opções vêm do elenco inteiro (os titulares também — tocar troca os dois de lugar).' },
+    ],
+  },
+  {
+    id: '2026-10-21',
+    data: '21/10/2026',
+    titulo: 'Ligas abertas, admin e mais fotos',
+    itens: [
+      { area: 'Ligas', texto: 'Lobby com as ligas públicas; ligas podem ter senha e limite de vagas.' },
+      { area: 'Ligas', texto: 'Avanço automático pelo admin: a cada 30 min, 1 h, 2 h… ou em horários fixos (ex.: 13:00 e 14:00), mesmo com todo mundo offline.' },
+      { area: 'Ligas', texto: 'O admin da liga pode apagar a própria liga.' },
+      { area: 'Fotos', texto: 'Mais fotos reais de jogadores, principalmente nas Séries C e D.' },
+      { area: 'Carreira', texto: 'A diretoria não demite mais treinador que está ganhando; quem vai mal continua correndo risco.' },
+      { area: 'Competições', texto: 'Os 27 estaduais e a Recopa; correção na Libertadores que às vezes deixava a fase de grupos sem um time.' },
+    ],
+  },
+];
+
+const CHAVE = 'prancheta:novidades-vistas';
+
+export function ultimaVista(): string | null {
+  try {
+    return localStorage.getItem(CHAVE);
+  } catch {
+    return null;
+  }
+}
+
+export function marcarVistas(): void {
+  try {
+    localStorage.setItem(CHAVE, NOVIDADES[0].id);
+  } catch {
+    /* armazenamento indisponível */
+  }
+}
+
+/** Há atualização que este navegador ainda não viu? */
+export function temNovidade(): boolean {
+  return ultimaVista() !== NOVIDADES[0].id;
+}

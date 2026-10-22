@@ -27,7 +27,7 @@ const GRUPOS: { nome: string; itens: ItemNav[] }[] = [
   { nome: 'Clube', itens: [PRINCIPAIS[0], PRINCIPAIS[1], PRINCIPAIS[2], { to: '/base', nome: 'Base', icone: 'base' }, { to: '/clube', nome: 'Clube, CT e finanças', icone: 'clube' }] },
   { nome: 'Competições', itens: [PRINCIPAIS[3], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }] },
   { nome: 'Gestão', itens: [PRINCIPAIS[4], { to: '/selecao', nome: 'Seleção', icone: 'selecao' }, { to: '/carreira', nome: 'Carreira', icone: 'carreira' }, { to: '/noticias', nome: 'Notícias', icone: 'noticias' }] },
-  { nome: 'Mundo', itens: [{ to: '/historico', nome: 'História do mundo', icone: 'historia' }, { to: '/editor', nome: 'Editor de elencos', icone: 'editor' }, { to: '/ajustes', nome: 'Jogo e salvamento', icone: 'salvar' }] },
+  { nome: 'Mundo', itens: [{ to: '/historico', nome: 'História do mundo', icone: 'historia' }, { to: '/editor', nome: 'Editor de elencos', icone: 'editor' }, { to: '/ajustes', nome: 'Jogo e salvamento', icone: 'salvar' }, { to: '/novidades', nome: 'Novidades', icone: 'noticias' }] },
 ];
 
 const ITEM_LIGA: ItemNav = { to: '/liga', nome: 'Liga, chat e admin', icone: 'liga' };

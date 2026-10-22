@@ -11,6 +11,12 @@ function coletarErros(page: Page): string[] {
 test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ page }) => {
   const erros = coletarErros(page);
   await page.goto('/');
+  // changelog: aviso de atualização e tela de novidades
+  await expect(page.getByText(/^Atualização: /)).toBeVisible();
+  await page.getByRole('button', { name: 'Novidades', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Calendário, súmula e notas' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText(/^Atualização: /)).toHaveCount(0);
   await page.getByText('Novo jogo solo').click();
   await page.getByPlaceholder('Ex.: Professor Pardal').fill('Professor Teste');
   await page.getByText('Flamengo', { exact: true }).first().click({ timeout: 120_000 });

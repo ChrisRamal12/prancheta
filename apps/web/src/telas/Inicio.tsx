@@ -5,6 +5,7 @@ import { useJogo } from '../store';
 import { Confirmar } from '../ui/comp';
 import { Icone } from '../ui/icones';
 import { InicioInfo } from './InicioInfo';
+import { AvisoNovidade } from './Novidades';
 
 export function Inicio() {
   const nav = useNavigate();
@@ -67,6 +68,7 @@ export function Inicio() {
             <span className="btn btn-sec mt-1">Entrar ou criar liga</span>
           </button>
         </div>
+        <AvisoNovidade />
         {saves.length > 0 && (
           <section className="w-full space-y-2">
             <h2 className="etiqueta px-1">Continuar</h2>
@@ -96,6 +98,9 @@ export function Inicio() {
       <div className="text-center">
         <button className="btn btn-fantasma text-sm" onClick={() => arquivo.current?.click()}>
           Importar save (.json.gz)
+        </button>
+        <button className="btn btn-fantasma text-sm" onClick={() => nav('/novidades')}>
+          Novidades
         </button>
         <input
           ref={arquivo}
