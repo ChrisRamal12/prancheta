@@ -11,6 +11,15 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-22c',
+    data: '22/10/2026',
+    titulo: 'Logo nova',
+    itens: [
+      { area: 'Visual', texto: 'O Prancheta ganhou logo: uma prancheta de técnico com o pregador amarelo, o meio-campo e uma jogada desenhada. Aparece no início, no menu, na aba do navegador e no ícone do app no celular.' },
+      { area: 'Dica', texto: 'Se você instalou o jogo na tela do celular e o ícone antigo continuar, remova e adicione de novo.' },
+    ],
+  },
+  {
     id: '2026-10-22b',
     data: '22/10/2026',
     titulo: 'Calendário, súmula e notas',

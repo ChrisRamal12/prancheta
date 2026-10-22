@@ -3,7 +3,7 @@
 // - /assets/* (arquivos com hash do Vite): cache primeiro, são imutáveis;
 // - demais arquivos do próprio site: cache e atualização em segundo plano.
 // Pedidos para outros domínios (Supabase, Wikimedia, fontes) não passam por aqui.
-const CACHE = 'prancheta-v1';
+const CACHE = 'prancheta-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 

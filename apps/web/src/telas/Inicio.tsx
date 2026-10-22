@@ -6,6 +6,7 @@ import { Confirmar } from '../ui/comp';
 import { Icone } from '../ui/icones';
 import { InicioInfo } from './InicioInfo';
 import { AvisoNovidade } from './Novidades';
+import { SimboloLogo } from '../ui/Logo';
 
 export function Inicio() {
   const nav = useNavigate();
@@ -43,7 +44,7 @@ export function Inicio() {
       <div className="relative z-10 flex w-full max-w-5xl flex-col items-center gap-7">
         <div className="text-center">
           <div className="mb-4 flex items-center justify-center gap-3.5">
-            <span className="titulo-placar flex h-14 w-14 items-center justify-center rounded-[14px] bg-canario text-[40px] text-[#1a1600] shadow-[0_10px_30px_-10px_rgb(255_212_0/0.6)]">P</span>
+            <SimboloLogo tamanho={72} className="drop-shadow-[0_10px_24px_rgb(255_212_0/0.25)]" />
             <h1 className="titulo-placar text-6xl tracking-wide text-giz sm:text-7xl">Prancheta</h1>
           </div>
           <p className="mx-auto max-w-xl text-base leading-relaxed text-giz-2 sm:text-lg">

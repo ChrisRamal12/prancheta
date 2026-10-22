@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SimboloLogo } from '../ui/Logo';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
 import { Escudo, Bandeira } from '../ui/assets';
@@ -79,7 +80,7 @@ export function Layout() {
       {/* barra lateral (desktop) */}
       <aside className={`sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-borda bg-lousa-2 px-4 py-5 ${foco ? '' : 'lg:flex'}`} aria-label="Menu">
         <button className="mb-4 flex items-center gap-2.5 px-2 text-left" onClick={() => nav('/jogo')}>
-          <span className="titulo-placar flex h-8 w-8 items-center justify-center rounded-[9px] bg-canario text-2xl text-[#1a1600]">P</span>
+          <SimboloLogo tamanho={36} />
           <span className="titulo-placar text-[26px] leading-none tracking-wider text-giz">Prancheta</span>
         </button>
         {(r?.clube || r?.selecao) && (
