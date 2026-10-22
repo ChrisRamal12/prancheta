@@ -106,6 +106,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const [esc, setEsc] = useState<Escalacao | null>(null);
   const [sel, setSel] = useState<number | null>(null);
   const [selBanco, setSelBanco] = useState<string | null>(null);
+  const [verTodas, setVerTodas] = useState(false);
   const [mudou, setMudou] = useState(false);
   const [predefs, setPredefs] = useState<Predefinicao[]>([]);
   const [nomePred, setNomePred] = useState('');
@@ -131,9 +132,14 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const ordenarParaSel = (xs: JogTat[]) => (sel !== null ? [...xs].sort((a, b) => Number(indisponivel(a, alvo)) - Number(indisponivel(b, alvo)) || naPos(b, sel) - naPos(a, sel)) : xs);
   const foraDaLista = ordenarParaSel(bancoBase.filter((j) => !esc.reservas.includes(j.id)));
   const reservasOrdenadas = ordenarParaSel(reservasLista);
-  // com uma posição selecionada, o elenco é ordenado pela adequação a ela
-  const banco = sel !== null ? [...bancoBase].sort((a, b) => Number(indisponivel(a, alvo)) - Number(indisponivel(b, alvo)) || naPos(b, sel) - naPos(a, sel)) : bancoBase;
-  const sugestoes = sel !== null ? banco.filter((j) => !indisponivel(j, alvo)).slice(0, 5) : [];
+  // fora da partida as opções vêm do elenco inteiro (os outros titulares inclusive: tocar troca os dois de lugar)
+  const sugestoes =
+    sel !== null
+      ? (dados.jogadores as JogTat[])
+          .filter((j) => j.id !== esc.titulares[sel] && !indisponivel(j, alvo))
+          .sort((a, b) => naPos(b, sel) - naPos(a, sel) || Number(b.pos === slots[sel].pos) - Number(a.pos === slots[sel].pos))
+      : [];
+  const sugestoesVisiveis = verTodas ? sugestoes : sugestoes.slice(0, 8);
   const atualSel = sel !== null ? porId[esc.titulares[sel]] : undefined;
 
   const upd = (p: Partial<TaticaT>) => {
@@ -141,6 +147,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     setMudou(true);
   };
   const clicarSlot = (i: number) => {
+    setVerTodas(false);
     if (sel === null) return setSel(i);
     if (sel === i) return setSel(null);
     const tit = [...esc.titulares];
@@ -151,6 +158,9 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   };
   const colocar = (id: string) => {
     if (sel === null) return;
+    // outro titular: troca os dois de posição
+    const emCampo = esc.titulares.indexOf(id);
+    if (emCampo >= 0) return clicarSlot(emCampo);
     const tit = [...esc.titulares];
     const saiu = tit[sel];
     tit[sel] = id;
@@ -333,16 +343,21 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
                   fechar
                 </button>
               </div>
-              {!sugestoes.length && <p className="text-xs text-giz-3">Nenhum reserva disponível.</p>}
+              {!sugestoes.length && <p className="text-xs text-giz-3">Ninguém disponível no elenco.</p>}
               <div className="space-y-1.5">
-                {sugestoes.map((j) => {
+                {sugestoesVisiveis.map((j) => {
                   const v = naPos(j, sel);
                   const dif = atualSel ? v - naPos(atualSel, sel) : 0;
+                  const emCampo = esc.titulares.indexOf(j.id);
+                  const origem = emCampo >= 0 ? `em campo · ${slots[emCampo].pos}` : esc.reservas.includes(j.id) ? 'banco' : 'elenco';
                   return (
-                    <button key={j.id} onClick={() => colocar(j.id)} className="flex w-full items-center gap-2 rounded-lg bg-lousa-2 px-2.5 py-2 text-left text-sm transition hover:bg-lousa-3">
+                    <button key={j.id} onClick={() => colocar(j.id)} className={`flex w-full items-center gap-2 rounded-lg bg-lousa-2 px-2.5 py-2 text-left text-sm transition hover:bg-lousa-3 ${j.pos === slots[sel].pos ? 'ring-1 ring-canario/40' : ''}`}>
                       <Rosto id={j.asset ?? j.id} nac={j.nac} tamanho={28} />
                       <PosBadge pos={j.pos} />
-                      <span className="min-w-0 flex-1 truncate font-medium">{j.apelido}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{j.apelido}</span>
+                        <span className={`block text-[11px] ${emCampo >= 0 ? 'text-ceu' : 'text-giz-3'}`}>{origem}</span>
+                      </span>
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: corCond(j.cond) }} title={`Condição ${j.cond}%`} />
                       <span className="num w-9 text-right text-xs text-giz-3">{j.cond}%</span>
                       <Ovr v={v} />
@@ -351,6 +366,11 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
                   );
                 })}
               </div>
+              {sugestoes.length > 8 && (
+                <button className="btn btn-fantasma mt-2 w-full text-xs" onClick={() => setVerTodas(!verTodas)}>
+                  {verTodas ? 'Mostrar menos' : `Ver o elenco todo (${sugestoes.length})`}
+                </button>
+              )}
             </div>
           )}
         </Cartao>

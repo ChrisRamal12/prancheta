@@ -17,6 +17,15 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await page.getByRole('button', { name: 'Começar carreira' }).click();
   await page.waitForURL(/#\/jogo/, { timeout: 120_000 });
 
+  // tática: opções para uma posição vêm do elenco inteiro (titulares também — tocar troca os dois)
+  await page.goto('/#/tatica');
+  await page.getByRole('button', { name: /^(VOL|MC): / }).first().click();
+  await expect(page.getByText(/^Opções para (VOL|MC)/)).toBeVisible();
+  await expect(page.getByText(/^em campo · /).first()).toBeVisible();
+  await page.getByRole('button', { name: /Ver o elenco todo/ }).click();
+  await expect(page.getByText(/^elenco$/).first()).toBeVisible();
+  await page.goto('/#/jogo');
+
   // avança até o dia do jogo do Flamengo
   const jogoHoje = page.getByRole('button', { name: /Jogo hoje/ });
   for (let i = 0; i < 6 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
