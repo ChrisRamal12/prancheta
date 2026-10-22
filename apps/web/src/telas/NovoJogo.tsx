@@ -89,9 +89,9 @@ export function NovoJogo() {
   const [criando, setCriando] = useState(false);
 
   useEffect(() => {
-    const seed = (Date.now() % 2_000_000_000) | 0;
+    // sem semente: usa o mundo que a tela inicial já deixou montando em segundo plano
     motor
-      .criarBase({ seed })
+      .criarBase({})
       .then(async () => {
         setClubes(await motor.view('clubes', { jogaveis: true }));
       })

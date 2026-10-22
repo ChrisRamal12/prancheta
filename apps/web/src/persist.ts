@@ -1,7 +1,7 @@
 import { del, get, keys, set } from 'idb-keyval';
 import { motor } from './engine/client';
 import type { ViewData } from './engine/views';
-import { reportarSolo } from './liga/admin';
+import { reportarSolo } from './liga/telemetria';
 
 export interface SlotInfo {
   id: string;

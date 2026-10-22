@@ -3,6 +3,18 @@ import type { Overrides, Seeds } from '@prancheta/data';
 let cache: Seeds | null = null;
 
 /** Seeds versionados (JSON) carregados sob demanda dentro do worker. */
+/** jogadores.json vem em colunas no pacote do navegador (vite.config.ts → seedsEnxutos); remonta os objetos. */
+function desenrolarJogadores(d: unknown): Seeds['jogadores'] {
+  if (Array.isArray(d)) return d as Seeds['jogadores'];
+  const { c, l } = d as { c: string[]; l: unknown[][] };
+  return l.map((linha) => {
+    const o: Record<string, unknown> = {};
+    for (let i = 0; i < linha.length; i++) if (linha[i] !== null) o[c[i]] = linha[i];
+    if (o.apelido === undefined) o.apelido = o.nome;
+    return o;
+  }) as Seeds['jogadores'];
+}
+
 export async function carregarSeeds(): Promise<Seeds> {
   if (cache) return cache;
   const [clubes, jogadores, selecoes, estaduais, rivalidades, participantes, meta] = await Promise.all([
@@ -16,7 +28,7 @@ export async function carregarSeeds(): Promise<Seeds> {
   ]);
   cache = {
     clubes: clubes.default as Seeds['clubes'],
-    jogadores: jogadores.default as Seeds['jogadores'],
+    jogadores: desenrolarJogadores(jogadores.default as unknown),
     selecoes: selecoes.default as Seeds['selecoes'],
     estaduais: estaduais.default as Seeds['estaduais'],
     rivalidades: rivalidades.default as Seeds['rivalidades'],

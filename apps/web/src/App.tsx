@@ -7,7 +7,7 @@ import { Layout } from './telas/Layout';
 import { Inicio } from './telas/Inicio';
 import { NovoJogo } from './telas/NovoJogo';
 import { Carregando } from './ui/comp';
-import { usePresenca } from './liga/admin';
+import { usePresenca } from './liga/telemetria';
 
 const Painel = lazy(() => import('./telas/Painel'));
 const Elenco = lazy(() => import('./telas/Elenco'));

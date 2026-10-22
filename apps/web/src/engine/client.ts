@@ -36,8 +36,14 @@ class MotorClient {
     return this.call<{ ok: boolean }>('novo', a);
   }
 
-  criarBase(a: { seed: number; modo?: 'acumula' | 'exclusivo' }) {
+  /** Liga: com a semente da liga. Solo: sem semente, aproveita o mundo adiantado por `preaquecer`. */
+  criarBase(a: { seed?: number; modo?: 'acumula' | 'exclusivo' }) {
     return this.call<{ hash: string; dia: number; turno: number }>('criarBase', a);
+  }
+
+  /** Baixa os dados e monta um mundo de 2026 em segundo plano (para o "Novo jogo solo" abrir rápido). */
+  preaquecer() {
+    return this.call<{ ok: boolean }>('preaquecer');
   }
 
   carregar(estado: WorldState, humano: string, log?: ComandoEnviado[]) {

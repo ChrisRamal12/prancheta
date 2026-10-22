@@ -1,48 +1,7 @@
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
 import { exigirSupabase, supabase } from './supabase';
-import { useLiga } from './ligaStore';
+import type { ResumoSolo } from './telemetria';
 
 const URL_SB = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-
-/** Id aleatório deste navegador (conta acessos sem precisar de login, inclusive no modo solo). */
-export function visitante(): string {
-  try {
-    let v = localStorage.getItem('prancheta-visitante');
-    if (!v) {
-      v = crypto.randomUUID();
-      localStorage.setItem('prancheta-visitante', v);
-    }
-    return v;
-  } catch {
-    return (visitanteSessao ??= crypto.randomUUID());
-  }
-}
-let visitanteSessao: string | undefined;
-
-/** Avisa o servidor, a cada minuto com a aba visível, que este navegador está no jogo (admin geral: online e acessos). */
-export function usePresenca(): void {
-  const { pathname } = useLocation();
-  const liga = useLiga((s) => s.liga?.id ?? null);
-  useEffect(() => {
-    if (!supabase) return;
-    const sb = supabase;
-    const enviar = () => {
-      if (document.visibilityState !== 'visible') return;
-      void sb.rpc('ping', { p_visitante: visitante(), p_pagina: pathname, p_liga: liga }).then(
-        () => {},
-        () => {},
-      );
-    };
-    enviar();
-    const t = setInterval(enviar, 60_000);
-    document.addEventListener('visibilitychange', enviar);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener('visibilitychange', enviar);
-    };
-  }, [pathname, liga]);
-}
 
 export async function souSuperadmin(): Promise<boolean> {
   if (!supabase) return false;
@@ -135,39 +94,6 @@ export const apagarLiga = (liga: string) => acao<{ ok: true; nome: string }>({ a
 /** Gera uma senha temporária para o usuário e devolve para o admin repassar. */
 export const redefinirSenha = (usuario: string) => acao<{ ok: true; senha: string }>({ acao: 'redefinir_senha', usuario });
 export const limparContasTeste = () => acao<{ ok: true; contas: number; ligas: number }>({ acao: 'limpar_testes' });
-
-export interface ResumoSolo {
-  tecnico?: string;
-  clube?: string;
-  clube_nome?: string;
-  divisao?: string | null;
-  selecao?: string | null;
-  dia?: number;
-  ano?: number;
-  rep?: number;
-  titulos?: number;
-  jogos?: number;
-  aproveitamento?: number;
-  caixa?: number;
-  apagada?: boolean;
-}
-
-const ultimoEnvio = new Map<string, number>();
-
-/**
- * Resumo da carreira solo para o admin geral (o save continua só no aparelho).
- * No máximo um envio a cada 5 minutos por carreira; erros são ignorados (não atrapalham o jogo).
- */
-export function reportarSolo(slot: string, dados: ResumoSolo, forcar = false): void {
-  if (!supabase) return;
-  const agora = Date.now();
-  if (!forcar && agora - (ultimoEnvio.get(slot) ?? 0) < 5 * 60_000) return;
-  ultimoEnvio.set(slot, agora);
-  void supabase.rpc('reportar_solo', { p_visitante: visitante(), p_slot: slot, p_dados: dados }).then(
-    () => {},
-    () => {},
-  );
-}
 
 export interface CarreiraSolo extends Required<Omit<ResumoSolo, 'divisao' | 'selecao'>> {
   visitante: string;

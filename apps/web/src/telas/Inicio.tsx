@@ -5,6 +5,7 @@ import { useJogo } from '../store';
 import { Confirmar } from '../ui/comp';
 import { Icone } from '../ui/icones';
 import { InicioInfo } from './InicioInfo';
+import { motor } from '../engine/client';
 import { AvisoNovidade } from './Novidades';
 import { SimboloLogo } from '../ui/Logo';
 
@@ -16,6 +17,11 @@ export function Inicio() {
   const arquivo = useRef<HTMLInputElement>(null);
   const atualizar = () => void listarSaves().then(setSaves);
   useEffect(atualizar, []);
+  // com a tela já desenhada, adianta o "Novo jogo solo": dados dos jogadores e mundo de 2026 em segundo plano
+  useEffect(() => {
+    const t = setTimeout(() => void motor.preaquecer().catch(() => {}), 1200);
+    return () => clearTimeout(t);
+  }, []);
 
   async function continuar(slot: string) {
     setCarregando(slot);

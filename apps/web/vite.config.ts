@@ -27,7 +27,14 @@ function seedsEnxutos(): Plugin {
     transform(code, id) {
       if (!/seeds[\\/]jogadores\.json$/.test(id)) return null;
       const lista = JSON.parse(code) as Record<string, unknown>[];
-      return { code: JSON.stringify(lista.map((j) => Object.fromEntries(CAMPOS_JOGADOR.filter((k) => j[k] !== undefined).map((k) => [k, j[k]])))), map: null };
+      // em colunas ({ c: campos, l: linhas }): os nomes dos campos não se repetem 21 mil vezes e o apelido
+      // igual ao nome é omitido; o worker remonta os objetos (engine/seeds.ts → desenrolarJogadores)
+      const linhas = lista.map((j) => {
+        const l = CAMPOS_JOGADOR.map((k) => (k === 'apelido' && j.apelido === j.nome ? null : (j[k] ?? null)));
+        while (l.length && l[l.length - 1] === null) l.pop();
+        return l;
+      });
+      return { code: JSON.stringify({ c: CAMPOS_JOGADOR, l: linhas }), map: null };
     },
   };
 }

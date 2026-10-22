@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { escudoSVG, rostoSVG, svgDataUri, corTexto } from '@prancheta/data';
+// só o desenho procedural (sem os schemas do zod, que pesariam no pacote principal)
+import { escudoSVG, rostoSVG, svgDataUri, corTexto } from '@prancheta/data/assets';
 
 interface Manifest {
   clubes: Record<string, string>;

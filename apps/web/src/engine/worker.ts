@@ -23,6 +23,8 @@ let base: WorldState | null = null;
 let preview: WorldState | null = null;
 let log: ComandoEnviado[] = [];
 let humano = 'solo';
+/** mundo de 2026 montado em segundo plano para o próximo "Novo jogo solo" */
+let mundoPronto: Promise<WorldState> | null = null;
 let seq = 1;
 
 function clonar(w: WorldState): WorldState {
@@ -53,10 +55,36 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
     reiniciarPreview();
     return { ok: true };
   },
-  /** Mundo novo sem humano (multiplayer: estado inicial antes dos comandos da liga). */
-  async criarBase(a: { seed: number; modo?: 'acumula' | 'exclusivo' }) {
+  /**
+   * Adianta o novo jogo: enquanto a pessoa está na tela inicial, baixa os dados e monta um mundo de 2026
+   * (semente aleatória). "Novo jogo solo" usa esse mundo pronto em vez de esperar tudo de novo.
+   */
+  preaquecer() {
+    mundoPronto ??= (async () => {
+      const seeds = await carregarSeeds();
+      const seed = (Date.now() % 2_000_000_000) | 0;
+      const input = construirMundo(seeds, { seed, overrides: await carregarOverridesRepo() });
+      input.settings = { modo: 'acumula' };
+      return createWorld(input);
+    })();
+    return mundoPronto.then(() => ({ ok: true }));
+  },
+  /**
+   * Mundo novo sem humano. Liga: estado inicial com a semente da liga (antes dos comandos).
+   * Solo (sem semente): aproveita o mundo adiantado na tela inicial, se houver.
+   */
+  async criarBase(a: { seed?: number; modo?: 'acumula' | 'exclusivo' }) {
+    if (a.seed === undefined && (a.modo ?? 'acumula') === 'acumula') {
+      if (!mundoPronto) void handlers.preaquecer({});
+      const pronto = mundoPronto!;
+      mundoPronto = null;
+      base = await pronto;
+      log = [];
+      reiniciarPreview();
+      return { hash: hashValue(base), dia: base.dia, turno: base.turno };
+    }
     const seeds = await carregarSeeds();
-    const input = construirMundo(seeds, { seed: a.seed, overrides: await carregarOverridesRepo() });
+    const input = construirMundo(seeds, { seed: a.seed ?? ((Date.now() % 2_000_000_000) | 0), overrides: await carregarOverridesRepo() });
     input.settings = { modo: a.modo ?? 'acumula' };
     base = createWorld(input);
     log = [];
