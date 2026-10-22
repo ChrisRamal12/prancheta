@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fmtDate } from '@prancheta/engine';
-import { adminLigas, adminResumo, adminUsuario, adminUsuarios, apagarLiga, limparContasTeste, redefinirSenha, souSuperadmin, type FichaUsuario, type LigaAdmin, type Resumo, type UsuarioAdmin } from '../liga/admin';
+import { adminLigas, adminResumo, adminSolo, adminUsuario, adminUsuarios, apagarLiga, limparContasTeste, redefinirSenha, souSuperadmin, type CarreiraSolo, type FichaUsuario, type LigaAdmin, type Resumo, type UsuarioAdmin } from '../liga/admin';
 import { textoAgenda } from '../liga/sync';
 import { Cartao, Carregando, Confirmar, Modal, Vazio } from '../ui/comp';
 import { Escudo } from '../ui/assets';
@@ -22,11 +22,11 @@ function haQuanto(iso: string | null): string {
 
 const Ponto = ({ on }: { on: boolean }) => <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${on ? 'bg-grama' : 'bg-white/20'}`} title={on ? 'online' : 'offline'} />;
 
-function Time({ id }: { id: string }) {
+function Time({ id, nome }: { id: string; nome?: string | null }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1">
       <Escudo id={id} cores={['#1b2621', '#a9b6ae']} sigla={id.slice(0, 3).toUpperCase()} tamanho={18} />
-      <span className="truncate">{nomeDoId(id)}</span>
+      <span className="truncate">{nome ?? nomeDoId(id)}</span>
     </span>
   );
 }
@@ -42,7 +42,9 @@ export default function AdminGeral() {
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[] | null>(null);
   const [ligas, setLigas] = useState<LigaAdmin[] | null>(null);
-  const [aba, setAba] = useState<'usuarios' | 'ligas'>('usuarios');
+  const [solos, setSolos] = useState<CarreiraSolo[] | null>(null);
+  const [verApagadas, setVerApagadas] = useState(false);
+  const [aba, setAba] = useState<'usuarios' | 'ligas' | 'solo'>('usuarios');
   const [verTeste, setVerTeste] = useState(false);
   const [busca, setBusca] = useState('');
   const [filtroLiga, setFiltroLiga] = useState<'todas' | 'online' | 'offline'>('todas');
@@ -55,6 +57,7 @@ export default function AdminGeral() {
     adminResumo().then(setResumo, aviso);
     adminUsuarios().then(setUsuarios, aviso);
     adminLigas().then(setLigas, aviso);
+    adminSolo().then(setSolos, aviso);
   }, []);
   useEffect(() => {
     void souSuperadmin().then(setPermitido);
@@ -79,6 +82,8 @@ export default function AdminGeral() {
     [ligas, verTeste, filtroLiga, q],
   );
   const reais = (ligas ?? []).filter((l) => verTeste || !l.teste);
+  const solosVis = (solos ?? []).filter((c) => (verApagadas || !c.apagada) && (!q || `${c.tecnico ?? ''} ${c.clube_nome ?? ''} ${c.selecao ?? ''} ${c.email ?? ''} ${c.ip ?? ''}`.toLowerCase().includes(q)));
+  const solosAtivos = (solos ?? []).filter((c) => !c.apagada);
 
   if (permitido === null) return <Carregando />;
   if (!permitido)
@@ -108,12 +113,13 @@ export default function AdminGeral() {
       <Avisos />
       <h1 className="titulo-placar text-4xl text-canario">Admin geral</h1>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[
           ['Online agora', resumo ? `${resumo.online}` : '…', resumo ? `${resumo.online_logados} com conta` : ''],
           ['Acessos hoje', hoje ? `${hoje.visitantes}` : '…', hoje ? `${hoje.logados} com conta` : ''],
           ['Contas', resumo ? `${resumo.contas}` : '…', resumo ? `+ ${resumo.contas_teste} de teste` : ''],
           ['Ligas', resumo ? `${resumo.ligas}` : '…', resumo ? `${resumo.ligas_online} online · ${resumo.ligas - resumo.ligas_online} offline` : ''],
+          ['Carreiras solo', solos ? `${solosAtivos.length}` : '…', solos ? `${solosAtivos.filter((c) => c.online).length} jogando agora` : ''],
         ].map(([t, v, s]) => (
           <div key={t} className="cartao p-4">
             <div className="etiqueta">{t}</div>
@@ -135,7 +141,7 @@ export default function AdminGeral() {
           <span>{resumo?.por_dia[0]?.dia.split('-').reverse().join('/')}</span>
           <span>hoje</span>
         </div>
-        <p className="mt-2 text-xs text-giz-3">Cada navegador conta uma vez por dia, com ou sem conta (o modo solo também). Os dados de quem joga solo ficam só no aparelho da pessoa; aqui aparecem as contas e as ligas online.</p>
+        <p className="mt-2 text-xs text-giz-3">Cada navegador conta uma vez por dia, com ou sem conta (o modo solo também). O progresso solo fica no aparelho; o resumo de cada carreira aparece na aba “Carreiras solo”.</p>
       </Cartao>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -144,6 +150,7 @@ export default function AdminGeral() {
             [
               ['usuarios', `Usuários (${(usuarios ?? []).filter((u) => verTeste || !u.teste).length})`],
               ['ligas', `Ligas (${reais.length})`],
+              ['solo', `Carreiras solo (${solosAtivos.length})`],
             ] as const
           ).map(([v, t]) => (
             <button key={v} role="tab" aria-selected={aba === v} className={`btn px-3 py-1.5 text-sm ${aba === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setAba(v)}>
@@ -157,7 +164,47 @@ export default function AdminGeral() {
         </label>
       </div>
 
-      {aba === 'usuarios' ? (
+      {aba === 'solo' ? (
+        <Cartao
+          titulo="Carreiras solo"
+          acao={
+            <label className="flex items-center gap-1.5 text-xs text-giz-2">
+              <input type="checkbox" checked={verApagadas} onChange={(e) => setVerApagadas(e.target.checked)} /> mostrar apagadas
+            </label>
+          }
+        >
+          <p className="mb-2 text-xs text-giz-3">Resumo enviado pelo jogo ao salvar (no máximo a cada 5 min). O save fica no aparelho da pessoa; o e-mail aparece se ela estiver logada no navegador.</p>
+          {!solos ? (
+            <p className="text-sm text-giz-3">Carregando…</p>
+          ) : !solosVis.length ? (
+            <Vazio>Nenhuma carreira solo registrada ainda.</Vazio>
+          ) : (
+            <ul className="divide-y divide-white/5">
+              {solosVis.map((c) => (
+                <li key={c.visitante + c.slot} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm ${c.apagada ? 'opacity-50' : ''}`}>
+                  <Ponto on={c.online} />
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate">{c.tecnico ?? 'Treinador'}</b>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-giz-3">
+                      {c.clube ? <Time id={c.clube} nome={c.clube_nome} /> : <span>sem clube</span>}
+                      {c.divisao && <span>Série {c.divisao}</span>}
+                      {c.selecao && <span>· seleção {c.selecao}</span>}
+                      {c.apagada && <span className="text-tijolo">apagada</span>}
+                    </span>
+                  </span>
+                  <span className="chip text-xs">{c.dia != null ? fmtDate(c.dia) : '—'}</span>
+                  <span className="text-xs text-giz-2">
+                    {c.jogos} jogos · {c.aproveitamento}% · {c.titulos} títulos · rep {c.rep}
+                  </span>
+                  <span className="w-full text-xs text-giz-3 sm:w-auto">
+                    {c.email ?? 'sem conta'} · IP {c.ip ?? '—'} · começou {haQuanto(c.criado)} · jogou {haQuanto(c.atualizado)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Cartao>
+      ) : aba === 'usuarios' ? (
         <Cartao
           titulo="Usuários"
           acao={

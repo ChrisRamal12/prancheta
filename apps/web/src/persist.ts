@@ -1,5 +1,7 @@
 import { del, get, keys, set } from 'idb-keyval';
 import { motor } from './engine/client';
+import type { ViewData } from './engine/views';
+import { reportarSolo } from './liga/admin';
 
 export interface SlotInfo {
   id: string;
@@ -49,6 +51,7 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
       ano: resumo?.ano ?? 2026,
     };
     await set(`slot:${slot}`, info);
+    void enviarResumoSolo(slot, resumo);
   })();
   try {
     await salvando;
@@ -58,6 +61,32 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
       pendente = false;
       void salvarJogo(slot, true);
     }
+  }
+}
+
+/** Resumo da carreira para o admin geral (só no modo solo; o save não sai do aparelho). */
+async function enviarResumoSolo(slot: string, resumo: ViewData<'resumo'>): Promise<void> {
+  try {
+    if (!resumo) return;
+    const c = await motor.view('carreira');
+    const jogos = c?.hist.reduce((a, s) => a + s.j, 0) ?? 0;
+    const pts = c?.hist.reduce((a, s) => a + s.v * 3 + s.e, 0) ?? 0;
+    reportarSolo(slot, {
+      tecnico: resumo.coach?.nome,
+      clube: resumo.clube?.id,
+      clube_nome: resumo.clube?.curto,
+      divisao: resumo.clube?.divisao ?? null,
+      selecao: resumo.selecao?.nome ?? null,
+      dia: resumo.dia,
+      ano: resumo.ano,
+      rep: resumo.coach?.rep,
+      titulos: c?.conquistasTitulos.length ?? 0,
+      jogos,
+      aproveitamento: jogos ? Math.round((pts / (jogos * 3)) * 100) : 0,
+      caixa: resumo.clube ? Math.round(resumo.clube.caixa) : undefined,
+    });
+  } catch {
+    /* sem rede ou sem Supabase: o jogo segue normal */
   }
 }
 
@@ -80,6 +109,7 @@ export async function carregarSaveNoMotor(slot: string): Promise<boolean> {
 }
 
 export async function apagarSave(slot: string): Promise<void> {
+  reportarSolo(slot, { apagada: true }, true);
   await del(`save:${slot}`);
   await del(`slot:${slot}`);
 }

@@ -119,7 +119,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Ligas:** todas, com filtro online/offline e busca; admin, convite, pública/senha, agenda de avanço, data do mundo, membros com clube/seleção e quem está online. **Apagar** qualquer liga (inclui os snapshots no Storage). Botão para apagar as contas criadas pelos testes automáticos.
 - **Cada admin de liga apaga a própria liga** (painel da sala ou "Minhas ligas").
 - Servidor: migração `0007_admin_geral.sql` (`ping` de presença a cada minuto, tabelas `presenca`/`acessos` sem leitura pública, RPCs `admin_*` que conferem o admin geral; presença com mais de 30 dias e acessos com mais de 180 dias são apagados todo dia) e função `admin` (apagar liga, senha temporária, limpar contas de teste) com a chave de serviço.
-- O modo solo não tem conta: aparece nos acessos e no "online agora", mas o progresso fica só no aparelho de cada um.
+- **Carreiras solo:** ao salvar (no máximo a cada 5 min), o jogo manda um resumo pequeno — técnico, clube, divisão, seleção, data do mundo, reputação, jogos, aproveitamento, títulos, caixa — e o painel lista todas (com e-mail se a pessoa estiver logada, IP e se está jogando agora). O save continua só no aparelho. Migração `0008_carreiras_solo.sql`.
 - E2E `e2e/admin.spec.ts` (a parte do admin geral roda com `ADMIN_EMAIL`/`ADMIN_SENHA` no ambiente).
 
 ## Conferência com a SPEC (§2–§15)

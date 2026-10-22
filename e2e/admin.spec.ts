@@ -36,6 +36,16 @@ test('admin geral: online, usuários, ficha com ligas e redefinir senha', async 
   await t.getByRole('button', { name: 'Criar e escolher meu time' }).click();
   await escolherTime(t, 'Palmeiras');
 
+  // e uma carreira solo (sem conta): o resumo vai para o painel ao salvar
+  const tecnicoSolo = `Solo ${Date.now().toString(36)}`;
+  const solo = await (await browser.newContext()).newPage();
+  await solo.goto('/');
+  await solo.getByText('Novo jogo solo').click();
+  await solo.getByPlaceholder('Ex.: Professor Pardal').fill(tecnicoSolo);
+  await solo.getByText('Grêmio', { exact: true }).first().click({ timeout: 120_000 });
+  await solo.getByRole('button', { name: 'Começar carreira' }).click();
+  await solo.waitForURL(/#\/jogo/, { timeout: 120_000 });
+
   await page.goto('/#/ligas');
   await page.getByLabel('E-mail').fill(process.env.ADMIN_EMAIL!);
   await page.getByLabel('Senha').fill(process.env.ADMIN_SENHA!);
@@ -53,6 +63,12 @@ test('admin geral: online, usuários, ficha com ligas e redefinir senha', async 
   await expect(liga).toContainText('01/jan/2026');
   await page.getByRole('button', { name: 'online', exact: true }).click();
   await expect(liga).toBeVisible({ timeout: 90_000 });
+  // carreira solo listada com técnico, clube e data
+  await page.getByRole('tab', { name: /Carreiras solo/ }).click();
+  await page.getByLabel('Buscar').fill(tecnicoSolo);
+  const carreira = page.locator('li', { hasText: tecnicoSolo }).first();
+  await expect(carreira).toContainText('Grêmio', { timeout: 30_000 });
+  await expect(carreira).toContainText('01/jan/2026');
   // ficha do usuário e senha temporária
   await page.getByRole('tab', { name: /Usuários/ }).click();
   await page.getByLabel('Buscar').fill('Treinador Painel');
