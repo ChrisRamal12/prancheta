@@ -14,7 +14,7 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // changelog: aviso de atualização e tela de novidades
   await expect(page.getByText(/^Atualização: /)).toBeVisible();
   await page.getByRole('button', { name: 'Novidades', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Olheiros e potencial' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Site mais rápido' })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/^Atualização: /)).toHaveCount(0);
   await page.getByText('Novo jogo solo').click();

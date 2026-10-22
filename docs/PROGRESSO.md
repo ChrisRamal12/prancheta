@@ -143,6 +143,12 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Potencial:** sempre visível até 23 anos; filtro e ordenação usam o meio da faixa estimada.
 - **Tática ao vivo:** a escolha (pressão, linha, ritmo, mentalidade, formação) aparece marcada na hora.
 
+- **Desempenho (23/10/2026)**, medido no site publicado simulando celular intermediário (CPU 4× mais lenta, 4G) com `PERF=1 LENTO=1 URL=… npx playwright test e2e/desempenho.spec.ts`:
+  - pacote inicial 158 → 84 KB (brotli): supabase-js e zod saíram dele (telemetria carrega o supabase depois da tela; escudos/rostos importam só `@prancheta/data/assets`), menu do jogo e novo jogo sob demanda;
+  - primeiro desenho 1,9 → 0,9 s: tela de abertura no HTML e fontes do Google sem bloquear;
+  - "Novo jogo solo" 6,7 → 3,5 s: a tela inicial monta o mundo de 2026 em segundo plano (`preaquecer` no worker); com mais tempo na tela inicial fica quase instantâneo;
+  - jogadores.json no navegador em colunas: 4,2 → 2,6 MB descompactado (603 → 538 KB brotli), mundo idêntico (hash conferido).
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

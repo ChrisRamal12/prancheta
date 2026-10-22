@@ -11,6 +11,16 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-23b',
+    data: '23/10/2026',
+    titulo: 'Site mais rápido',
+    itens: [
+      { area: 'Desempenho', texto: 'A tela de abertura aparece na hora e o site baixa metade do código para abrir.' },
+      { area: 'Desempenho', texto: 'Enquanto você está na tela inicial, o jogo já prepara o mundo de 2026: "Novo jogo solo" abre bem mais rápido, principalmente no celular.' },
+      { area: 'Desempenho', texto: 'Os dados dos jogadores ficaram mais leves de baixar e de abrir.' },
+    ],
+  },
+  {
     id: '2026-10-23a',
     data: '23/10/2026',
     titulo: 'Olheiros e potencial',
