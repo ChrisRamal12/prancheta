@@ -54,7 +54,6 @@ function LinkNav({ i, onClick }: { i: ItemNav; onClick?: () => void }) {
 export function Layout() {
   const r = useJogo((s) => s.resumo);
   const modo = useJogo((s) => s.modo);
-  const avisos = useJogo((s) => s.avisos);
   const foco = useJogo((s) => s.foco);
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
@@ -180,13 +179,21 @@ export function Layout() {
         </div>
       )}
       <ResultadoAguardado />
-      <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
+      <Avisos />
+    </div>
+  );
+}
+
+/** Avisos (toasts) — também usados nas telas fora do jogo (ligas, admin geral). */
+export function Avisos() {
+  const avisos = useJogo((s) => s.avisos);
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
         {avisos.map((a) => (
           <div key={a.id} className={`surgir pointer-events-auto max-w-md rounded-xl px-4 py-2 text-sm font-medium shadow-lg ${a.tipo === 'erro' ? 'bg-tijolo text-white' : a.tipo === 'ok' ? 'bg-grama text-black' : 'border border-linha bg-lousa-3 text-giz'}`}>
             {a.texto}
           </div>
         ))}
-      </div>
     </div>
   );
 }

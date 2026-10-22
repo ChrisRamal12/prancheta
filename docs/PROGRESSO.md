@@ -112,6 +112,16 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 
 - **20 temporadas no código final** (com lobby, proteção de cargo por aproveitamento e correção da Libertadores): nenhuma competição presa; ~32 mil jogadores; caixa mediano da Série A R$ 164–476 mi; dívida média ~R$ 1 mi; folha/receita 0,27–0,62; 2,3–2,7 gols por jogo; 11 campeões brasileiros diferentes em 20 anos.
 
+## Admin geral (22/10/2026)
+- Tela `/#/admin-geral` (botão "Admin geral" na tela de ligas, só para contas da tabela `super_admins`; a conta do dono já está lá).
+- **Visão geral:** online agora (navegadores com a aba aberta nos últimos 2 min, com e sem conta), acessos por dia nos últimos 30 dias, contas, ligas online/offline (online = alguém com a liga aberta nos últimos 5 min).
+- **Usuários:** nome, e-mail, IP, último acesso, quantas ligas; a ficha mostra as ligas (clube, seleção, data do mundo, turno, se é admin), os acessos recentes com IP e os aparelhos. **Redefinir senha** gera uma senha temporária para repassar.
+- **Ligas:** todas, com filtro online/offline e busca; admin, convite, pública/senha, agenda de avanço, data do mundo, membros com clube/seleção e quem está online. **Apagar** qualquer liga (inclui os snapshots no Storage). Botão para apagar as contas criadas pelos testes automáticos.
+- **Cada admin de liga apaga a própria liga** (painel da sala ou "Minhas ligas").
+- Servidor: migração `0007_admin_geral.sql` (`ping` de presença a cada minuto, tabelas `presenca`/`acessos` sem leitura pública, RPCs `admin_*` que conferem o admin geral; presença com mais de 30 dias e acessos com mais de 180 dias são apagados todo dia) e função `admin` (apagar liga, senha temporária, limpar contas de teste) com a chave de serviço.
+- O modo solo não tem conta: aparece nos acessos e no "online agora", mas o progresso fica só no aparelho de cada um.
+- E2E `e2e/admin.spec.ts` (a parte do admin geral roda com `ADMIN_EMAIL`/`ADMIN_SENHA` no ambiente).
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

@@ -7,6 +7,7 @@ import { Layout } from './telas/Layout';
 import { Inicio } from './telas/Inicio';
 import { NovoJogo } from './telas/NovoJogo';
 import { Carregando } from './ui/comp';
+import { usePresenca } from './liga/admin';
 
 const Painel = lazy(() => import('./telas/Painel'));
 const Elenco = lazy(() => import('./telas/Elenco'));
@@ -27,6 +28,7 @@ const Editor = lazy(() => import('./telas/Editor'));
 const Ligas = lazy(() => import('./telas/Ligas'));
 const LigaSala = lazy(() => import('./telas/LigaSala'));
 const Ajustes = lazy(() => import('./telas/Ajustes'));
+const AdminGeral = lazy(() => import('./telas/AdminGeral'));
 
 /** Ao recarregar a página, reabre o save solo ou a liga que estava aberta (na mesma rota). */
 function useRetomarSessao(): boolean {
@@ -57,6 +59,7 @@ function useRetomarSessao(): boolean {
 export function App() {
   const carregado = useJogo((s) => s.carregado);
   const retomando = useRetomarSessao();
+  usePresenca();
   if (retomando) return <Carregando texto="Retomando seu jogo…" />;
   return (
     <Suspense fallback={<Carregando />}>
@@ -66,6 +69,7 @@ export function App() {
         <Route path="/novo" element={<NovoJogo />} />
         <Route path="/ligas" element={<Ligas />} />
         <Route path="/convite/:codigo" element={<Ligas />} />
+        <Route path="/admin-geral" element={<AdminGeral />} />
         {carregado ? (
           <Route element={<Layout />}>
             <Route path="/jogo" element={<Painel />} />

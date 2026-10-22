@@ -4,11 +4,13 @@ import type { Session } from '@supabase/supabase-js';
 import { cadastrar, entrar, exigirSupabase, supabase, supabaseConfigurado } from '../liga/supabase';
 import { abrirLiga, configurarLiga, entrarLigaPublica, listarLobby, textoAgenda, type LigaInfo, type LigaLobby } from '../liga/sync';
 import { motor } from '../engine/client';
-import { Cartao, Carregando, Modal, Vazio } from '../ui/comp';
+import { Cartao, Carregando, Confirmar, Modal, Vazio } from '../ui/comp';
 import { fmtDate } from '@prancheta/engine';
 import { EscolhaClube, type ListaClubes } from './NovoJogo';
 import { useJogo } from '../store';
 import { Escudo } from '../ui/assets';
+import { apagarLiga, souSuperadmin } from '../liga/admin';
+import { Avisos } from './Layout';
 
 /** "atletico-mineiro" → "Atletico Mineiro" (só para a lista, antes do mundo carregar). */
 const nomeDoId = (id: string) => id.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
@@ -86,6 +88,8 @@ export default function Ligas() {
   const [convite, setConvite] = useState(codigo ?? '');
   const [erro, setErro] = useState<string | null>(null);
   const [escolha, setEscolha] = useState<{ liga: LigaInfo } | null>(null);
+  const [superadmin, setSuperadmin] = useState(false);
+  const [apagando, setApagando] = useState<MinhaLiga | null>(null);
 
   useEffect(() => {
     if (!supabase) {
@@ -102,6 +106,7 @@ export default function Ligas() {
 
   useEffect(() => {
     if (!sessao) return;
+    void souSuperadmin().then(setSuperadmin);
     setNomeTec((sessao.user.user_metadata?.nome as string) ?? '');
     void exigirSupabase()
       .from('league_members')
@@ -192,12 +197,38 @@ export default function Ligas() {
           ← Início
         </button>
         {sessao && (
-          <button className="btn btn-fantasma text-sm" onClick={() => supabase?.auth.signOut()}>
-            Sair da conta
-          </button>
+          <div className="flex gap-2">
+            {superadmin && (
+              <button className="btn btn-sec text-sm" onClick={() => nav('/admin-geral')}>
+                Admin geral
+              </button>
+            )}
+            <button className="btn btn-fantasma text-sm" onClick={() => supabase?.auth.signOut()}>
+              Sair da conta
+            </button>
+          </div>
         )}
       </div>
+      <Avisos />
       <h1 className="titulo-placar text-4xl text-canario">Ligas entre amigos</h1>
+      <Confirmar
+        aberto={!!apagando}
+        perigo
+        texto={`Apagar a liga “${apagando?.leagues?.nome ?? ''}” de vez? Todos os treinadores dela perdem o mundo e o chat. Não tem volta.`}
+        onNao={() => setApagando(null)}
+        onSim={() => {
+          const l = apagando;
+          setApagando(null);
+          if (l)
+            apagarLiga(l.league_id).then(
+              () => {
+                setLigas((xs) => xs.filter((x) => x.league_id !== l.league_id));
+                useJogo.getState().avisar('Liga apagada.', 'ok');
+              },
+              (e: Error) => setErro(e.message),
+            );
+        }}
+      />
       {erro && <p className="rounded-lg bg-tijolo/20 p-3 text-sm text-tijolo">{erro}</p>}
       {!sessao ? (
         <Auth />
@@ -226,6 +257,11 @@ export default function Ligas() {
                   <button className="btn btn-primario" onClick={() => abrir(l.league_id)}>
                     Jogar
                   </button>
+                  {l.leagues?.admin_id === sessao.user.id && (
+                    <button className="btn btn-fantasma px-2 text-xs text-tijolo" onClick={() => setApagando(l)} aria-label={`Apagar a liga ${l.leagues?.nome}`}>
+                      Apagar
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

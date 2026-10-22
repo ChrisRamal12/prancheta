@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLiga } from '../liga/ligaStore';
 import { backupLiga, configurarLiga, definirModo, definirTrava, enviarMensagem, expulsar, historicoChat, meuId, ouvirChat, ressincronizar, sairDaLiga, textoAgenda, type LigaInfo, type Mensagem } from '../liga/sync';
 import { useJogo } from '../store';
+import { apagarLiga } from '../liga/admin';
 import { Cartao, Confirmar } from '../ui/comp';
 import { useView } from '../ui/hooks';
 import { TimeMini } from './Painel';
@@ -182,6 +183,7 @@ export default function LigaSala() {
   const nav = useNavigate();
   const { dados: ranking } = useView('rankingTreinadores');
   const [expulsarId, setExpulsarId] = useState<string | null>(null);
+  const [apagarLigaAberto, setApagarLigaAberto] = useState(false);
   const liga = l.liga;
   if (!liga) return <Cartao titulo="Liga"><p className="text-sm text-giz-2">Abra uma liga pela tela de ligas.</p></Cartao>;
   const link = `${location.origin}${location.pathname}#/convite/${liga.codigo}`;
@@ -263,6 +265,9 @@ export default function LigaSala() {
               <button className="btn btn-sec" onClick={() => backupLiga()}>
                 Baixar backup
               </button>
+              <button className="btn btn-fantasma text-tijolo" onClick={() => setApagarLigaAberto(true)}>
+                Apagar liga
+              </button>
             </div>
             <p className="mt-2 text-xs text-giz-3">O backup contém todos os comandos de todos os turnos: com ele é possível reconstruir o mundo inteiro numa liga nova.</p>
             <ConfigLiga key={liga.id} liga={liga} />
@@ -302,6 +307,24 @@ export default function LigaSala() {
         </div>
       </div>
       <Chat />
+      <Confirmar
+        aberto={apagarLigaAberto}
+        perigo
+        texto={`Apagar a liga “${liga.nome}” de vez? Todos os treinadores perdem o mundo, o chat e os backups no servidor. Baixe o backup antes se quiser guardar. Não tem volta.`}
+        onNao={() => setApagarLigaAberto(false)}
+        onSim={async () => {
+          setApagarLigaAberto(false);
+          try {
+            const id = liga.id;
+            await sairDaLiga();
+            await apagarLiga(id);
+            useJogo.getState().avisar('Liga apagada.', 'ok');
+            nav('/ligas');
+          } catch (e) {
+            useJogo.getState().avisar(e instanceof Error ? e.message : String(e), 'erro');
+          }
+        }}
+      />
       <Confirmar
         aberto={!!expulsarId}
         perigo

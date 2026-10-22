@@ -1,0 +1,369 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { fmtDate } from '@prancheta/engine';
+import { adminLigas, adminResumo, adminUsuario, adminUsuarios, apagarLiga, limparContasTeste, redefinirSenha, souSuperadmin, type FichaUsuario, type LigaAdmin, type Resumo, type UsuarioAdmin } from '../liga/admin';
+import { textoAgenda } from '../liga/sync';
+import { Cartao, Carregando, Confirmar, Modal, Vazio } from '../ui/comp';
+import { Escudo } from '../ui/assets';
+import { useJogo } from '../store';
+import { Avisos } from './Layout';
+
+const nomeDoId = (id: string) => id.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+
+/** "agora", "há 5 min", "há 3 h", "21/10 14:02". */
+function haQuanto(iso: string | null): string {
+  if (!iso) return '—';
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 120) return 'agora';
+  if (s < 3600) return `há ${Math.round(s / 60)} min`;
+  if (s < 86_400) return `há ${Math.round(s / 3600)} h`;
+  return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+const Ponto = ({ on }: { on: boolean }) => <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${on ? 'bg-grama' : 'bg-white/20'}`} title={on ? 'online' : 'offline'} />;
+
+function Time({ id }: { id: string }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1">
+      <Escudo id={id} cores={['#1b2621', '#a9b6ae']} sigla={id.slice(0, 3).toUpperCase()} tamanho={18} />
+      <span className="truncate">{nomeDoId(id)}</span>
+    </span>
+  );
+}
+
+function aviso(e: unknown) {
+  useJogo.getState().avisar(e instanceof Error ? e.message : String(e), 'erro');
+}
+
+/** Admin geral (dono do jogo): quem está online, acessos por dia, contas, ligas e exclusões. */
+export default function AdminGeral() {
+  const nav = useNavigate();
+  const [permitido, setPermitido] = useState<boolean | null>(null);
+  const [resumo, setResumo] = useState<Resumo | null>(null);
+  const [usuarios, setUsuarios] = useState<UsuarioAdmin[] | null>(null);
+  const [ligas, setLigas] = useState<LigaAdmin[] | null>(null);
+  const [aba, setAba] = useState<'usuarios' | 'ligas'>('usuarios');
+  const [verTeste, setVerTeste] = useState(false);
+  const [busca, setBusca] = useState('');
+  const [filtroLiga, setFiltroLiga] = useState<'todas' | 'online' | 'offline'>('todas');
+  const [ficha, setFicha] = useState<{ u: UsuarioAdmin; f: FichaUsuario | null } | null>(null);
+  const [senha, setSenha] = useState<string | null>(null);
+  const [apagar, setApagar] = useState<LigaAdmin | null>(null);
+  const [limpar, setLimpar] = useState(false);
+
+  const carregar = useCallback(() => {
+    adminResumo().then(setResumo, aviso);
+    adminUsuarios().then(setUsuarios, aviso);
+    adminLigas().then(setLigas, aviso);
+  }, []);
+  useEffect(() => {
+    void souSuperadmin().then(setPermitido);
+  }, []);
+  useEffect(() => {
+    if (!permitido) return;
+    carregar();
+    const t = setInterval(carregar, 30_000);
+    return () => clearInterval(t);
+  }, [permitido, carregar]);
+
+  const q = busca.trim().toLowerCase();
+  const usuariosVis = useMemo(() => (usuarios ?? []).filter((u) => (verTeste || !u.teste) && (!q || `${u.nome} ${u.email} ${u.ip ?? ''}`.toLowerCase().includes(q))), [usuarios, verTeste, q]);
+  const ligasVis = useMemo(
+    () =>
+      (ligas ?? []).filter(
+        (l) =>
+          (verTeste || !l.teste) &&
+          (filtroLiga === 'todas' || (filtroLiga === 'online') === l.online) &&
+          (!q || `${l.nome} ${l.admin} ${l.codigo} ${l.membros.map((m) => `${m.nome} ${m.clube ?? ''}`).join(' ')}`.toLowerCase().includes(q)),
+      ),
+    [ligas, verTeste, filtroLiga, q],
+  );
+  const reais = (ligas ?? []).filter((l) => verTeste || !l.teste);
+
+  if (permitido === null) return <Carregando />;
+  if (!permitido)
+    return (
+      <div className="mx-auto max-w-xl p-6">
+        <Cartao titulo="Admin geral">
+          <p className="text-sm text-giz-2">Entre com a conta do administrador do jogo (em “Jogar com amigos”) para ver este painel.</p>
+          <button className="btn btn-sec mt-3" onClick={() => nav('/ligas')}>
+            Ir para o login
+          </button>
+        </Cartao>
+      </div>
+    );
+
+  const maxDia = Math.max(1, ...(resumo?.por_dia ?? []).map((d) => d.visitantes));
+  const hoje = resumo?.por_dia.at(-1);
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+      <div className="flex items-center justify-between gap-2">
+        <button className="btn btn-fantasma" onClick={() => nav('/ligas')}>
+          ← Ligas
+        </button>
+        <button className="btn btn-sec text-sm" onClick={carregar}>
+          Atualizar
+        </button>
+      </div>
+      <Avisos />
+      <h1 className="titulo-placar text-4xl text-canario">Admin geral</h1>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          ['Online agora', resumo ? `${resumo.online}` : '…', resumo ? `${resumo.online_logados} com conta` : ''],
+          ['Acessos hoje', hoje ? `${hoje.visitantes}` : '…', hoje ? `${hoje.logados} com conta` : ''],
+          ['Contas', resumo ? `${resumo.contas}` : '…', resumo ? `+ ${resumo.contas_teste} de teste` : ''],
+          ['Ligas', resumo ? `${resumo.ligas}` : '…', resumo ? `${resumo.ligas_online} online · ${resumo.ligas - resumo.ligas_online} offline` : ''],
+        ].map(([t, v, s]) => (
+          <div key={t} className="cartao p-4">
+            <div className="etiqueta">{t}</div>
+            <div className="titulo-placar text-4xl">{v}</div>
+            <div className="text-xs text-giz-3">{s}</div>
+          </div>
+        ))}
+      </div>
+
+      <Cartao titulo="Acessos nos últimos 30 dias" recolhivel="admin-acessos">
+        <div className="flex h-32 items-end gap-[3px]" role="img" aria-label="Acessos por dia">
+          {(resumo?.por_dia ?? []).map((d) => (
+            <div key={d.dia} className="group relative flex h-full flex-1 flex-col justify-end" title={`${d.dia.split('-').reverse().join('/')}: ${d.visitantes} acessos (${d.logados} com conta)`}>
+              <div className="rounded-t bg-canario/80" style={{ height: `${(d.visitantes / maxDia) * 100}%`, minHeight: d.visitantes ? 2 : 0 }} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 flex justify-between text-[11px] text-giz-3">
+          <span>{resumo?.por_dia[0]?.dia.split('-').reverse().join('/')}</span>
+          <span>hoje</span>
+        </div>
+        <p className="mt-2 text-xs text-giz-3">Cada navegador conta uma vez por dia, com ou sem conta (o modo solo também). Os dados de quem joga solo ficam só no aparelho da pessoa; aqui aparecem as contas e as ligas online.</p>
+      </Cartao>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex gap-1.5" role="tablist">
+          {(
+            [
+              ['usuarios', `Usuários (${(usuarios ?? []).filter((u) => verTeste || !u.teste).length})`],
+              ['ligas', `Ligas (${reais.length})`],
+            ] as const
+          ).map(([v, t]) => (
+            <button key={v} role="tab" aria-selected={aba === v} className={`btn px-3 py-1.5 text-sm ${aba === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setAba(v)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        <input className="campo-input min-w-0 flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, e-mail, IP, liga, clube" aria-label="Buscar" />
+        <label className="flex items-center gap-1.5 text-xs text-giz-2">
+          <input type="checkbox" checked={verTeste} onChange={(e) => setVerTeste(e.target.checked)} /> mostrar contas de teste
+        </label>
+      </div>
+
+      {aba === 'usuarios' ? (
+        <Cartao
+          titulo="Usuários"
+          acao={
+            !!resumo?.contas_teste && (
+              <button className="btn btn-fantasma px-2 py-1 text-xs text-tijolo" onClick={() => setLimpar(true)}>
+                Apagar {resumo.contas_teste} contas de teste
+              </button>
+            )
+          }
+        >
+          {!usuarios ? (
+            <p className="text-sm text-giz-3">Carregando…</p>
+          ) : !usuariosVis.length ? (
+            <Vazio>Nenhum usuário.</Vazio>
+          ) : (
+            <ul className="divide-y divide-white/5">
+              {usuariosVis.map((u) => (
+                <li key={u.id}>
+                  <button
+                    className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-left text-sm hover:bg-white/5"
+                    onClick={() => {
+                      setFicha({ u, f: null });
+                      adminUsuario(u.id).then((f) => setFicha({ u, f }), aviso);
+                    }}
+                  >
+                    <Ponto on={u.online} />
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate">{u.nome}</b>
+                      <span className="block truncate text-xs text-giz-3">{u.email}</span>
+                    </span>
+                    <span className="text-xs text-giz-2">IP {u.ip ?? '—'}</span>
+                    <span className="w-24 text-right text-xs text-giz-3">{haQuanto(u.ultimo_visto ?? u.ultimo_login)}</span>
+                    <span className="chip text-xs">{u.ligas} liga(s)</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Cartao>
+      ) : (
+        <Cartao
+          titulo="Ligas"
+          acao={
+            <div className="flex gap-1">
+              {(['todas', 'online', 'offline'] as const).map((f) => (
+                <button key={f} className={`chip text-xs ${filtroLiga === f ? 'border-canario text-canario' : ''}`} onClick={() => setFiltroLiga(f)} aria-pressed={filtroLiga === f}>
+                  {f}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          {!ligas ? (
+            <p className="text-sm text-giz-3">Carregando…</p>
+          ) : !ligasVis.length ? (
+            <Vazio>Nenhuma liga.</Vazio>
+          ) : (
+            <ul className="space-y-2">
+              {ligasVis.map((l) => (
+                <li key={l.id} className="rounded-xl bg-lousa-3 p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Ponto on={l.online} />
+                    <b className="min-w-0 flex-1 truncate">{l.nome}</b>
+                    <span className="chip text-xs">{fmtDate(l.dia)}</span>
+                    <span className="chip text-xs">turno {l.turno}</span>
+                    <button className="btn btn-fantasma px-2 py-1 text-xs text-tijolo" onClick={() => setApagar(l)}>
+                      Apagar
+                    </button>
+                  </div>
+                  <div className="mt-1 text-xs text-giz-3">
+                    admin {l.admin} · convite {l.codigo} · {l.publica ? (l.tem_senha ? 'pública com senha' : 'pública') : 'privada'} · avanço {textoAgenda(l)} · criada {haQuanto(l.criado_em)} · última rodada {haQuanto(l.avancado_em)} · último acesso {haQuanto(l.ultimo_acesso)}
+                  </div>
+                  <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                    {l.membros.map((m) => (
+                      <li key={m.user_id} className={`flex min-w-0 items-center gap-2 text-xs ${m.ativo ? '' : 'opacity-50'}`}>
+                        <Ponto on={m.online} />
+                        <b className="shrink-0">{m.nome}</b>
+                        {m.clube ? <Time id={m.clube} /> : <span className="text-giz-3">sem clube</span>}
+                        {m.selecao && <span className="text-giz-3">· {m.selecao}</span>}
+                        {!m.ativo && <span className="text-tijolo">(saiu/expulso)</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Cartao>
+      )}
+
+      <Modal aberto={!!ficha} onFechar={() => (setFicha(null), setSenha(null))} titulo={ficha?.u.nome} largo>
+        {ficha && (
+          <div className="space-y-4 text-sm">
+            <div className="grid gap-1 sm:grid-cols-2">
+              <span>
+                <span className="etiqueta">E-mail</span> {ficha.u.email}
+              </span>
+              <span>
+                <span className="etiqueta">IP</span> {ficha.u.ip ?? '—'}
+              </span>
+              <span>
+                <span className="etiqueta">Conta criada</span> {haQuanto(ficha.u.criado)}
+              </span>
+              <span>
+                <span className="etiqueta">Último acesso</span> {haQuanto(ficha.u.ultimo_visto ?? ficha.u.ultimo_login)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                className="btn btn-sec text-sm"
+                onClick={() =>
+                  redefinirSenha(ficha.u.id).then(
+                    (r) => setSenha(r.senha),
+                    (e) => aviso(e),
+                  )
+                }
+              >
+                Redefinir senha
+              </button>
+              {senha && (
+                <span className="rounded-lg bg-canario-suave px-3 py-1.5">
+                  Nova senha: <code className="font-bold text-canario">{senha}</code>{' '}
+                  <button className="ml-1 text-xs underline" onClick={() => navigator.clipboard.writeText(senha)}>
+                    copiar
+                  </button>
+                </span>
+              )}
+            </div>
+            {senha && <p className="text-xs text-giz-3">Passe essa senha para a pessoa; ela entra com o e-mail e essa senha.</p>}
+            <div>
+              <h3 className="etiqueta mb-1">Ligas</h3>
+              {!ficha.f ? (
+                <p className="text-giz-3">Carregando…</p>
+              ) : !ficha.f.ligas.length ? (
+                <p className="text-giz-3">Nenhuma liga.</p>
+              ) : (
+                <ul className="space-y-1">
+                  {ficha.f.ligas.map((l) => (
+                    <li key={l.id} className={`flex flex-wrap items-center gap-2 rounded-lg bg-lousa-3 px-3 py-2 ${l.ativo ? '' : 'opacity-50'}`}>
+                      <b className="min-w-0 flex-1 truncate">{l.nome}</b>
+                      {l.admin && <span className="text-xs text-canario">admin</span>}
+                      {l.clube ? <Time id={l.clube} /> : <span className="text-xs text-giz-3">sem clube</span>}
+                      {l.selecao && <span className="text-xs text-giz-3">· seleção {l.selecao}</span>}
+                      <span className="chip text-xs">{fmtDate(l.dia)}</span>
+                      <span className="text-xs text-giz-3">turno {l.turno}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {!!ficha.f?.acessos.length && (
+              <div>
+                <h3 className="etiqueta mb-1">Acessos recentes</h3>
+                <ul className="grid gap-0.5 text-xs text-giz-2 sm:grid-cols-2">
+                  {ficha.f.acessos.map((a) => (
+                    <li key={a.dia + a.ultimo}>
+                      {a.dia.split('-').reverse().join('/')} · IP {a.ip ?? '—'}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!!ficha.f?.aparelhos.length && (
+              <div>
+                <h3 className="etiqueta mb-1">Aparelhos</h3>
+                <ul className="space-y-0.5 text-xs text-giz-3">
+                  {ficha.f.aparelhos.map((a, i) => (
+                    <li key={i} className="truncate">
+                      {haQuanto(a.ultimo)} · IP {a.ip ?? '—'} · {a.pagina ?? ''} · {a.agente}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Confirmar
+        aberto={!!apagar}
+        perigo
+        texto={apagar ? `Apagar a liga “${apagar.nome}” de vez? Todos os ${apagar.membros.length} treinadores perdem o mundo, o chat e os snapshots. Não tem volta.` : ''}
+        onNao={() => setApagar(null)}
+        onSim={() => {
+          const l = apagar;
+          setApagar(null);
+          if (l)
+            apagarLiga(l.id).then(() => {
+              useJogo.getState().avisar(`Liga “${l.nome}” apagada.`, 'ok');
+              carregar();
+            }, aviso);
+        }}
+      />
+      <Confirmar
+        aberto={limpar}
+        perigo
+        texto={`Apagar as ${resumo?.contas_teste ?? 0} contas criadas pelos testes automáticos (e-mails e2e-…@prancheta.test) e as ligas delas?`}
+        onNao={() => setLimpar(false)}
+        onSim={() => {
+          setLimpar(false);
+          limparContasTeste().then((r) => {
+            useJogo.getState().avisar(`${r.contas} contas e ${r.ligas} ligas de teste apagadas.`, 'ok');
+            carregar();
+          }, aviso);
+        }}
+      />
+    </div>
+  );
+}
