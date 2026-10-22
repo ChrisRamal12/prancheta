@@ -23,17 +23,43 @@ function AvancoSolo() {
   const nav = useNavigate();
   const pendencias = r ? r.pendencias.ofertasRecebidas + r.pendencias.entrevistas + r.pendencias.empregos : 0;
 
+  /** Um dia só: sem a tela de dias passando (para quem gosta de ir com calma, nas negociações). */
+  async function umDia() {
+    if (!r) return;
+    const st = useJogo.getState();
+    st.setOcupado('Avançando 1 dia…', false);
+    try {
+      const res = await motor.avancar(1);
+      await st.atualizar();
+      if (slot) void salvarJogo(slot);
+      const falhas = res.resultados.filter((x) => !x.ok);
+      if (falhas.length) st.avisar(falhas.map((x) => x.msg).join(' · '), 'erro');
+    } catch (e) {
+      st.avisar(e instanceof Error ? e.message : String(e), 'erro');
+    } finally {
+      st.setOcupado(null);
+    }
+  }
+
+  /** Até a próxima partida (passando por várias semanas se preciso; para antes em janelas, convocações etc.). */
   async function avancar() {
     if (!r) return;
     const st = useJogo.getState();
-    // o turno para no próximo compromisso, no máximo 7 dias à frente
     const dias = r.proximo ? r.proximo.dia - r.dia : Infinity;
-    const texto = dias <= 7 ? (dias <= 1 ? 'Avançando para o dia do jogo…' : `Avançando ${dias} dias até o jogo…`) : 'Avançando a semana…';
+    const texto = dias <= 1 ? 'Avançando para o dia do jogo…' : Number.isFinite(dias) ? `Avançando ${dias} dias até o jogo…` : 'Avançando…';
     st.setOcupado(texto, false);
     setSimulando({ de: r.dia, data: r.data, texto });
     try {
       const meuJogo = r.jogoHoje;
-      const res = await motor.avancar();
+      let res = await motor.avancar();
+      const inicio = res.diaInicial;
+      // cada turno anda no máximo 7 dias: emenda até chegar no jogo (ou numa parada de decisão)
+      for (let i = 0; i < 12 && res.diaFinal - res.diaInicial >= 7; i++) {
+        const agora = await motor.view('resumo');
+        if (agora?.jogoHoje) break;
+        const prox = await motor.avancar();
+        res = { ...prox, diaInicial: inicio, resultados: [...res.resultados, ...prox.resultados] };
+      }
       await st.atualizar();
       if (slot) void salvarJogo(slot);
       setResultado(res);
@@ -52,16 +78,20 @@ function AvancoSolo() {
         <button className="btn btn-primario" onClick={() => nav(`/partida/${r.jogoHoje}`)} disabled={!!ocupado}>
           ⚽ Jogo hoje
         </button>
+      ) : ocupado ? (
+        <span className="btn btn-primario">
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black border-t-transparent" /> {ocupado}
+        </span>
       ) : (
-        <button className="btn btn-primario" onClick={avancar} disabled={!!ocupado} title="Avança até o próximo compromisso">
-          {ocupado ? (
-            <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black border-t-transparent" /> {ocupado}
-            </>
-          ) : (
-            <>Avançar ▸{pendencias > 0 && <span className="rounded-full bg-tijolo px-1.5 text-[10px] text-white">{pendencias}</span>}</>
-          )}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button className="btn btn-sec px-2.5" onClick={umDia} title="Avança só um dia" aria-label="Avançar 1 dia">
+            +1 dia
+          </button>
+          <button className="btn btn-primario" onClick={avancar} title="Pula até a próxima partida" aria-label="Avançar até a próxima partida">
+            <span className="hidden sm:inline">Próxima partida</span>
+            <span className="sm:hidden">Avançar</span> ⏭{pendencias > 0 && <span className="rounded-full bg-tijolo px-1.5 text-[10px] text-white">{pendencias}</span>}
+          </button>
+        </div>
       )}
       {simulando && !resultado && <PassandoDias de={simulando.de} ate={null} simulando={simulando} onFim={() => {}} />}
       {resultado && (

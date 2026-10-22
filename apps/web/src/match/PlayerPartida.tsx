@@ -109,6 +109,9 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   const [linhas, setLinhas] = useState<{ i: number; min: string; txt: string; destaque?: string }[]>([]);
   const [fim, setFim] = useState(false);
   const [painel, setPainel] = useState(false);
+  // janela do intervalo (só ao vivo): para no fim do 1º tempo até o técnico mandar começar o 2º
+  const [intervalo, setIntervalo] = useState(false);
+  const intervaloVisto = useRef(false);
   const [statsVivo, setStatsVivo] = useState<MatchStats | null>(null);
   const [cheia, setCheia] = useState(false);
   const cmds = useRef<TimedCommand[]>([]);
@@ -171,6 +174,11 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           const novas: { i: number; min: string; txt: string; destaque?: string }[] = [];
           for (let i = narrado.current + 1; i <= q.idx; i++) {
             const e = c.eventos[i];
+            if (e.k === 'intervalo' && modo === 'aovivo' && !intervaloVisto.current) {
+              intervaloVisto.current = true;
+              setPausado(true);
+              setIntervalo(true);
+            }
             const n = narrar(input, e, i);
             if (n) novas.push({ i, min: minutoTexto(e), txt: n.txt, destaque: n.destaque });
           }
@@ -320,6 +328,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
                 className={`btn btn-fantasma px-2.5 py-1.5 text-xs ${cheia ? '' : 'ml-auto'}`}
                 aria-label="Ir para o fim"
                 onClick={() => {
+                  intervaloVisto.current = true;
                   if (modo === 'aovivo' && sim) {
                     let guard = 0;
                     while (!sim.terminado && guard++ < 20000) coreo.current.adicionar(sim.step());
@@ -348,6 +357,34 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
         </div>
         {stats && <PainelStats stats={stats} input={input} />}
       </div>
+      {intervalo && !painel && (
+        <Modal aberto onFechar={() => (setIntervalo(false), setPausado(false))} titulo="Intervalo" largo>
+          <div className="mb-3 flex items-center justify-center gap-3 text-lg font-semibold">
+            <span className="min-w-0 truncate text-right">{input.casa.nome}</span>
+            <span className="num rounded-lg bg-black/50 px-3 py-0.5 text-3xl font-extrabold text-canario">
+              {placar[0]} – {placar[1]}
+            </span>
+            <span className="min-w-0 truncate">{input.fora.nome}</span>
+          </div>
+          {stats && <PainelStats stats={stats} input={input} />}
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            {sim && meuTime !== null && (
+              <button className="btn btn-sec" onClick={() => setPainel(true)}>
+                ⚙ Substituições e tática
+              </button>
+            )}
+            <button
+              className="btn btn-primario"
+              onClick={() => {
+                setIntervalo(false);
+                setPausado(false);
+              }}
+            >
+              ▶ Começar o 2º tempo
+            </button>
+          </div>
+        </Modal>
+      )}
       {painel && sim && meuTime !== null && (
         <PainelAoVivo
           sim={sim}
@@ -416,12 +453,14 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
   const sheet = tm === 0 ? sim.input.casa : sim.input.fora;
   const tat = snap.tatica[tm] as Tatica;
   const [sai, setSai] = useState<string | null>(null);
+  // trocas marcadas: só valem ao confirmar (dá para desfazer cada uma ou desistir de todas)
+  const [pend, setPend] = useState<{ sai: string; entra: string }[]>([]);
   const [, forcar] = useState(0);
   const campo = snap.campo[tm] as (string | null)[];
   const slots = FORMACOES[tat.formacao];
   const banco = snap.banco[tm] as string[];
   const subsUsadas = snap.subs[tm] as number;
-  const restam = sim.input.ctx.maxSubs - subsUsadas;
+  const restam = sim.input.ctx.maxSubs - subsUsadas - pend.length;
   const nome = (id: string) => sheet.jogadores[id]?.nome ?? id;
   const cond = snap.cond[tm] as Record<string, number>;
   const notas = (snap.notas?.[tm] ?? {}) as Record<string, number>;
@@ -439,19 +478,25 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
     return null;
   };
   const emCampo = campo.map((id, i) => ({ id, i })).filter((x): x is { id: string; i: number } => !!x.id);
+  const bancoLivre = banco.filter((id) => !pend.some((p) => p.entra === id));
+  const saindo = (id: string) => pend.find((p) => p.sai === id);
   const candidatos = (saiId: string) => {
     const pos = posDoSlot(saiId);
-    return [...banco].sort((a, b) => naPos(b, pos) + (cond[b] ?? 100) * 0.05 - (naPos(a, pos) + (cond[a] ?? 100) * 0.05));
+    return [...bancoLivre].sort((a, b) => naPos(b, pos) + (cond[b] ?? 100) * 0.05 - (naPos(a, pos) + (cond[a] ?? 100) * 0.05));
   };
   const trocar = (s: string, e: string) => {
-    onComando(sim.comando({ tipo: 'sub', time: tm, sai: s, entra: e }));
+    setPend((ps) => [...ps, { sai: s, entra: e }]);
     setSai(null);
+  };
+  const confirmar = () => {
+    for (const p of pend) onComando(sim.comando({ tipo: 'sub', time: tm, sai: p.sai, entra: p.entra }));
+    setPend([]);
     forcar((x) => x + 1);
   };
   // troca rápida: o mais desgastado sai para o melhor reserva da mesma posição
   const rapida = (() => {
-    if (restam <= 0 || !banco.length) return null;
-    const alvo = [...emCampo].filter((x) => slots[x.i]?.pos !== 'GOL' && alerta(x.id)).sort((a, b) => (cond[a.id] ?? 100) - (cond[b.id] ?? 100))[0];
+    if (restam <= 0 || !bancoLivre.length) return null;
+    const alvo = [...emCampo].filter((x) => slots[x.i]?.pos !== 'GOL' && alerta(x.id) && !saindo(x.id)).sort((a, b) => (cond[a.id] ?? 100) - (cond[b.id] ?? 100))[0];
     if (!alvo) return null;
     const entra = candidatos(alvo.id)[0];
     return entra ? { sai: alvo.id, entra } : null;
@@ -462,6 +507,30 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
   };
   return (
     <Modal aberto onFechar={onFechar} titulo="Ajustes durante o jogo" largo>
+      {pend.length > 0 && (
+        <div className="mb-3 rounded-xl border border-canario/40 bg-canario-suave p-2.5 text-sm" aria-live="polite">
+          <div className="mb-1 flex items-center justify-between">
+            <b className="text-canario">
+              {pend.length} {pend.length === 1 ? 'troca marcada' : 'trocas marcadas'}
+            </b>
+            <button className="btn btn-fantasma px-2 py-0.5 text-xs" onClick={() => setPend([])}>
+              desistir de todas
+            </button>
+          </div>
+          <ul className="space-y-1">
+            {pend.map((p) => (
+              <li key={p.sai} className="flex items-center gap-2">
+                <span className="text-tijolo">▼ {nome(p.sai)}</span>
+                <span className="text-giz-3">→</span>
+                <span className="min-w-0 flex-1 truncate text-grama">▲ {nome(p.entra)}</span>
+                <button className="btn btn-fantasma px-2 py-0.5 text-xs" onClick={() => setPend((ps) => ps.filter((x) => x.sai !== p.sai))} aria-label={`Desfazer troca de ${nome(p.sai)}`}>
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <div className="mb-2 flex items-center justify-between">
@@ -487,6 +556,21 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
                 {emCampo.map(({ id, i }) => {
                   const c = cond[id] ?? 100;
                   const al = alerta(id);
+                  const pt = saindo(id);
+                  if (pt)
+                    return (
+                      <li key={id}>
+                        <div className="linha-lista flex w-full items-center gap-2 px-2.5 py-2.5 text-left sm:py-1.5">
+                          <span className="num w-9 text-xs font-bold text-giz-3">{slots[i]?.pos}</span>
+                          <span className="min-w-0 flex-1 truncate">
+                            <s className="text-tijolo">{nome(id)}</s> <span className="text-giz-3">→</span> <b className="text-grama">{nome(pt.entra)}</b>
+                          </span>
+                          <button className="btn btn-fantasma px-2 py-0.5 text-xs" onClick={() => setPend((ps) => ps.filter((x) => x.sai !== id))}>
+                            desfazer
+                          </button>
+                        </div>
+                      </li>
+                    );
                   return (
                     <li key={id}>
                       <button className="linha-lista flex w-full items-center gap-2 px-2.5 py-2.5 text-left transition hover:bg-lousa-4 disabled:opacity-50 sm:py-1.5" onClick={() => setSai(id)} disabled={restam <= 0}>
@@ -527,7 +611,7 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
                     </button>
                   </li>
                 ))}
-                {!banco.length && <li className="text-xs text-giz-3">Banco vazio.</li>}
+                {!bancoLivre.length && <li className="text-xs text-giz-3">Banco vazio.</li>}
               </ul>
             </div>
           )}
@@ -564,10 +648,27 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
           ))}
         </div>
       </div>
-      <div className="mt-4 flex justify-end">
-        <button className="btn btn-primario" onClick={onFechar}>
-          Voltar ao jogo
-        </button>
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        {pend.length > 0 ? (
+          <>
+            <button className="btn btn-sec" onClick={() => setPend([])}>
+              Desistir das trocas
+            </button>
+            <button
+              className="btn btn-primario"
+              onClick={() => {
+                confirmar();
+                onFechar();
+              }}
+            >
+              Confirmar {pend.length === 1 ? 'a troca' : `as ${pend.length} trocas`} e voltar
+            </button>
+          </>
+        ) : (
+          <button className="btn btn-primario" onClick={onFechar}>
+            Voltar ao jogo
+          </button>
+        )}
       </div>
     </Modal>
   );

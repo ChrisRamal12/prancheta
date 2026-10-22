@@ -124,9 +124,9 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
     return log;
   },
   /** Solo: processa o turno com os comandos do humano. */
-  avancar() {
+  avancar(a?: { maxDias?: number }) {
     if (!base) throw new Error('Sem mundo.');
-    const r = processarTurno(base, log);
+    const r = processarTurno(base, log, { maxDias: a?.maxDias });
     log = [];
     reiniciarPreview();
     return r;

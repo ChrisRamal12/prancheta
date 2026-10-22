@@ -45,7 +45,7 @@ export interface ResultadoTurno {
  * Comandos "pré" (tática/escalação/convocação) valem antes das partidas do dia;
  * os demais, depois. Após `iniciar_partida`, comandos pré do mesmo humano viram "pós".
  */
-export function processarTurno(w: WorldState, comandos: ComandoEnviado[]): ResultadoTurno {
+export function processarTurno(w: WorldState, comandos: ComandoEnviado[], opts: { maxDias?: number } = {}): ResultadoTurno {
   const ord = [...comandos].sort((a, b) => a.seq - b.seq);
   const diaInicial = w.dia;
   const resultados: ResultadoTurno['resultados'] = [];
@@ -79,7 +79,8 @@ export function processarTurno(w: WorldState, comandos: ComandoEnviado[]): Resul
   partidasDoDia(w, porPartida);
   for (const c of pos) registrar(c, aplicarComando(w, c));
   fimDoDia(w);
-  const max = w.settings.maxDiasTurno;
+  // solo pode limitar o avanço (ex.: 1 dia depois da partida); a liga usa sempre o padrão do mundo
+  const max = Math.max(1, Math.min(opts.maxDias ?? w.settings.maxDiasTurno, w.settings.maxDiasTurno));
   while (w.dia - diaInicial < max && !isParada(w, w.dia)) {
     inicioDoDia(w);
     partidasDoDia(w);

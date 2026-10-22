@@ -8,6 +8,7 @@ import { Rosto } from '../ui/assets';
 import { dinheiro, NOME_POS, corOvr } from '../ui/format';
 import { Status } from './Elenco';
 import { PropostaModal } from './Mercado';
+import { Comparar } from './Comparar';
 
 const TREINOS: { v: TreinoIndividual | ''; nome: string }[] = [
   { v: '', nome: 'Nenhum' },
@@ -27,6 +28,7 @@ export default function Jogador() {
   const nav = useNavigate();
   const [renovar, setRenovar] = useState(false);
   const [proposta, setProposta] = useState(false);
+  const [comparar, setComparar] = useState(false);
   if (!dados) return <Carregando />;
   const j = dados.linha;
   const grupos = [
@@ -83,6 +85,10 @@ export default function Jogador() {
           <Stat rotulo="Temporada" valor={`${j.jogos} J · ${j.gols} G`} sub={j.notaMedia ? `nota ${j.notaMedia}` : undefined} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
+          <button className="btn btn-sec" onClick={() => setComparar(true)}>
+            ⇆ Comparar
+          </button>
+          {comparar && <Comparar key={j.id} inicial={j.id} aberto onFechar={() => setComparar(false)} />}
           {dados.proprio ? (
             <>
               <button className="btn btn-sec" onClick={() => setRenovar(true)} disabled={!dados.renovacao}>

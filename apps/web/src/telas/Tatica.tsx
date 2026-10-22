@@ -14,6 +14,78 @@ function corCond(c: number): string {
   return c >= 85 ? '#4fd18b' : c >= 70 ? '#ffd400' : '#ff6b4a';
 }
 
+/**
+ * Onde o jogador fica no campinho conforme o papel e as instruções do time (x: 0 = gol, 105 = ataque; y: 0–68).
+ * É uma prévia do desenho tático — com a bola o time se espalha e os papéis ofensivos sobem; sem a bola recua e fecha.
+ */
+function posicaoNoQuadro(s: { pos: string; x: number; y: number }, papel: Papel | undefined, t: Pick<TaticaT, 'mentalidade' | 'linha' | 'largura'>, comBola: boolean): { x: number; y: number } {
+  if (s.pos === 'GOL') return { x: s.x + (papel === 'goleiro_libero' ? 5 : 0), y: s.y };
+  let x = s.x;
+  let y = s.y;
+  const lado = Math.sign(y - 34);
+  const defensor = s.pos === 'ZAG' || s.pos === 'LD' || s.pos === 'LE';
+  if (comBola) {
+    switch (papel) {
+      case 'lateral_apoio':
+        x += 22;
+        y += lado * 2;
+        break;
+      case 'lateral_defensivo':
+        x -= 2;
+        y -= lado * 3;
+        break;
+      case 'zagueiro_saida':
+        x += 4;
+        break;
+      case 'volante_destruidor':
+        x -= 4;
+        break;
+      case 'volante_armador':
+        x -= 1;
+        break;
+      case 'box_to_box':
+        x += 10;
+        break;
+      case 'meia_armador':
+        x -= 3;
+        break;
+      case 'meia_atacante':
+        x += 9;
+        break;
+      case 'ponta_aberto':
+        x += 3;
+        y += lado * 5;
+        break;
+      case 'ponta_invertido':
+        x += 5;
+        y -= lado * 10;
+        break;
+      case 'centroavante_area':
+        x += 5;
+        break;
+      case 'falso_9':
+        x -= s.pos === 'ATA' ? 12 : -4;
+        break;
+      case 'pivo':
+        x += 1;
+        break;
+    }
+    // laterais padrão também apoiam um pouco; mentalidade empurra o time; linha alta sobe a defesa
+    if ((s.pos === 'LD' || s.pos === 'LE') && (!papel || papel === 'padrao')) x += 9;
+    x += (t.mentalidade - 3) * 4 + (defensor ? (t.linha - 2) * 5 : 0);
+    y = 34 + (y - 34) * (0.82 + t.largura * 0.1);
+  } else {
+    // sem a bola: bloco compacto; laterais de apoio voltam, mas ficam um pouco mais altos
+    if (papel === 'lateral_apoio') x += 4;
+    if (papel === 'box_to_box' || papel === 'meia_atacante') x += 3;
+    if (papel === 'volante_destruidor') x -= 3;
+    if (papel === 'ponta_invertido') y -= lado * 4;
+    x = 4 + (x - 4) * 0.82 + (t.mentalidade - 3) * 3 + (t.linha - 2) * 6;
+    y = 34 + (y - 34) * 0.8;
+  }
+  return { x: Math.max(4, Math.min(101, x)), y: Math.max(7, Math.min(61, y)) };
+}
+
 export function Campo({
   formacao,
   titulares,
@@ -21,6 +93,7 @@ export function Campo({
   selecionado,
   onSlot,
   cores,
+  tatica,
 }: {
   formacao: Formacao;
   titulares: string[];
@@ -28,8 +101,10 @@ export function Campo({
   selecionado: number | null;
   onSlot: (i: number) => void;
   cores: [string, string];
+  tatica?: Pick<TaticaT, 'mentalidade' | 'linha' | 'largura' | 'papeis'>;
 }) {
   const slots = FORMACOES[formacao];
+  const [comBola, setComBola] = useState(true);
   return (
     <div className="relative mx-auto aspect-[68/100] w-full max-w-md overflow-hidden rounded-2xl border border-white/10" style={{ background: 'repeating-linear-gradient(0deg, #1f6b3f 0 8%, #1b623a 8% 16%)' }}>
       <svg viewBox="0 0 68 100" className="absolute inset-0 h-full w-full" aria-hidden>
@@ -43,18 +118,33 @@ export function Campo({
           <rect x="24" y="92.5" width="20" height="5.5" />
         </g>
       </svg>
+      {tatica && (
+        <div className="absolute left-2 top-2 z-10 flex overflow-hidden rounded-lg border border-white/15 bg-black/45 text-[11px] font-semibold" role="group" aria-label="Vista do campinho">
+          {(
+            [
+              [true, 'com a bola'],
+              [false, 'sem a bola'],
+            ] as const
+          ).map(([v, t]) => (
+            <button key={t} className={`px-2 py-1 ${comBola === v ? 'bg-canario text-black' : 'text-white/80'}`} onClick={() => setComBola(v)} aria-pressed={comBola === v}>
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
       {slots.map((s, i) => {
         const id = titulares[i];
         const j = id ? jogadores[id] : undefined;
-        const left = (s.y / 68) * 100;
-        const top = 100 - (s.x / 105) * 92 - 4;
+        const q = tatica ? posicaoNoQuadro(s, tatica.papeis[i], tatica, comBola) : s;
+        const left = (q.y / 68) * 100;
+        const top = 100 - (q.x / 105) * 92 - 4;
         const v = j ? (j.porPos[s.pos] ?? j.ovr) : 0;
         return (
           <button
             key={i}
             onClick={() => onSlot(i)}
             className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center transition ${selecionado === i ? 'scale-110' : ''}`}
-            style={{ left: `${left}%`, top: `${top}%` }}
+            style={{ left: `${left}%`, top: `${top}%`, transition: 'left .45s ease, top .45s ease, transform .15s' }}
             aria-label={`${s.pos}: ${j?.apelido ?? 'vazio'}`}
           >
             <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : cores[1] }}>
@@ -330,7 +420,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
               </option>
             ))}
           </select>
-          <Campo formacao={t.formacao} titulares={esc.titulares} jogadores={porId} selecionado={sel} onSlot={clicarSlot} cores={dados.time.cores} />
+          <Campo formacao={t.formacao} titulares={esc.titulares} jogadores={porId} selecionado={sel} onSlot={clicarSlot} cores={dados.time.cores} tatica={t} />
           <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque numa sugestão, em outra posição para trocar ou no elenco abaixo.` : 'Toque num jogador para ver substitutos da mesma posição.'}</p>
           {sel !== null && (
             <div className="surgir rolagem-fina fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 max-h-[40dvh] overflow-y-auto rounded-xl border border-canario/40 bg-[#1f1d0a] p-3 shadow-2xl lg:static lg:z-auto lg:mt-3 lg:max-h-none lg:bg-canario-suave lg:shadow-none">

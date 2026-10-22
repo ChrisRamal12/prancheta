@@ -29,6 +29,7 @@ import {
   ratingAt,
   regiaoJogador,
   relatorio,
+  clamp,
   timesHumanos,
   validarEscalacao,
   toCivil,
@@ -342,6 +343,44 @@ function jogador(w: WorldState, h: string, a: { id: string }) {
     wd: p.wd,
     valorAtual: calcValor(p, w.dia),
   };
+}
+
+/**
+ * Comparação lado a lado: overall na posição escolhida e atributos.
+ * Jogadores de outros clubes aparecem como os olheiros os enxergam (faixas), igual à ficha.
+ */
+function comparar(w: WorldState, h: string, a: { ids: string[]; pos?: Pos }) {
+  const coach = meuCoach(w, h);
+  const meu = coach?.clube ? w.clubs[coach.clube] : undefined;
+  const ps = a.ids.map((id) => w.players[id]).filter((p): p is Player => !!p).slice(0, 4);
+  if (!ps.length) return null;
+  const pos = a.pos ?? ps[0].pos;
+  const jogadores = ps.map((p) => {
+    const proprio = !meu || p.clube === meu.id;
+    const rel = meu && !proprio ? relatorio(w, meu, p) : null;
+    const real = overallAt(p, pos);
+    // estimativa dos olheiros: mesma diferença entre o overall estimado e o real, aplicada à posição
+    const desvio = rel ? (rel.overall[0] + rel.overall[1]) / 2 - ovr(p) : 0;
+    const meia = rel ? (rel.overall[1] - rel.overall[0]) / 2 : 0;
+    const naPos = Math.round(clamp(real + desvio, 1, 99));
+    return {
+      linha: linhaJogador(w, p, meu),
+      proprio,
+      naPos,
+      naPosFaixa: rel ? ([Math.round(clamp(naPos - meia, 1, 99)), Math.round(clamp(naPos + meia, 1, 99))] as [number, number]) : null,
+      attrs: ATTR_NOMES.map((nome, i) => ({ nome, v: proprio || !rel ? Math.round(p.a[i]) : null, faixa: rel ? rel.attrs[i] : null })),
+      conhecimento: rel?.conhecimento ?? 100,
+    };
+  });
+  // do meu elenco, os melhores para a posição (para entrar na comparação com um toque)
+  const sugestoes = meu
+    ? Object.values(w.players)
+        .filter((p) => p.clube === meu.id && !p.base && !p.aposentado && !a.ids.includes(p.id))
+        .map((p) => ({ id: p.id, apelido: p.apelido, pos: p.pos, ovrPos: Math.round(overallAt(p, pos)), asset: p.asset, nac: p.nac }))
+        .sort((x, y) => y.ovrPos - x.ovrPos)
+        .slice(0, 12)
+    : [];
+  return { pos, jogadores, sugestoes };
 }
 
 function tatica(w: WorldState, h: string, a: { alvo: 'clube' | 'selecao' }) {
@@ -928,6 +967,7 @@ export const VIEWS = {
   resumoDias,
   elenco,
   jogador,
+  comparar,
   tatica,
   competicoes,
   competicao,

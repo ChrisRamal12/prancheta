@@ -85,7 +85,7 @@ export default function PartidaTela() {
       return;
     }
     try {
-      await motor.avancar();
+      await motor.avancar(1); // para no dia seguinte (dá para negociar com calma)
       await st.atualizar();
       if (st.slot) void salvarJogo(st.slot);
       recarregar();
@@ -110,7 +110,7 @@ export default function PartidaTela() {
     if (st.ocupado) return;
     st.setOcupado('Simulando a partida…');
     try {
-      await motor.avancar();
+      await motor.avancar(1); // para no dia seguinte (dá para negociar com calma)
       await st.atualizar();
       if (st.slot) void salvarJogo(st.slot);
       recarregar();

@@ -122,6 +122,13 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Carreiras solo:** ao salvar (no máximo a cada 5 min), o jogo manda um resumo pequeno — técnico, clube, divisão, seleção, data do mundo, reputação, jogos, aproveitamento, títulos, caixa — e o painel lista todas (com e-mail se a pessoa estiver logada, IP e se está jogando agora). O save continua só no aparelho. Migração `0008_carreiras_solo.sql`.
 - E2E `e2e/admin.spec.ts` (a parte do admin geral roda com `ADMIN_EMAIL`/`ADMIN_SENHA` no ambiente).
 
+## Partida, avanço, comparação e campinho (22/10/2026)
+- **Substituições ao vivo:** escolher quem sai e quem entra marca a troca na hora ("▼ sai → ▲ entra"), com o contador de trocas restantes já descontado; cada troca pode ser desfeita, e "Desistir das trocas" / "Confirmar" decidem tudo de uma vez.
+- **Intervalo:** a partida ao vivo para no fim do 1º tempo com placar e estatísticas; dá para mexer em trocas/tática e "Começar o 2º tempo".
+- **Avanço no solo:** depois da partida (ao vivo ou simulada) o jogo para no dia seguinte; o cabeçalho tem "+1 dia" e "Próxima partida" (emenda semanas até o jogo, parando antes em janelas, convocações etc.). Nas ligas o avanço continua o combinado pela liga.
+- **Comparar jogadores** (ficha de qualquer jogador → "⇆ Comparar"): até 4 lado a lado, overall na posição escolhida, atributos com o melhor de cada linha destacado, valor, salário, contrato, potencial e temporada; jogadores de outros clubes aparecem como os olheiros os enxergam (faixas). Já abre com os melhores do meu elenco na posição.
+- **Campinho da tática** mostra o desenho "com a bola" / "sem a bola": lateral de apoio sobe ao meio, ponta invertido fecha, falso 9 recua, box-to-box/meia atacante avançam; mentalidade, linha e largura também movem o time (com animação). Na partida 2D os papéis agora mudam o posicionamento com a bola (a IA usa o papel padrão, então a calibração ficou idêntica).
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

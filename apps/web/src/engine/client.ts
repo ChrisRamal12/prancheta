@@ -81,8 +81,9 @@ class MotorClient {
     return this.call<ComandoEnviado[]>('logAtual');
   }
 
-  avancar() {
-    return this.call<ResultadoTurno>('avancar');
+  /** Solo: avança até o próximo compromisso (ou no máximo `maxDias` dias, ex.: 1 = só o dia seguinte). */
+  avancar(maxDias?: number) {
+    return this.call<ResultadoTurno>('avancar', { maxDias });
   }
 
   processarTurnoOficial(comandos: ComandoEnviado[]) {

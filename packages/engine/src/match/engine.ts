@@ -250,10 +250,23 @@ export class MatchSim {
       fx = s.x * 0.72 + ballF * 0.3 + push + 4;
       const larg = 0.7 + T.tatica.largura * 0.12;
       fy = 34 + (s.y - 34) * larg + (ballFy - 34) * 0.18;
+      // papéis mudam o desenho com a bola (lateral de apoio sobe, ponta invertido fecha, falso 9 recua…)
+      const papel = T.tatica.papeis[slotIdx];
+      if (papel && papel !== 'padrao') {
+        const lado = Math.sign(s.y - 34);
+        if (papel === 'lateral_apoio') fx += 9;
+        else if (papel === 'lateral_defensivo') fx -= 3;
+        else if (papel === 'box_to_box' || papel === 'meia_atacante') fx += 5;
+        else if (papel === 'volante_destruidor') fx -= 3;
+        else if (papel === 'falso_9' && s.pos === 'ATA') fx -= 7;
+        else if (papel === 'ponta_invertido') fy -= lado * 6;
+        else if (papel === 'ponta_aberto') fy += lado * 3;
+      }
     } else {
       const drop = (2 - T.tatica.linha) * 5 + (3 - T.tatica.mentalidade) * 2;
       fx = s.x * 0.7 + ballF * 0.26 - drop - 4;
       fy = 34 + (s.y - 34) * 0.78 + (ballFy - 34) * 0.25;
+      if (T.tatica.papeis[slotIdx] === 'lateral_apoio') fx += 2;
     }
     fx = clamp(fx, 1, W - 1);
     fy = clamp(fy, 1, H - 1);

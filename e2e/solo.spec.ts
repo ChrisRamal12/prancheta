@@ -29,7 +29,7 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // avança até o dia do jogo do Flamengo
   const jogoHoje = page.getByRole('button', { name: /Jogo hoje/ });
   for (let i = 0; i < 6 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
-    await page.getByRole('button', { name: /Avançar/ }).click();
+    await page.getByRole('button', { name: 'Avançar até a próxima partida' }).click();
     // tela "Passando os dias": pula a animação e continua
     await expect(page.getByText(/Passando os dias/)).toBeVisible({ timeout: 120_000 });
     await page.getByRole('button', { name: /pular/ }).click({ timeout: 1500 }).catch(() => {});
@@ -46,15 +46,32 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await page.getByRole('button', { name: /Jogar$/ }).first().click();
   await page.getByRole('button', { name: '4x' }).click();
   await expect(page.locator('canvas').first()).toBeVisible();
+  // intervalo: a partida para no fim do 1º tempo
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo.getByRole('button', { name: /Começar o 2º tempo/ })).toBeVisible({ timeout: 120_000 });
+  // trocas ficam marcadas (sai/entra) até confirmar; dá para desistir
+  await dialogo.getByRole('button', { name: /Substituições e tática/ }).click();
+  await page.getByRole('dialog').locator('li button').first().click();
+  await page.getByRole('dialog').locator('li button').first().click();
+  await expect(page.getByText('1 troca marcada')).toBeVisible();
+  await page.getByRole('button', { name: 'Desistir das trocas' }).click();
+  await expect(page.getByText('1 troca marcada')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Voltar ao jogo' }).click();
+  await page.getByRole('button', { name: /Começar o 2º tempo/ }).click();
   await page.getByRole('button', { name: /Ir para o fim/ }).click();
   await expect(page.getByText(/Estatísticas|Fim de jogo|Notas/).first()).toBeVisible({ timeout: 120_000 });
+  // depois da partida o jogo para no dia seguinte (livre): dá para avançar um dia por vez
+  await page.goto('/#/jogo');
+  await expect(page.getByRole('button', { name: 'Avançar 1 dia' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Avançar 1 dia' }).click();
+  await expect(page.getByRole('button', { name: /Avançar 1 dia|Jogo hoje/ }).first()).toBeVisible({ timeout: 60_000 });
 
   // próximo jogo: simular rápido mostra o popup de resultado com o craque do jogo
   await page.goto('/#/jogo');
   // espera o painel carregar antes de decidir se precisa avançar (o calendário muda com a semente do jogo)
-  await expect(page.getByRole('button', { name: /Avançar|Jogo hoje/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: /Avançar até a próxima partida|Jogo hoje/ })).toBeVisible({ timeout: 60_000 });
   for (let i = 0; i < 8 && !(await jogoHoje.isVisible().catch(() => false)); i++) {
-    await page.getByRole('button', { name: /Avançar/ }).click();
+    await page.getByRole('button', { name: 'Avançar até a próxima partida' }).click();
     await page.getByRole('button', { name: /pular/ }).click({ timeout: 1500 }).catch(() => {});
     await page.getByRole('button', { name: 'Continuar' }).click({ timeout: 120_000 });
   }
