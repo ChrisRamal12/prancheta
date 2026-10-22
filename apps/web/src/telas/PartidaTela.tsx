@@ -7,11 +7,12 @@ import { motor } from '../engine/client';
 import { salvarJogo } from '../persist';
 import { Cartao, Carregando, Confirmar } from '../ui/comp';
 import { PlayerPartida, PainelStats } from '../match/PlayerPartida';
-import { PosJogo, Notas } from '../match/PosJogo';
+import { PosJogo } from '../match/PosJogo';
+import type { ViewData } from '../engine/views';
 import { TimeMini } from './Painel';
 import { DiaDeJogo } from './DiaDeJogo';
 import { useLiga } from '../liga/ligaStore';
-import { ResultadoJogo } from './ResultadoJogo';
+import { ResultadoJogo, Sumula } from './ResultadoJogo';
 
 type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number> };
 
@@ -73,7 +74,7 @@ export default function PartidaTela() {
   async function concluirDia(cmds: TimedCommand[]) {
     const st = useJogo.getState();
     // ocupado desde já: até o dia fechar, voltar ao painel mostraria o mesmo jogo como "hoje" (e daria para simulá-lo de novo)
-    if (modoJogo !== 'liga') st.setOcupado('Fechando a rodada…');
+    if (modoJogo !== 'liga') st.setOcupado('Encerrando o dia de jogo…');
     await motor.comandosPartida(f.id, cmds);
     if (modoJogo === 'liga') {
       const enviar = st.enviarServidor;
@@ -240,27 +241,7 @@ export default function PartidaTela() {
             <p className="text-sm text-giz-3">Partida marcada para {f.data}.</p>
           </div>
         )}
-        {res && (
-          <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-            <ul className="space-y-0.5">
-              {res.gols.map((g, i) => (
-                <li key={i} className={g.time === 0 ? '' : 'sm:text-right'}>
-                  ⚽ {g.min}' {res.nomes[g.jogador]} {g.penalti ? '(pên.)' : ''} <span className="text-xs text-giz-3">{g.time === 0 ? f.casa.sigla : f.fora.sigla}</span>
-                </li>
-              ))}
-            </ul>
-            <ul className="space-y-0.5 text-giz-2">
-              {res.cartoes.map((c, i) => (
-                <li key={i}>
-                  {c.vermelho ? '🟥' : '🟨'} {c.min}' {res.nomes[c.jogador]}
-                </li>
-              ))}
-              {res.lesoes.map((l, i) => (
-                <li key={'l' + i}>✚ {l.min}' {res.nomes[l.jogador]}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {res && <Sumula res={res} className="mt-1 border-t border-borda pt-3" />}
         {res && dados.temReplay && (
           <div className="mt-3 flex justify-center">
             <button className="btn btn-primario" onClick={verReplay} disabled={ocupado}>
@@ -270,24 +251,82 @@ export default function PartidaTela() {
         )}
       </Cartao>
       {res && res.stats && <PainelStats stats={res.stats} input={{ casa: { nome: f.casa.nome, sigla: f.casa.sigla, cores: f.casa.cores }, fora: { nome: f.fora.nome, sigla: f.fora.sigla, cores: f.fora.cores } } as unknown as MatchInput} />}
-      {res && Object.keys(res.notas).length > 0 && dados.temReplay && <Cartao titulo="Notas">{<NotasSimples notas={res.notas} nomes={res.nomes} mvp={res.mvp} />}</Cartao>}
+      {res && Object.keys(res.notas).length > 0 && dados.temReplay && <Cartao titulo="Notas">{<NotasPorTime res={res} f={f} />}</Cartao>}
     </div>
   );
 }
 
-function NotasSimples({ notas, nomes, mvp }: { notas: Record<string, number>; nomes: Record<string, string>; mvp?: string }) {
-  const lista = Object.entries(notas).sort((a, b) => b[1] - a[1]);
-  void Notas;
+type ResPartida = NonNullable<NonNullable<ViewData<'partida'>>['res']>;
+
+/** Linha curta com os números do jogador (os que pesam na nota). */
+function numeros(e: NonNullable<ResPartida['estat']>[string]): string {
+  const partes: string[] = [];
+  if (e.g) partes.push(`⚽ ${e.g}`);
+  if (e.a) partes.push(`🅰️ ${e.a}`);
+  if (e.pos === 'GOL') {
+    partes.push(`${e.dfs} defesa${e.dfs === 1 ? '' : 's'}`);
+    if (e.dpen) partes.push(`${e.dpen} pênalti defendido`);
+    partes.push(`${e.gs} sofrido${e.gs === 1 ? '' : 's'}`);
+  } else if (e.ch) partes.push(`${e.ca}/${e.ch} chutes no alvo`);
+  if (e.pc + e.pe) partes.push(`${e.pc}/${e.pc + e.pe} passes`);
+  if (e.dg + e.dp) partes.push(`${e.dg}/${e.dg + e.dp} divididas`);
+  if (e.bl) partes.push(`${e.bl} bloqueio${e.bl === 1 ? '' : 's'}`);
+  if (e.int >= 3) partes.push(`${e.int} bolas recuperadas`);
+  if (e.pp) partes.push('pênalti perdido');
+  return partes.join(' · ');
+}
+
+/** Notas separadas por time (mandante | visitante), com os números de cada um. */
+function NotasPorTime({ res, f }: { res: ResPartida; f: { casa: { nome: string }; fora: { nome: string } } }) {
+  const estat = res.estat ?? {};
+  const lado = (id: string): 0 | 1 | null => estat[id]?.t ?? res.gols.find((g) => g.jogador === id)?.time ?? res.cartoes.find((c) => c.jogador === id)?.time ?? null;
+  const ids = Object.keys(res.notas);
+  const coluna = (tm: 0 | 1, nome: string) => {
+    const meus = ids.filter((id) => lado(id) === tm).sort((a, b) => res.notas[b] - res.notas[a]);
+    return (
+      <div className="min-w-0">
+        <div className="etiqueta mb-1.5">{nome}</div>
+        <ul className="space-y-1.5">
+          {meus.map((id) => {
+            const e = estat[id];
+            const n = res.notas[id];
+            return (
+              <li key={id} className="flex items-start gap-2 text-sm">
+                {e && <span className="num mt-0.5 w-8 shrink-0 text-[11px] font-semibold text-giz-3">{e.pos}</span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">
+                    {res.nomes[id]} {id === res.mvp && <span title="Craque do jogo">⭐</span>}
+                  </span>
+                  {e && <span className="block text-[11px] leading-snug text-giz-3">{numeros(e)}</span>}
+                </span>
+                <b className={`num shrink-0 rounded px-1.5 py-0.5 text-sm ${n >= 8 ? 'bg-grama text-black' : n >= 7 ? 'bg-grama-suave text-grama' : n >= 6 ? 'bg-lousa-4 text-giz' : 'bg-tijolo-suave text-tijolo'}`}>{n.toFixed(1)}</b>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  };
+  // sem o lado de cada jogador (partidas antigas), mostra a lista única
+  if (!ids.some((id) => lado(id) !== null))
+    return (
+      <ul className="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-2">
+        {ids
+          .sort((a, b) => res.notas[b] - res.notas[a])
+          .map((id) => (
+            <li key={id} className="flex justify-between">
+              <span>
+                {res.nomes[id]} {id === res.mvp ? '⭐' : ''}
+              </span>
+              <b className="num">{res.notas[id].toFixed(1)}</b>
+            </li>
+          ))}
+      </ul>
+    );
   return (
-    <ul className="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-2">
-      {lista.map(([id, n]) => (
-        <li key={id} className="flex justify-between">
-          <span>
-            {nomes[id]} {id === mvp ? '⭐' : ''}
-          </span>
-          <b className="num">{n.toFixed(1)}</b>
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-4 sm:grid-cols-2">
+      {coluna(0, f.casa.nome)}
+      {coluna(1, f.fora.nome)}
+    </div>
   );
 }

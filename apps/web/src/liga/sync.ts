@@ -211,8 +211,11 @@ async function alcancar(): Promise<void> {
     const st = useJogo.getState();
     try {
       const id = liga?.id;
+      const inicio = turnoLocal;
       while (liga && liga.id === id && turnoLocal < liga.turno) {
-        st.setOcupado(`Processando rodada ${turnoLocal + 1}…`);
+        // cada turno da liga passa vários dias do mundo (até o próximo compromisso)
+        const total = liga.turno - inicio;
+        st.setOcupado(total > 1 ? `Passando os dias… (${turnoLocal - inicio + 1} de ${total})` : 'Passando os dias…');
         const cmds = await buscarComandos(turnoLocal, id);
         if (liga?.id !== id) break; // saiu da liga no meio do processamento
         await motor.processarTurnoOficial(cmds);

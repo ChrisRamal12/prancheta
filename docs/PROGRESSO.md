@@ -132,6 +132,11 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Cartão do dia** no painel (lugar do "próximo jogo" quando não é dia de jogo): data grande, e conforme o dia — o jogo de ontem com placar e vitória/empate/derrota (rever partida, tabela), a manchete do dia (sua ou uma grande transferência) ou o treino do dia (pelo treino coletivo do clube; recuperação depois de jogo) — e "Próximo jogo em N dias". Setas ‹ agora › folheiam a agenda (dias passados e futuros) e o contador mostra jogos disputados/total da temporada.
 - **Passar os dias no próprio cartão:** "Próxima partida" anda um dia por vez até o jogo (com "Parar"), parando antes na abertura/fechamento da janela, convite de emprego ou proposta de SAF; "+1 dia" anda um. A janela "Passando os dias" saiu.
 
+- **Descanso mínimo de 3 dias** entre jogos do mesmo time (clubes e seleções): quando dois jogos ficam perto demais, cede o de menor prioridade e vai para a primeira data em que os dois times estão livres; o mais importante tira os menores do caminho (antes a Copa do Brasil escorregava até o Natal). Só se um jogo não couber antes do fim da temporada aceita 2 dias — nunca em dias seguidos. Conferido numa temporada com dados reais: 0 de 6.667 intervalos abaixo de 3 dias e todas as competições encerradas.
+- **Súmula** (pós-jogo e popup do "simular rápido"): gols (com assistência), cartões e lesões embaixo do time de cada um.
+- **Notas no estilo Sofascore:** o motor conta, por jogador, gols, assistências, chutes e chutes no alvo, passes certos/errados/longos, divididas ganhas/perdidas, bolas recuperadas, bloqueios, afastamentos, defesas (e xG defendido), pênaltis, faltas, cartões e gols sofridos; a nota (3–10, base 6,4) sai desses números com retorno decrescente e o resultado pesa. Em 300 jogos: mediana 6,5, 90% até 7,6, notas 9+ em menos de 1%, craque nunca do time derrotado. A tela de notas separa mandante e visitante e mostra os números de cada jogador. Calibração dos jogos inalterada (3,27 gols/jogo).
+- Ligas: o carregamento diz "Passando os dias…" (com "x de y" quando há vários turnos para alcançar).
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

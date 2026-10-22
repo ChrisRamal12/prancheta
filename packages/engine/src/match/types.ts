@@ -134,3 +134,31 @@ export interface MatchOutput {
   /** quem foi expulso */
   expulsos: string[];
 }
+
+/** Números do jogador na partida (base da nota, no estilo Sofascore). */
+export interface EstJogo {
+  /** gols, assistências, chutes, chutes no alvo */
+  g: number;
+  a: number;
+  ch: number;
+  ca: number;
+  /** passes certos, errados, longos certos */
+  pc: number;
+  pe: number;
+  pl: number;
+  /** divididas ganhas (dribles + desarmes) e perdidas */
+  dg: number;
+  dp: number;
+  /** interceptações, bloqueios, afastamentos/saídas */
+  int: number;
+  bl: number;
+  af: number;
+  /** goleiro: defesas e xG defendido; pênalti defendido */
+  dfs: number;
+  dfx: number;
+  dpen: number;
+  /** faltas cometidas, pênalti perdido, gols sofridos com ele em campo */
+  ft: number;
+  pp: number;
+  gs: number;
+}

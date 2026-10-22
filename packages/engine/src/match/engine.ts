@@ -3,6 +3,7 @@ import { clamp, dexp } from '../core/math';
 import { A, type MatchResult, type MatchStats, type Pos, type Tatica } from '../types';
 import { FORMACOES, type Slot } from './formations';
 import type {
+  EstJogo,
   EventKind,
   MatchCommand,
   MatchEvent,
@@ -38,12 +39,14 @@ function fitFactor(p: MatchPlayer, pos: Pos): number {
   return 0.78;
 }
 
+const estVazia = (): EstJogo => ({ g: 0, a: 0, ch: 0, ca: 0, pc: 0, pe: 0, pl: 0, dg: 0, dp: 0, int: 0, bl: 0, af: 0, dfs: 0, dfx: 0, dpen: 0, ft: 0, pp: 0, gs: 0 });
+
 interface PState {
   mp: MatchPlayer;
   slot: number; // índice na formação (-1 = fora)
   cond: number;
   fit: number;
-  nota: number;
+  e: EstJogo;
   entrouSeg: number;
   saiuSeg: number;
   amarelos: number;
@@ -172,7 +175,7 @@ export class MatchSim {
       slot,
       cond: mp.cond,
       fit: fitFactor(mp, pos),
-      nota: 6.0,
+      e: estVazia(),
       entrouSeg: entrou,
       saiuSeg: -1,
       amarelos: 0,
@@ -271,6 +274,44 @@ export class MatchSim {
     fx = clamp(fx, 1, W - 1);
     fy = clamp(fy, 1, H - 1);
     return [this.absX(tm, fx), this.absY(tm, fy)];
+  }
+
+  /**
+   * Nota do jogador (3–10), no estilo Sofascore: parte de 6,4 e soma gols, assistências, chutes no alvo,
+   * passes (certos e errados), divididas, interceptações, bloqueios e defesas; desconta erros, cartões e
+   * gols sofridos; o resultado do time pesa. Retorno decrescente: só atuação muito acima da média passa de 8,5.
+   */
+  notaDe(tm: 0 | 1, id: string): number {
+    const T = this.teams[tm];
+    const p = T.ps[id];
+    if (!p || p.entrouSeg < 0) return 6;
+    const e = p.e;
+    const pos = p.slot >= 0 ? T.slots[p.slot].pos : p.mp.pos;
+    const gol = pos === 'GOL';
+    const defensor = pos === 'ZAG' || pos === 'LD' || pos === 'LE';
+    const fim = p.saiuSeg >= 0 ? p.saiuSeg : this.tAbs();
+    const minutos = Math.max(1, (fim - p.entrouSeg) / 60);
+    let x = 0;
+    x += e.g * 1.0 + e.a * 0.6 + e.ca * 0.12 - (e.ch - e.ca) * 0.04;
+    x += e.pc * 0.006 + e.pl * 0.02 - e.pe * 0.035;
+    x += e.dg * 0.025 - e.dp * 0.03 + e.int * 0.01 + e.bl * 0.12 + e.af * 0.03;
+    x -= e.ft * 0.05 + e.pp * 0.8 + p.amarelos * 0.3 + (p.expulso ? 1.4 : 0);
+    if (gol) {
+      x += e.dfs * 0.15 + e.dfx * 0.4 + e.dpen * 0.5 - e.gs * 0.32;
+      if (e.gs === 0 && minutos >= 60) x += 0.35;
+    } else if (defensor || pos === 'VOL') {
+      x -= e.gs * (defensor ? 0.12 : 0.06);
+      if (e.gs === 0 && minutos >= 60) x += defensor ? 0.3 : 0.15;
+    }
+    // resultado: vitória ajuda, derrota pesa (ninguém do time derrotado costuma ser destaque absoluto)
+    const meu = this.placar[tm];
+    const deles = this.placar[tm === 0 ? 1 : 0];
+    if (meu > deles) x += 0.25 + Math.min(2, meu - deles) * 0.05;
+    else if (meu < deles) x -= 0.3 + Math.min(3, deles - meu) * 0.1;
+    // quem jogou pouco fica perto da média
+    x *= clamp(minutos / 45, 0.35, 1);
+    const n = 6.4 + (x > 0 ? 3.3 * Math.tanh(x / 3.3) : 3.0 * Math.tanh(x / 3.0));
+    return clamp(Math.round(n * 10) / 10, 3, 10);
   }
 
   private fieldIds(tm: 0 | 1, incluirGol = false): string[] {
@@ -703,7 +744,8 @@ export class MatchSim {
     if (this.rng.chance(p)) {
       this.stats.passesCertos[tm]++;
       this.emit(longo ? 'passe_longo' : 'passe', tm, car, this.bx, this.by, { x2: rx, y2: ry, r: rec });
-      T.ps[car].nota += longo ? 0.035 : 0.012;
+      T.ps[car].e.pc++;
+      if (longo) T.ps[car].e.pl++;
       this.ultimoPasse = car;
       this.portador = rec;
       this.bx = rx;
@@ -711,9 +753,9 @@ export class MatchSim {
       return longo ? this.rng.range(3.5, 6) : this.rng.range(2.4, 4.6) - (T.tatica.ritmo - 2) * 0.5;
     }
     // falhou
-    T.ps[car].nota -= 0.06;
+    T.ps[car].e.pe++;
     this.emit('interceptacao', op, inter ?? undefined, this.bx, this.by, { x2: tx, y2: ty });
-    if (inter) opT.ps[inter].nota += 0.05;
+    if (inter) opT.ps[inter].e.int++;
     // pode sair pela lateral
     if (this.rng.chance(0.18)) {
       this.emit('lateral', op, undefined, tx, ty < 34 ? 0 : H);
@@ -763,8 +805,8 @@ export class MatchSim {
       let ny = clamp(this.by + this.rng.range(-7, 7), 2, H - 2);
       if (this.prog(tm, nx) > 0.62) ny = ny + (34 - ny) * 0.4;
       this.emit('drible', tm, car, this.bx, this.by, { x2: nx, y2: ny, r: def });
-      T.ps[car].nota += 0.08;
-      opT.ps[def].nota -= 0.04;
+      T.ps[car].e.dg++;
+      opT.ps[def].e.dp++;
       this.bx = nx;
       this.by = ny;
       return this.rng.range(2.5, 4);
@@ -775,8 +817,8 @@ export class MatchSim {
     if (this.rng.chance(clamp(pFalta, 0.08, 0.45))) return this.falta(tm, op, car, def);
     this.stats.desarmes[op]++;
     this.emit('desarme', op, def, this.bx, this.by, { r: car });
-    opT.ps[def].nota += 0.1;
-    T.ps[car].nota -= 0.05;
+    opT.ps[def].e.dg++;
+    T.ps[car].e.dp++;
     this.trocaPosse(op, this.bx, this.by, 'recuperacao', def);
     return this.rng.range(2, 4);
   }
@@ -785,7 +827,7 @@ export class MatchSim {
     const opT = this.teams[op];
     this.stats.faltas[op]++;
     this.emit('falta', op, faltoso, this.bx, this.by, { r: vitima });
-    opT.ps[faltoso].nota -= 0.05;
+    opT.ps[faltoso].e.ft++;
     // cartões
     const fp = opT.ps[faltoso];
     const z = this.prog(tm, this.bx);
@@ -843,13 +885,11 @@ export class MatchSim {
         this.emit('amarelo', tm, id, this.bx, this.by);
       }
       p.expulso = true;
-      p.nota -= 1.5;
       this.res.cartoes.push({ min: this.minuto(), time: tm, jogador: id, vermelho: true });
       this.emit('vermelho', tm, id, this.bx, this.by);
       this.remover(tm, id);
     } else {
       p.amarelos++;
-      p.nota -= 0.4;
       this.res.cartoes.push({ min: this.minuto(), time: tm, jogador: id, vermelho: false });
       this.emit('amarelo', tm, id, this.bx, this.by);
     }
@@ -984,12 +1024,12 @@ export class MatchSim {
       const pGk = gk ? 0.25 + (gk.mp.a[A.SAI] - 60) / 200 : 0;
       if (gk && this.rng.chance(pGk)) {
         this.emit('defesa', op, gk.mp.id, gx, gy);
-        gk.nota += 0.08;
+        gk.e.af++;
         this.trocaPosse(op, tm === 0 ? W - 6 : 6, gy, 'tiro_meta', gk.mp.id);
         return this.rng.range(5, 9);
       }
       const zag = this.nearest(op, gx, gy);
-      if (zag) opT.ps[zag].nota += 0.05;
+      if (zag) opT.ps[zag].e.af++;
       if (this.rng.chance(0.3)) {
         this.stats.escanteios[tm]++;
         this.emit('escanteio', tm, undefined, gx, gy < 34 ? 0 : H);
@@ -1014,7 +1054,7 @@ export class MatchSim {
       return this.chute(tm, op, alvo, 0.4, zag, 'cabeca') + 2;
     }
     if (zag) {
-      opT.ps[zag].nota += 0.08;
+      opT.ps[zag].e.af++;
       this.emit('afastamento', op, zag, gx, gy, { x2: W / 2, y2: gy });
     }
     if (this.rng.chance(0.25)) {
@@ -1070,7 +1110,8 @@ export class MatchSim {
       if (this.rng.chance(clamp(pBloq, 0.05, 0.35))) {
         this.emit('chute', tm, car, this.bx, this.by, { x2: this.bx + this.dir(tm) * 2, y2: this.by, v: xg });
         this.emit('bloqueio', op, def, this.bx + this.dir(tm) * 2, this.by);
-        opT.ps[def].nota += 0.1;
+        opT.ps[def].e.bl++;
+        T.ps[car].e.ch++;
         if (this.rng.chance(0.35)) {
           this.stats.escanteios[tm]++;
           this.emit('escanteio', tm, undefined, gx, this.by < 34 ? 0 : H);
@@ -1093,9 +1134,11 @@ export class MatchSim {
       this.emit('chute', tm, car, this.bx, this.by, { x2: gx, y2: alvoY, v: xg });
       if (gk) {
         this.emit('defesa', op, gk.mp.id, tm === 0 ? W - 1 : 1, alvoY);
-        gk.nota += 0.22 + xg * 0.8;
+        gk.e.dfs++;
+        gk.e.dfx += xg;
       }
-      T.ps[car].nota += 0.05;
+      T.ps[car].e.ch++;
+      T.ps[car].e.ca++;
       if (this.rng.chance(0.32)) {
         this.stats.escanteios[tm]++;
         this.emit('escanteio', tm, undefined, gx, alvoY < 34 ? 0 : H);
@@ -1116,7 +1159,7 @@ export class MatchSim {
     }
     this.emit('chute', tm, car, this.bx, this.by, { x2: gx, y2: 34 + this.rng.range(4, 12) * (this.rng.chance(0.5) ? 1 : -1), v: xg });
     this.emit('fora', tm, car, gx, alvoY);
-    T.ps[car].nota -= 0.04;
+    T.ps[car].e.ch++;
     this.emit('tiro_meta', op, gk?.mp.id, tm === 0 ? W - 6 : 6, 34);
     this.trocaPosse(op, tm === 0 ? W - 6 : 6, 34, 'tiro_meta', gk?.mp.id);
     return this.rng.range(14, 26);
@@ -1146,12 +1189,16 @@ export class MatchSim {
       this.stats.defesas[op]++;
       this.emit('chute', tm, cob, this.bx, this.by, { x2: tm === 0 ? W : 0, y2: 34 + this.rng.range(-3, 3), v: 0.76 });
       this.emit('defesa', op, gk.mp.id, tm === 0 ? W - 1 : 1, 34);
-      gk.nota += 0.8;
+      gk.e.dfs++;
+      gk.e.dfx += 0.76;
+      gk.e.dpen++;
+      this.teams[tm].ps[cob].e.ca++;
     } else {
       this.emit('chute', tm, cob, this.bx, this.by, { x2: tm === 0 ? W : 0, y2: 34 + 6, v: 0.76 });
       this.emit('fora', tm, cob, tm === 0 ? W : 0, 40);
     }
-    this.teams[tm].ps[cob].nota -= 0.7;
+    this.teams[tm].ps[cob].e.pp++;
+    this.teams[tm].ps[cob].e.ch++;
     this.trocaPosse(op, tm === 0 ? W - 6 : 6, 34, 'tiro_meta', gk?.mp.id);
     return 40;
   }
@@ -1162,14 +1209,11 @@ export class MatchSim {
     this.placar[tm]++;
     const p = T.ps[autor];
     p.gols++;
-    p.nota += 1.0;
-    if (assist && assist !== autor && T.ps[assist]) T.ps[assist].nota += 0.5;
-    const gk = this.goleiro(op);
-    if (gk) gk.nota -= 0.35;
-    for (const id of this.fieldIds(op)) {
-      const pos = this.teams[op].slots[this.teams[op].ps[id].slot].pos;
-      if (pos === 'ZAG' || pos === 'LD' || pos === 'LE') this.teams[op].ps[id].nota -= 0.12;
-    }
+    p.e.g++;
+    p.e.ch++;
+    p.e.ca++;
+    if (assist && assist !== autor && T.ps[assist]) T.ps[assist].e.a++;
+    for (const id of this.fieldIds(op, true)) this.teams[op].ps[id].e.gs++;
     this.res.gols.push({ min: this.minuto(), time: tm, jogador: autor, assist: assist && assist !== autor ? assist : undefined, penalti });
     this.emit('gol', tm, autor, tm === 0 ? W - 0.5 : 0.5, 34, { r: assist });
     // saída de bola do adversário
@@ -1217,7 +1261,7 @@ export class MatchSim {
     const cands = this.fieldIds(tm, true)
       .map((id) => T.ps[id])
       .filter((p) => T.slots[p.slot].pos !== 'GOL' || p.lesionado)
-      .map((p) => ({ p, score: p.cond + (p.nota - 6) * 12 + (p.amarelos ? -6 : 0) }))
+      .map((p) => ({ p, score: p.cond + (this.notaDe(tm, p.mp.id) - 6) * 12 + (p.amarelos ? -6 : 0) }))
       .sort((a, b) => a.score - b.score);
     let feitas = 0;
     const limite = intervalo ? 1 : min > 75 ? 2 : 1;
@@ -1375,27 +1419,26 @@ export class MatchSim {
     // notas
     const venc = this.placar[0] === this.placar[1] ? -1 : this.placar[0] > this.placar[1] ? 0 : 1;
     let mvp: string | undefined;
-    let mvpNota = -1;
+    let mvpPontos = -99;
+    const estat: Record<string, EstJogo & { t: 0 | 1; pos: Pos }> = {};
     for (const tm of [0, 1] as const) {
       const T = this.teams[tm];
-      const sofridos = this.placar[tm === 0 ? 1 : 0];
       for (const id of Object.keys(T.ps)) {
         const p = T.ps[id];
         if (p.entrouSeg < 0) continue;
-        let n = p.nota;
-        if (venc === tm) n += 0.3;
-        else if (venc >= 0) n -= 0.25;
-        const pos = p.slot >= 0 ? T.slots[p.slot].pos : p.mp.pos;
-        if (sofridos === 0 && (pos === 'GOL' || pos === 'ZAG' || pos === 'LD' || pos === 'LE')) n += 0.5;
-        n = clamp(Math.round(n * 10) / 10, 3, 10);
+        const n = this.notaDe(tm, id);
         this.res.notas[id] = n;
-        if (n > mvpNota) {
-          mvpNota = n;
+        estat[id] = { ...p.e, dfx: Math.round(p.e.dfx * 100) / 100, t: tm, pos: p.slot >= 0 ? T.slots[p.slot].pos : p.mp.pos };
+        // craque do jogo: maior nota; em caso de nota parecida, vale quem venceu
+        const pontos = n + (venc === tm ? 0.35 : 0);
+        if (pontos > mvpPontos) {
+          mvpPontos = pontos;
           mvp = id;
         }
       }
     }
     this.res.mvp = mvp;
+    this.res.estat = estat;
   }
 
   output(): MatchOutput {
@@ -1438,8 +1481,8 @@ export class MatchSim {
         Object.fromEntries(Object.entries(this.teams[1].ps).map(([k, v]) => [k, Math.round(v.cond)])),
       ],
       notas: [
-        Object.fromEntries(Object.entries(this.teams[0].ps).map(([k, v]) => [k, Math.round(v.nota * 10) / 10])),
-        Object.fromEntries(Object.entries(this.teams[1].ps).map(([k, v]) => [k, Math.round(v.nota * 10) / 10])),
+        Object.fromEntries(Object.keys(this.teams[0].ps).map((k) => [k, this.notaDe(0, k)])),
+        Object.fromEntries(Object.keys(this.teams[1].ps).map((k) => [k, this.notaDe(1, k)])),
       ],
       amarelos: [
         Object.fromEntries(Object.entries(this.teams[0].ps).map(([k, v]) => [k, v.amarelos])),

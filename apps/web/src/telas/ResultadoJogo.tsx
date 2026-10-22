@@ -38,25 +38,69 @@ async function compartilhar(p: Partida) {
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
 }
 
+type Res = NonNullable<Partida['res']>;
+
+/**
+ * Súmula em duas colunas: embaixo de cada time, os gols dele (com assistência), os cartões e as lesões.
+ * Gol contra conta para o time beneficiado (aparece do lado de quem ganhou o gol).
+ */
+export function Sumula({ res, className = '' }: { res: Res; className?: string }) {
+  const lado = (time: 0 | 1) => {
+    const dir = time === 0;
+    const itens = [
+      ...res.gols.filter((g) => g.time === time).map((g) => ({ min: g.min, k: 'g' as const, g })),
+      ...res.cartoes.filter((c) => c.time === time).map((c) => ({ min: c.min, k: 'c' as const, c })),
+      ...res.lesoes.filter((l) => l.time === time).map((l) => ({ min: l.min, k: 'l' as const, l })),
+    ];
+    const gols = itens.filter((x) => x.k === 'g').sort((a, b) => a.min - b.min);
+    const outros = itens.filter((x) => x.k !== 'g').sort((a, b) => a.min - b.min);
+    const linha = (icone: string, min: number, nome: string, extra?: string) => (
+      <span className={`inline-flex items-baseline gap-1 ${dir ? 'flex-row-reverse' : ''}`}>
+        <span>{icone}</span>
+        <span className="num text-giz-3">{min}'</span>
+        <span>{nome}</span>
+        {extra && <span className="text-xs text-giz-3">{extra}</span>}
+      </span>
+    );
+    return (
+      <div className={`min-w-0 space-y-1 text-sm ${dir ? 'text-right' : 'text-left'}`}>
+        {gols.map((x, i) =>
+          x.k === 'g' ? (
+            <div key={'g' + i}>
+              <b>{linha('⚽', x.min, res.nomes[x.g.jogador] ?? '?', x.g.penalti ? '(pên.)' : x.g.contra ? '(contra)' : undefined)}</b>
+              {x.g.assist && res.nomes[x.g.assist] && <div className="text-xs text-giz-3">assist. {res.nomes[x.g.assist]}</div>}
+            </div>
+          ) : null,
+        )}
+        {outros.length > 0 && (
+          <div className={`space-y-0.5 text-giz-2 ${gols.length ? 'pt-1' : ''}`}>
+            {outros.map((x, i) =>
+              x.k === 'c' ? (
+                <div key={'c' + i}>{linha(x.c.vermelho ? '🟥' : '🟨', x.min, res.nomes[x.c.jogador] ?? '?')}</div>
+              ) : x.k === 'l' ? (
+                <div key={'l' + i}>{linha('✚', x.min, res.nomes[x.l.jogador] ?? '?', 'lesão')}</div>
+              ) : null,
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+  if (!res.gols.length && !res.cartoes.length && !res.lesoes.length) return null;
+  return (
+    <div className={`grid grid-cols-2 gap-x-4 ${className}`}>
+      {lado(0)}
+      {lado(1)}
+    </div>
+  );
+}
+
 /** Popup de fim de jogo (depois do "simular rápido"): placar, gols com assistências, público e craque. */
 export function ResultadoJogo({ id, aberto, onFechar, onDetalhes }: { id: string; aberto: boolean; onFechar: () => void; onDetalhes?: () => void }) {
   const { dados } = useView('partida', { id }, aberto);
   const nav = useNavigate();
   const res = dados?.res;
   const f = dados?.fixture;
-  const lado = (time: 0 | 1) => (
-    <ul className={`space-y-1 text-sm ${time === 0 ? 'text-right' : 'text-left'}`}>
-      {res!.gols
-        .filter((g) => g.time === time)
-        .map((g, i) => (
-          <li key={i}>
-            <span className="font-semibold">{time === 0 ? `${res!.nomes[g.jogador]} ${g.min}'` : `${g.min}' ${res!.nomes[g.jogador]}`}</span>
-            {(g.penalti || g.contra) && <span className="text-giz-3"> {g.penalti ? '(pên.)' : '(contra)'}</span>}
-            {g.assist && res!.nomes[g.assist] && <span className="block text-xs text-giz-3">assist. {res!.nomes[g.assist]}</span>}
-          </li>
-        ))}
-    </ul>
-  );
   return (
     <Modal aberto={aberto && !!res && !!f} onFechar={onFechar} titulo="Fim de jogo">
       {res && f && dados && (
@@ -95,12 +139,7 @@ export function ResultadoJogo({ id, aberto, onFechar, onDetalhes }: { id: string
             </div>
           </div>
           {res.pc !== undefined && <div className="mt-1 text-sm text-giz-2">pênaltis {res.pc} × {res.pf}</div>}
-          {res.gols.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-x-4 border-t border-borda pt-3">
-              {lado(0)}
-              {lado(1)}
-            </div>
-          )}
+          <Sumula res={res} className="mt-4 border-t border-borda pt-3" />
           {res.mvp && (
             <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-lousa-3 px-3 py-2.5 text-sm">
               <span className="etiqueta">Craque do jogo</span>

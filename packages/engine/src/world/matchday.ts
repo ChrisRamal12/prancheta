@@ -167,8 +167,9 @@ export function jogarPartida(w: WorldState, f: Fixture, comandos: TimedCommand[]
   if (isHumanTeam(w, f.casa) || isHumanTeam(w, f.fora)) {
     f.replay = { input, comandos };
   } else if (f.res) {
-    // economiza espaço: notas individuais só para jogos com humanos
+    // economiza espaço: notas e números individuais só para jogos com humanos
     f.res.notas = {};
+    delete f.res.estat;
   }
   return out;
 }

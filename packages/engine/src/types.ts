@@ -1,5 +1,6 @@
 import type { Day } from './core/date';
 import type { RngState } from './core/rng';
+import type { EstJogo } from './match/types';
 
 // ───────────────────────── Jogadores ─────────────────────────
 
@@ -521,6 +522,8 @@ export interface MatchResult {
   lesoes: { min: number; time: 0 | 1; jogador: string }[];
   stats: MatchStats;
   notas: Record<string, number>;
+  /** números de cada jogador (só nas partidas com humano, para a ficha pós-jogo) */
+  estat?: Record<string, EstJogo & { t: 0 | 1; pos: Pos }>;
   /** melhor em campo */
   mvp?: string;
 }
@@ -556,6 +559,8 @@ export interface Fixture {
   decisivo?: boolean;
   res?: MatchResult;
   adiado?: number;
+  /** descanso mínimo aceito para este jogo (2 só quando não coube com 3 antes do fim da temporada) */
+  folga?: number;
   /** partida guardada para replay (envolve humano) */
   replay?: MatchReplayInfo;
   /** clássico */

@@ -6,7 +6,7 @@ import { instalarHooks } from './hooks';
 import { jogarPartida } from './matchday';
 import type { TimedCommand } from '../match/types';
 import { moveFixture, finalizeComp, generateStage } from '../competition/progress';
-import { pausasClubes, emPausa, datasFifa, periodoTorneioSelecoes } from '../season/calendar';
+import { dy, pausasClubes, emPausa, datasFifa, periodoTorneioSelecoes } from '../season/calendar';
 import { startSeason } from '../season/season';
 import { endSeason } from '../season/end';
 import { agendarAmistosos, convocarTodas, desconvocarTodas, recalcularPosicoesRanking } from '../nations/nations';
@@ -31,52 +31,120 @@ function categoria(w: WorldState, f: Fixture): string {
   return c?.selecoes ? 's' : c?.base ? 'b' : 'p';
 }
 
-function ocupado(w: WorldState, time: string, cat: string, dia: number, exceto?: string): boolean {
-  for (const d of [dia - 1, dia, dia + 1]) {
+/** Intervalo mínimo entre dois jogos do mesmo time (jogou no dia 10 → o próximo só a partir do dia 13). */
+export const DESCANSO_MIN = 3;
+/** Plano B, só quando o jogo não cabe antes do fim da temporada: 2 dias (nunca em dias seguidos). */
+const DESCANSO_APERTADO = 2;
+
+const folgaEntre = (f: Fixture, g: Fixture) => Math.min(f.folga ?? DESCANSO_MIN, g.folga ?? DESCANSO_MIN);
+
+const prioridade = (w: WorldState, f: Fixture) => w.comps[f.comp]?.prioridade ?? 0;
+
+/** Jogos do time (mesma categoria) a menos de `descanso` dias de `dia`. */
+function vizinhos(w: WorldState, time: string, cat: string, dia: number, exceto?: string, descanso = DESCANSO_MIN): Fixture[] {
+  const out: Fixture[] = [];
+  for (let d = dia - (descanso - 1); d <= dia + (descanso - 1); d++) {
     for (const id of w.agenda['d' + d] ?? []) {
       if (id === exceto) continue;
       const f = w.fixtures[id];
-      if (!f || f.res) continue;
-      if ((f.casa === time || f.fora === time) && categoria(w, f) === cat) return true;
+      if (f && (f.casa === time || f.fora === time) && categoria(w, f) === cat) out.push(f);
     }
   }
+  return out;
+}
+
+/** A data bloqueia o jogo? Bloqueiam jogos já disputados e os de prioridade igual ou maior (os menores saem do caminho). */
+function bloqueia(w: WorldState, f: Fixture, cat: string, dia: number, descanso: number): boolean {
+  const p = prioridade(w, f);
+  for (const t of [f.casa, f.fora])
+    for (const g of vizinhos(w, t, cat, dia, f.id, descanso)) {
+      if (Math.abs(g.dia - dia) >= Math.min(descanso, g.folga ?? DESCANSO_MIN)) continue;
+      if (g.res || prioridade(w, g) >= p) return true;
+    }
   return false;
 }
 
-/** Adia jogos de menor prioridade quando um time tem dois compromissos no mesmo dia. */
+/** Leva o jogo para a primeira data em que os dois times têm o descanso mínimo (e a volta continua depois da ida). */
+function adiar(w: WorldState, f: Fixture, aPartirDe: number, prof = 0): void {
+  const cat = categoria(w, f);
+  const pausas = pausasClubes(yearOf(aPartirDe));
+  // a temporada fecha em 20/12: o jogo precisa caber antes; se não couber com 3 dias de descanso, aceita 2
+  const limite = dy(yearOf(f.dia), 12, 18);
+  const procurar = (descanso: number) => {
+    let d = aPartirDe;
+    for (let k = 0; k < 60; k++, d++) {
+      if (cat === 'p' && emPausa(d, pausas)) continue;
+      if (bloqueia(w, f, cat, d, descanso)) continue;
+      break;
+    }
+    return d;
+  };
+  let novo = procurar(DESCANSO_MIN);
+  if (novo > limite && cat !== 'b') {
+    const apertado = procurar(DESCANSO_APERTADO);
+    if (apertado < novo) {
+      novo = apertado;
+      f.folga = DESCANSO_APERTADO;
+    }
+  }
+  moveFixture(w, f, novo);
+  f.adiado = (f.adiado ?? 0) + 1;
+  // jogos menos importantes que ficaram perto demais cedem a data (prioridade sempre menor: a cadeia termina)
+  if (prof < 8) {
+    const p = prioridade(w, f);
+    const ceder = new Set<Fixture>();
+    for (const t of [f.casa, f.fora])
+      for (const g of vizinhos(w, t, cat, novo, f.id)) if (!g.res && prioridade(w, g) < p && Math.abs(g.dia - novo) < folgaEntre(f, g)) ceder.add(g);
+    for (const g of [...ceder].sort((a, b) => (a.id < b.id ? -1 : 1))) adiar(w, g, Math.max(g.dia, novo) + 1, prof + 1);
+  }
+  // jogo de ida adiado para perto/depois da volta: empurra a volta
+  if (f.tie && f.jogo === 1) {
+    const comp = w.comps[f.comp];
+    const tie = comp.fases[f.fase].ties.find((t) => t.id === f.tie);
+    const volta = tie ? w.fixtures[tie.jogos[1]] : undefined;
+    if (volta && !volta.res && volta.dia < novo + DESCANSO_MIN) adiar(w, volta, novo + DESCANSO_MIN, prof + 1);
+  }
+}
+
+/**
+ * Garante o descanso mínimo dos jogos do dia: nenhum time joga com menos de DESCANSO_MIN dias de intervalo.
+ * Se o time jogou há pouco, o jogo de hoje é adiado; se o conflito é com um jogo dos próximos dias,
+ * adia o de menor prioridade (ex.: o estadual cede para a Libertadores). Base fica de fora.
+ */
 export function resolverConflitos(w: WorldState, dia: number): void {
   const ids = w.agenda['d' + dia];
-  if (!ids || ids.length < 2) return;
-  const porTime: Record<string, Fixture[]> = {};
-  for (const id of ids) {
+  if (!ids?.length) return;
+  for (const id of [...ids].sort()) {
     const f = w.fixtures[id];
-    if (!f || f.res) continue;
+    if (!f || f.res || f.dia !== dia) continue;
     const cat = categoria(w, f);
-    for (const t of [f.casa, f.fora]) (porTime[t + '|' + cat] ??= []).push(f);
-  }
-  const pausas = pausasClubes(yearOf(dia));
-  for (const lista of Object.values(porTime)) {
-    if (lista.length < 2) continue;
-    lista.sort((a, b) => (w.comps[b.comp]?.prioridade ?? 0) - (w.comps[a.comp]?.prioridade ?? 0) || (a.id < b.id ? -1 : 1));
-    for (const f of lista.slice(1)) {
-      if (f.dia !== dia || f.res) continue;
-      const cat = categoria(w, f);
-      let novo = dia + 2;
-      for (let k = 0; k < 40; k++, novo++) {
-        if (cat === 'p' && emPausa(novo, pausas)) continue;
-        if (ocupado(w, f.casa, cat, novo, f.id) || ocupado(w, f.fora, cat, novo, f.id)) continue;
-        break;
-      }
-      moveFixture(w, f, novo);
-      f.adiado = (f.adiado ?? 0) + 1;
-      // jogo de ida adiado para depois da volta: empurra a volta
-      if (f.tie && f.jogo === 1) {
-        const comp = w.comps[f.comp];
-        const tie = comp.fases[f.fase].ties.find((t) => t.id === f.tie);
-        const volta = tie ? w.fixtures[tie.jogos[1]] : undefined;
-        if (volta && !volta.res && volta.dia <= novo + 2) moveFixture(w, volta, novo + 3);
+    if (cat === 'b') continue;
+    let moverEste = false;
+    const moverOutros: Fixture[] = [];
+    for (let d = dia - (DESCANSO_MIN - 1); d <= dia + (DESCANSO_MIN - 1) && !moverEste; d++) {
+      for (const gid of w.agenda['d' + d] ?? []) {
+        if (gid === f.id) continue;
+        const g = w.fixtures[gid];
+        if (!g || categoria(w, g) !== cat) continue;
+        if (![g.casa, g.fora].some((t) => t === f.casa || t === f.fora)) continue;
+        if (Math.abs(d - dia) >= folgaEntre(f, g)) continue;
+        // já jogou (ou joga antes) há menos de 3 dias: este espera
+        if (g.res || d < dia) {
+          moverEste = true;
+          break;
+        }
+        // mesmo dia ou nos próximos dias: fica o mais importante
+        const pf = prioridade(w, f);
+        const pg = prioridade(w, g);
+        if (pg > pf || (pg === pf && d === dia && g.id < f.id)) {
+          moverEste = true;
+          break;
+        }
+        moverOutros.push(g);
       }
     }
+    if (moverEste) adiar(w, f, dia + 1);
+    else for (const g of moverOutros) if (!g.res) adiar(w, g, g.dia + 1);
   }
 }
 
