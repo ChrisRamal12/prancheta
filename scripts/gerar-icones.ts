@@ -22,6 +22,8 @@ const ICONES: [string, number, boolean, number][] = [
   ['icon-maskable-512.png', 512, false, 0.6],
   // iPhone arredonda sozinho: quadrado cheio
   ['apple-touch-icon.png', 180, false, 0.72],
+  // foto de perfil do Instagram (recorte redondo): quadrado cheio, símbolo dentro do círculo
+  ['instagram-perfil.png', 1080, false, 0.62],
 ];
 
 const browser = await chromium.launch();

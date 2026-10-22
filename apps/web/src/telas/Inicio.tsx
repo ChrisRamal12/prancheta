@@ -8,6 +8,7 @@ import { InicioInfo } from './InicioInfo';
 import { motor } from '../engine/client';
 import { AvisoNovidade } from './Novidades';
 import { SimboloLogo } from '../ui/Logo';
+import { LinkInstagram } from '../ui/social';
 
 export function Inicio() {
   const nav = useNavigate();
@@ -109,6 +110,7 @@ export function Inicio() {
         <button className="btn btn-fantasma text-sm" onClick={() => nav('/novidades')}>
           Novidades
         </button>
+        <LinkInstagram className="btn btn-fantasma text-sm" />
         <input
           ref={arquivo}
           type="file"

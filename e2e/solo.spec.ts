@@ -14,9 +14,10 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // changelog: aviso de atualização e tela de novidades
   await expect(page.getByText(/^Atualização: /)).toBeVisible();
   await page.getByRole('button', { name: 'Novidades', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Site mais rápido' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prancheta no Instagram' })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/^Atualização: /)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Instagram do Prancheta/ })).toHaveAttribute('href', 'https://www.instagram.com/fcprancheta');
   await page.getByText('Novo jogo solo').click();
   await page.getByPlaceholder('Ex.: Professor Pardal').fill('Professor Teste');
   await page.getByText('Flamengo', { exact: true }).first().click({ timeout: 120_000 });

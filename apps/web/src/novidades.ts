@@ -11,6 +11,14 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-23c',
+    data: '23/10/2026',
+    titulo: 'Prancheta no Instagram',
+    itens: [
+      { area: 'Comunidade', texto: 'Siga @fcprancheta no Instagram para novidades, dicas e os bastidores do jogo. O link fica na tela inicial e no menu.' },
+    ],
+  },
+  {
     id: '2026-10-23b',
     data: '23/10/2026',
     titulo: 'Site mais rápido',
