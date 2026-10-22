@@ -468,6 +468,12 @@ export class MatchSim {
   private avancarTempo(dt: number): void {
     this.t += dt;
     this.tempoPosse[this.posse] += dt;
+    // posse ao vivo (intervalo e estatísticas durante o jogo); o valor final é fechado em finalizar()
+    const totPosse = this.tempoPosse[0] + this.tempoPosse[1];
+    if (totPosse > 0) {
+      const p0 = Math.round((this.tempoPosse[0] / totPosse) * 100);
+      this.stats.posse = [p0, 100 - p0];
+    }
     // fadiga e lesões por segundos decorridos
     for (const tm of [0, 1] as const) {
       const T = this.teams[tm];
