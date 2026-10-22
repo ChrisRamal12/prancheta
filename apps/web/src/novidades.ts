@@ -11,6 +11,17 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-23a',
+    data: '23/10/2026',
+    titulo: 'Olheiros e potencial',
+    itens: [
+      { area: 'Olheiros', texto: 'Jogadores do seu país aparecem com atributos aproximados (faixa curta); de fora, quase nada. Na ficha do jogador, "Pedir observação": o relatório chega em 3 dias (mesmo país) ou 7 (de fora).' },
+      { area: 'Olheiros', texto: 'O que a observação revela depende das estrelas do departamento de scouting (CT): com 3 estrelas uma faixa estreita, com 5 estrelas tudo exato.' },
+      { area: 'Potencial', texto: 'Todo jogador de até 23 anos mostra o potencial (faixa mais precisa quanto mais você conhece). O filtro e a ordem por potencial ficaram corretos.' },
+      { area: 'Partida', texto: 'Na partida ao vivo, mudar pressão, linha, ritmo e mentalidade aparece marcado na hora.' },
+    ],
+  },
+  {
     id: '2026-10-22c',
     data: '22/10/2026',
     titulo: 'Logo nova',

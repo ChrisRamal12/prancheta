@@ -451,13 +451,17 @@ export function PainelStats({ stats, input }: { stats: MatchStats; input: MatchI
 function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 | 1; onFechar: () => void; onComando: (c: TimedCommand) => void }) {
   const snap = sim.snapshotVisual();
   const sheet = tm === 0 ? sim.input.casa : sim.input.fora;
-  const tat = snap.tatica[tm] as Tatica;
+  // o comando de tática vale a partir do próximo lance: a escolha aparece marcada na hora
+  const [ajuste, setAjuste] = useState<Partial<Tatica>>({});
+  const tatSim = snap.tatica[tm] as Tatica;
+  const tat = { ...tatSim, ...ajuste } as Tatica;
   const [sai, setSai] = useState<string | null>(null);
   // trocas marcadas: só valem ao confirmar (dá para desfazer cada uma ou desistir de todas)
   const [pend, setPend] = useState<{ sai: string; entra: string }[]>([]);
   const [, forcar] = useState(0);
   const campo = snap.campo[tm] as (string | null)[];
-  const slots = FORMACOES[tat.formacao];
+  // posições em campo seguem a formação que já está valendo na simulação
+  const slots = FORMACOES[tatSim.formacao];
   const banco = snap.banco[tm] as string[];
   const subsUsadas = snap.subs[tm] as number;
   const restam = sim.input.ctx.maxSubs - subsUsadas - pend.length;
@@ -503,7 +507,7 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
   })();
   const mudar = (p: Partial<Tatica>) => {
     onComando(sim.comando({ tipo: 'tatica', time: tm, tatica: p }));
-    forcar((x) => x + 1);
+    setAjuste((a) => ({ ...a, ...p }));
   };
   return (
     <Modal aberto onFechar={onFechar} titulo="Ajustes durante o jogo" largo>

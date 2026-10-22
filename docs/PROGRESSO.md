@@ -139,6 +139,10 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 
 - **Novidades no jogo:** tela de changelog (início e menu do jogo) com as atualizações de 21 e 22/10; quem ainda não viu a última recebe uma faixa "Atualização: …" no início e no painel.
 
+- **Olheiros (23/10/2026):** conhecimento base 55% para jogadores do mesmo país (62% na mesma divisão) e 10% para os de fora; "Pedir observação" (comando `observar`) entrega o relatório em 3 dias (mesmo país) ou 7 (de fora) e revela 62/72/82/92/100% conforme as estrelas do departamento (nível do CT ÷ 2); até 2 + 2×estrelas observações ao mesmo tempo; notícia quando chega. Sem relatório, atributos e overall aparecem como "?"; o centro da estimativa também erra (o meio da faixa não entrega o valor real) e "Por posição" usa a estimativa.
+- **Potencial:** sempre visível até 23 anos; filtro e ordenação usam o meio da faixa estimada.
+- **Tática ao vivo:** a escolha (pressão, linha, ritmo, mentalidade, formação) aparece marcada na hora.
+
 ## Conferência com a SPEC (§2–§15)
 
 | Seção | Situação |

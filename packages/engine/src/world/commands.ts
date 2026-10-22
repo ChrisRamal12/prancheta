@@ -1,4 +1,5 @@
 import type { Escalacao, Player, Tatica, TipoEstrutura, TreinoColetivo, TreinoIndividual, WorldState } from '../types';
+import { pedirObservacao } from '../market/scouting';
 import type { MatchCommand } from '../match/types';
 import type { Regiao } from '../market/scouting';
 import { aceitarEmprego, assumirTime, desligar, isClubHuman, isNationHuman, novoTreinador, recusarEmprego, responderEntrevista } from '../career/career';
@@ -44,6 +45,7 @@ export type Comando =
   | { tipo: 'preco_socio'; valor: number }
   | { tipo: 'olheiros'; regioes: Regiao[] }
   | { tipo: 'shortlist'; jogador: string; adicionar: boolean }
+  | { tipo: 'observar'; jogador: string }
   | { tipo: 'inscricao'; comp: string; jogadores: string[] }
   | { tipo: 'entrevista'; id: string; opcao: number }
   | { tipo: 'emprego'; id: string; aceitar: boolean }
@@ -238,6 +240,11 @@ export function aplicarComando(w: WorldState, env: ComandoEnviado): ResultadoCom
       if (!club) return ERRO('Sem clube.');
       club.olheiros = [...new Set(cmd.regioes)].slice(0, Math.max(1, Math.ceil(club.est.scout / 3)));
       return OK('Rede de olheiros atualizada.');
+    case 'observar': {
+      if (!club) return ERRO('Sem clube.');
+      const r = pedirObservacao(w, club, cmd.jogador);
+      return r.ok ? OK(r.msg) : ERRO(r.msg);
+    }
     case 'shortlist': {
       if (!club) return ERRO('Sem clube.');
       if (cmd.adicionar && !club.shortlist.includes(cmd.jogador)) club.shortlist.push(cmd.jogador);

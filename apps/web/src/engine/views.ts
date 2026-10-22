@@ -30,6 +30,10 @@ import {
   regiaoJogador,
   relatorio,
   clamp,
+  estrelasScout,
+  prazoObservacao,
+  maxObservacoes,
+  NIVEL_OBSERVACAO,
   timesHumanos,
   validarEscalacao,
   toCivil,
@@ -122,6 +126,9 @@ export interface LinhaJogador {
   interesse?: 'alto' | 'medio' | 'baixo' | 'nenhum';
   nacCores?: [string, string];
 }
+
+/** Potencial para filtrar/ordenar: o meio da faixa estimada (sem estimativa, o overall). */
+const potMeio = (l: LinhaJogador) => (l.pot ? (l.pot[0] + l.pot[1]) / 2 : l.ovr);
 
 function linhaJogador(w: WorldState, p: Player, meuClube?: Club): LinhaJogador {
   const idade = ageAt(p.nasc, w.dia);
@@ -315,7 +322,9 @@ function jogador(w: WorldState, h: string, a: { id: string }) {
   const proprio = !!meu && p.clube === meu.id;
   const rel = meu && !proprio ? relatorio(w, meu, p) : null;
   const attrs = ATTR_NOMES.map((nome, i) => ({ nome, v: proprio || !rel ? Math.round(p.a[i]) : null, faixa: rel ? rel.attrs[i] : null }));
-  const posicoes = (['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'] as Pos[]).map((pos) => ({ pos, v: Math.round(overallAt(p, pos)) }));
+  // de outro clube: a estimativa dos olheiros (o mesmo desvio do overall estimado), não o valor real
+  const desvio = rel && rel.conhecimento < 100 ? (rel.overall[0] + rel.overall[1]) / 2 - ovr(p) : 0;
+  const posicoes = (['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'] as Pos[]).map((pos) => ({ pos, v: Math.round(clamp(overallAt(p, pos) + desvio, 1, 99)) }));
   const temporada = Object.entries(p.temp).map(([cid, st]) => ({ comp: w.comps[cid]?.curto ?? cid, ...st, media: st.j ? Math.round((st.nota / st.j) * 10) / 10 : 0 }));
   return {
     linha: linhaJogador(w, p, meu),
@@ -323,6 +332,22 @@ function jogador(w: WorldState, h: string, a: { id: string }) {
     posicoes,
     pers: proprio || (rel && rel.conhecimento >= 60) ? p.pers : null,
     relatorio: rel ? { conhecimento: rel.conhecimento, texto: rel.texto, potencial: rel.potencial, overall: rel.overall } : null,
+    // olheiros: estrelas do departamento, pedido em andamento e quanto uma observação ainda revela
+    scout:
+      meu && !proprio
+        ? (() => {
+            const obs = meu.observacoes?.find((o) => o.jogador === p.id);
+            const estrelas = estrelasScout(meu);
+            return {
+              estrelas,
+              prazo: prazoObservacao(w, meu, p),
+              emAndamento: obs ? { dias: Math.max(0, obs.pronto - w.dia), data: fmtDate(obs.pronto) } : null,
+              revelaMais: (meu.scoutInfo[p.id] ?? 0) < NIVEL_OBSERVACAO[estrelas] && (rel?.conhecimento ?? 0) < NIVEL_OBSERVACAO[estrelas],
+              ocupados: meu.observacoes?.length ?? 0,
+              maximo: maxObservacoes(meu),
+            };
+          })()
+        : null,
     temporada,
     carreira: p.car,
     premios: (p.premios ?? []).slice().reverse(),
@@ -715,7 +740,7 @@ function mercadoBusca(w: WorldState, h: string, a: FiltroMercado) {
     if (a.regiao && regiaoJogador(w, p) !== a.regiao) continue;
     const l = linhaJogador(w, p, meu);
     if (a.ovrMin && l.ovr < a.ovrMin) continue;
-    if (a.potMin && (l.pot?.[1] ?? l.ovr) < a.potMin) continue;
+    if (a.potMin && potMeio(l) < a.potMin) continue;
     if (meu) l.interesse = interesseEmClube(w, p, meu);
     const n = w.nations[p.nac];
     if (n) l.nacCores = [n.cores[0], n.cores[1]];
@@ -724,7 +749,7 @@ function mercadoBusca(w: WorldState, h: string, a: FiltroMercado) {
   // ordena antes de cortar, para o limite não esconder quem deveria aparecer
   const ordem: Record<OrdemMercado, (x: LinhaJogador, y: LinhaJogador) => number> = {
     ovr: (x, y) => y.ovr - x.ovr,
-    pot: (x, y) => (y.pot?.[1] ?? y.ovr) - (x.pot?.[1] ?? x.ovr) || y.ovr - x.ovr,
+    pot: (x, y) => potMeio(y) - potMeio(x) || y.ovr - x.ovr,
     valor: (x, y) => x.valor - y.valor || y.ovr - x.ovr,
     idade: (x, y) => x.idade - y.idade || y.ovr - x.ovr,
     salario: (x, y) => x.salario - y.salario || y.ovr - x.ovr,

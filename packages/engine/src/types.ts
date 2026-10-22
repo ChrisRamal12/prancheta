@@ -311,6 +311,8 @@ export interface Club {
   scoutInfo: Record<string, number>;
   /** regiões cobertas pelos olheiros */
   olheiros: string[];
+  /** pedidos de observação em andamento (humanos): o relatório chega no dia `pronto` */
+  observacoes?: { jogador: string; pronto: number; nivel: number }[];
   /** ano de fundação */
   fundacao?: number;
   ultimaPeneira?: number;

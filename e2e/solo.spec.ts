@@ -14,7 +14,7 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // changelog: aviso de atualização e tela de novidades
   await expect(page.getByText(/^Atualização: /)).toBeVisible();
   await page.getByRole('button', { name: 'Novidades', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Logo nova' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Olheiros e potencial' })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/^Atualização: /)).toHaveCount(0);
   await page.getByText('Novo jogo solo').click();
@@ -99,6 +99,13 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await expect(page.getByRole('heading', { name: /Mercado/i })).toBeVisible({ timeout: 60_000 });
 
   // telas principais abrem sem erro
+  // olheiros: jogador de outro clube → pedir observação → relatório marcado para daqui a alguns dias
+  await page.goto('/#/elenco/palmeiras');
+  await page.locator('tr.clicavel').first().click();
+  await expect(page.getByText('Scouting', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /Pedir observação/ }).click();
+  await expect(page.getByText(/Olheiro observando/)).toBeVisible();
+
   for (const rota of ['elenco', 'tatica', 'competicoes', 'mercado', 'base', 'clube', 'selecao', 'carreira', 'historico', 'editor']) {
     await page.goto(`/#/${rota}`);
     await page.waitForTimeout(600);

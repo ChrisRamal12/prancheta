@@ -593,7 +593,7 @@ function Buscar({ shortlist = false }: { shortlist?: boolean }) {
           )}
         </>
       ) : <Vazio>{shortlist ? 'Sua shortlist está vazia. Adicione jogadores pela ficha deles.' : 'Nenhum jogador encontrado com esses filtros.'}</Vazio>}
-      <p className="mt-2 text-xs text-giz-3">Overall e potencial de jogadores de outros clubes são estimativas dos seus olheiros — quanto maior o conhecimento, mais precisas.</p>
+      <p className="mt-2 text-xs text-giz-3">Overall e potencial de jogadores de outros clubes são estimativas dos seus olheiros: do seu país você tem uma boa ideia; de fora, quase nada até pedir observação. O filtro e a ordem por potencial usam o meio da faixa estimada.</p>
     </Cartao>
   );
 }
@@ -616,7 +616,7 @@ function Olheiros() {
   return (
     <Cartao titulo="Rede de olheiros">
       <p className="mb-3 text-sm text-giz-2">
-        Nível do departamento de scouting: <b>{nivel}</b>. Você pode cobrir até <b>{max}</b> região(ões) ao mesmo tempo. Olheiros revelam atributos e potencial dos jogadores da região ao longo dos dias; jogadores da shortlist são observados com prioridade.
+        Nível do departamento de scouting: <b>{nivel}</b>. Você pode cobrir até <b>{max}</b> região(ões) ao mesmo tempo. Olheiros revelam atributos e potencial dos jogadores da região ao longo dos dias; jogadores da shortlist são observados com prioridade. Para um jogador específico, use “Pedir observação” na ficha dele: o relatório chega em 3 dias (mesmo país) ou 7 (de fora) e revela mais quanto mais estrelas tiver o departamento.
       </p>
       <div className="flex flex-wrap gap-2">
         {regs.map((g) => (

@@ -9,6 +9,7 @@ import { dinheiro, NOME_POS, corOvr } from '../ui/format';
 import { Status } from './Elenco';
 import { PropostaModal } from './Mercado';
 import { Comparar } from './Comparar';
+import type { ViewData } from '../engine/views';
 
 const TREINOS: { v: TreinoIndividual | ''; nome: string }[] = [
   { v: '', nome: 'Nenhum' },
@@ -31,6 +32,8 @@ export default function Jogador() {
   const [comparar, setComparar] = useState(false);
   if (!dados) return <Carregando />;
   const j = dados.linha;
+  // jogador de fora sem observação: quase nada se sabe dos atributos
+  const semInfo = !dados.proprio && (dados.relatorio?.conhecimento ?? 100) < 25;
   const grupos = [
     { nome: 'Técnica', idx: [0, 1, 2, 3, 4, 5, 6, 7] },
     { nome: 'Mental', idx: [8, 9, 10, 11, 12, 13] },
@@ -65,8 +68,14 @@ export default function Jogador() {
           </div>
           <div className="flex items-center gap-3">
             <div className="text-center">
-              <Ovr v={j.ovr} grande />
-              <div className="etiqueta mt-1">Geral</div>
+              {semInfo ? <span className="titulo-placar inline-flex h-14 w-14 items-center justify-center rounded-xl bg-lousa-4 text-3xl text-giz-3">?</span> : <Ovr v={j.ovr} grande />}
+              {/* de outro clube é estimativa dos olheiros: mostra a faixa */}
+              {dados.relatorio && dados.relatorio.conhecimento < 100 && (
+                <div className="num mt-0.5 text-[11px] text-giz-3" title="Estimativa dos olheiros">
+                  {semInfo ? 'sem relatório' : `${dados.relatorio.overall[0]}–${dados.relatorio.overall[1]}`}
+                </div>
+              )}
+              <div className="etiqueta mt-1">{dados.relatorio && dados.relatorio.conhecimento < 100 ? 'Estimado' : 'Geral'}</div>
             </div>
             {j.pot && (
               <div className="text-center">
@@ -133,24 +142,20 @@ export default function Jogador() {
       </Cartao>
 
       <Cartao titulo="Atributos" className="lg:col-span-2" recolhivel="jogador-atributos">
-        {dados.relatorio && (
-          <p className="mb-2 rounded-lg bg-lousa-3/60 p-2 text-xs text-giz-2">
-            Relatório de scouting ({dados.relatorio.conhecimento}% de conhecimento): {dados.relatorio.texto}
-          </p>
-        )}
+        {dados.relatorio && <Scouting dados={dados} onObservar={() => comando({ tipo: 'observar', jogador: j.id })} />}
         <div className="grid gap-4 sm:grid-cols-2">
           {grupos.map((g) => (
             <div key={g.nome}>
               <div className="etiqueta mb-1">{g.nome}</div>
               {g.idx.map((i) => {
                 const a = dados.attrs[i];
-                const v = a.v ?? (a.faixa ? Math.round((a.faixa[0] + a.faixa[1]) / 2) : 0);
+                const v = semInfo ? 0 : (a.v ?? (a.faixa ? Math.round((a.faixa[0] + a.faixa[1]) / 2) : 0));
                 return (
                   <div key={i} className="flex items-center gap-2 py-0.5 text-sm">
                     <span className="w-28 shrink-0 text-giz-2">{a.nome}</span>
                     <Barra v={v} cor={corOvr(v)} />
                     <span className="num w-14 shrink-0 text-right font-bold" style={{ color: corOvr(v) }}>
-                      {a.v ?? (a.faixa ? `${a.faixa[0]}-${a.faixa[1]}` : '?')}
+                      {semInfo ? '?' : (a.v ?? (a.faixa ? (a.faixa[0] === a.faixa[1] ? a.faixa[0] : `${a.faixa[0]}-${a.faixa[1]}`) : '?'))}
                     </span>
                   </div>
                 );
@@ -167,7 +172,7 @@ export default function Jogador() {
               <div key={p.pos} className="rounded-lg bg-lousa-3/50 p-1 text-center" title={NOME_POS[p.pos]}>
                 <div className="text-[10px] text-giz-3">{p.pos}</div>
                 <div className="num font-bold" style={{ color: corOvr(p.v) }}>
-                  {dados.proprio || dados.relatorio?.conhecimento ? p.v : '?'}
+                  {dados.proprio || !semInfo ? p.v : '?'}
                 </div>
               </div>
             ))}
@@ -302,5 +307,49 @@ function RenovarModal({ jogador, nome, ex, onFechar }: { jogador: string; nome: 
         </button>
       </div>
     </Modal>
+  );
+}
+
+const estrelas = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+/** Bloco de scouting: o quanto se sabe do jogador e o pedido de observação aos olheiros. */
+function Scouting({ dados, onObservar }: { dados: NonNullable<ViewData<'jogador'>>; onObservar: () => void }) {
+  const r = dados.relatorio!;
+  const sc = dados.scout;
+  return (
+    <div className="mb-3 space-y-2 rounded-xl bg-lousa-3/60 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="etiqueta">Scouting</span>
+        {sc && (
+          <span className="text-xs text-giz-2" title="Melhore o departamento de scouting no CT para relatórios mais precisos">
+            Departamento <span className="text-canario">{estrelas(sc.estrelas)}</span>
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-fundo-inset">
+          <span className="block h-full rounded-full bg-canario" style={{ width: `${r.conhecimento}%` }} />
+        </span>
+        <span className="num w-12 text-right text-xs text-giz-2">{r.conhecimento}%</span>
+      </div>
+      <p className="text-xs text-giz-2">{r.texto}</p>
+      {sc &&
+        (sc.emAndamento ? (
+          <p className="rounded-lg bg-canario-suave px-2.5 py-1.5 text-xs text-canario">
+            🔍 Olheiro observando — relatório {sc.emAndamento.dias === 0 ? 'hoje' : sc.emAndamento.dias === 1 ? 'amanhã' : `em ${sc.emAndamento.dias} dias`} ({sc.emAndamento.data}).
+          </p>
+        ) : sc.revelaMais ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn btn-sec px-3 py-1.5 text-sm" onClick={onObservar} disabled={sc.ocupados >= sc.maximo}>
+              🔍 Pedir observação
+            </button>
+            <span className="text-xs text-giz-3">
+              relatório em {sc.prazo} dias{sc.ocupados >= sc.maximo ? ` · departamento cheio (${sc.ocupados}/${sc.maximo})` : ` · ${sc.ocupados}/${sc.maximo} em andamento`}
+            </span>
+          </div>
+        ) : (
+          <p className="text-xs text-giz-3">{r.conhecimento >= 100 ? 'Seu departamento conhece tudo sobre ele.' : 'Seu departamento já revelou o que consegue. Com mais estrelas no scouting (CT), dá para saber mais.'}</p>
+        ))}
+    </div>
   );
 }
