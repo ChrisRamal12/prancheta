@@ -1,4 +1,5 @@
 import type { CarreiraAtleta, Human, Player, WorldState } from '../types';
+import { fatorVida } from './atleta-vida';
 import { clamp } from '../core/math';
 
 /**
@@ -57,8 +58,9 @@ export function fatorEvolucaoAtleta(w: WorldState, pid: string): number {
   // base 0,62: o atleta tem um potencial alto e sem isso chegava ao auge em 2 temporadas
   const int = 0.62 * (at.intensidade === 3 ? 1.15 : at.intensidade === 1 ? 0.88 : 1);
   const recentes = at.jogos.filter((j) => j.nota !== undefined && w.dia - j.dia <= 31);
-  if (!recentes.length) return int * 0.9;
+  const vida = fatorVida(at);
+  if (!recentes.length) return int * 0.9 * vida;
   const media = recentes.reduce((a, j) => a + (j.nota ?? 0), 0) / recentes.length;
   const minutos = recentes.reduce((a, j) => a + j.min, 0);
-  return int * clamp(1 + (media - 6.6) * 0.3, 0.8, 1.3) * clamp(0.9 + minutos / 1800, 0.9, 1.15);
+  return int * vida * clamp(1 + (media - 6.6) * 0.3, 0.8, 1.3) * clamp(0.9 + minutos / 1800, 0.9, 1.15);
 }

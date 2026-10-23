@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarComando, createWorld, hashValue, isParada, mundoSintetico, processarTurno, ratingAt, type WorldState } from '../src/index';
+import { aplicarComando, createWorld, planoAtleta, overallAt, hashValue, isParada, MatchSim, montarInput, mundoSintetico, processarTurno, ratingAt, type AcaoAtleta, type TimedCommand, type WorldState } from '../src/index';
 
-function novoAtleta(seed: number, divisao: 'serieA' | 'serieC' = 'serieC'): { w: WorldState; pid: string } {
+function novoAtleta(seed: number, divisao: 'serieA' | 'serieC' | 'serieD' = 'serieC'): { w: WorldState; pid: string } {
   const w = createWorld(mundoSintetico(seed));
   const clube = w.participantes[divisao][0];
   const r = aplicarComando(w, { seq: 1, humano: 'u1', cmd: { tipo: 'criar_atleta', atleta: { nome: 'Joãozinho Teste', apelido: 'Joãozinho', pos: 'ATA', pe: 'D', nac: 'BRA', clube, idade: 17, pontoForte: 'finalizacao' } } });
@@ -91,5 +91,86 @@ describe('carreira de jogador (beta)', () => {
     expect(r.ok, r.msg).toBe(true);
     if (o.status === 'concluida') expect(w.players[pid].clube).toBe(o.tipo === 'emprestimo' ? o.de : o.de);
     else expect(o.status).toBe('agendada');
+  });
+
+  it('momentos de decisão: ao vivo a partida espera a escolha e o replay com os mesmos comandos dá o mesmo jogo', () => {
+    const { w, pid } = novoAtleta(26, 'serieD');
+    const clube = w.players[pid].clube!;
+    // o atleta titular em todo jogo, para ter momentos
+    w.players[pid].a = w.players[pid].a.map((v) => Math.max(v, 75));
+    let f;
+    for (let i = 0; i < 30 && !f; i++) {
+      processarTurno(w, [], { maxDias: 7 });
+      f = (w.agenda['d' + w.dia] ?? []).map((id) => w.fixtures[id]).find((x) => x && !x.res && !w.comps[x.comp].base && (x.casa === clube || x.fora === clube));
+    }
+    expect(f).toBeDefined();
+    const input = montarInput(w, f!, true);
+    expect(input.ctx.atleta).toBe(pid);
+    const lado: 0 | 1 = input.casa.jogadores[pid] ? 0 : 1;
+    const sim = new MatchSim(structuredClone(input));
+    sim.interativo = true;
+    const cmds: TimedCommand[] = [];
+    const ordem: AcaoAtleta[] = ['chutar', 'driblar', 'passar', 'auto', 'lancar'];
+    let momentos = 0;
+    for (let guard = 0; !sim.terminado && guard < 30000; guard++) {
+      sim.step();
+      if (sim.momento) {
+        expect(sim.momento.opcoes.length).toBeGreaterThan(1);
+        cmds.push(sim.comando({ tipo: 'decisao', time: lado, acao: ordem[momentos++ % ordem.length] }));
+      }
+    }
+    expect(momentos).toBeGreaterThan(0);
+    const ao = sim.output();
+    const rep = new MatchSim(structuredClone(input), cmds).runToEnd();
+    expect([rep.res.gc, rep.res.gf]).toEqual([ao.res.gc, ao.res.gf]);
+    expect(rep.eventos.length).toBe(ao.eventos.length);
+    // sem os comandos o jogo segue a IA (outro resultado é possível, mas nunca trava)
+    const ia = new MatchSim(structuredClone(input)).runToEnd();
+    expect(ia.res.notas[pid] ?? 0).toBeGreaterThanOrEqual(0);
+  });
+
+  it('modo raiz: Série D aleatória com overall 49; a altura favorece zagueiro alto e ponta baixo', () => {
+    const w = createWorld(mundoSintetico(27));
+    const r = aplicarComando(w, { seq: 1, humano: 'u1', cmd: { tipo: 'criar_atleta', atleta: { nome: 'Raiz', pos: 'ZAG', pe: 'D', nac: 'BRA', clube: w.participantes.serieA[0], idade: 17, raiz: true, alt: 180 } } });
+    expect(r.ok, r.msg).toBe(true);
+    const p = w.players[w.humans.u1.atleta!.jogador];
+    expect(w.participantes.serieD).toContain(p.clube);
+    expect(Math.round(ratingAt(p.a, p.pos))).toBe(49);
+    expect(w.humans.u1.atleta!.raiz).toBe(true);
+    const base = { nome: 'Teste', pe: 'D' as const, nac: 'BRA', clube: '', idade: 17, raiz: true };
+    const ovr = (pos: 'ZAG' | 'PE', alt: number) => {
+      const pl = planoAtleta(w, 'u9', { ...base, pos, alt });
+      if ('erro' in pl) throw new Error(pl.erro);
+      return overallAt(pl.p, pos);
+    };
+    expect(ovr('ZAG', 195)).toBeGreaterThan(ovr('ZAG', 165));
+    expect(ovr('PE', 165)).toBeGreaterThan(ovr('PE', 195));
+  });
+
+  it('vida fora de campo: salário cai na conta todo mês, compras e equipe pessoal, e as escolhas aparecem', () => {
+    const { w, pid } = novoAtleta(28);
+    const at = w.humans.u1.atleta!;
+    expect(at.saldo).toBe(3000);
+    expect(aplicarComando(w, { seq: 2, humano: 'u1', cmd: { tipo: 'atleta_comprar', item: 'mansao' } }).ok).toBe(false);
+    expect(aplicarComando(w, { seq: 3, humano: 'u1', cmd: { tipo: 'atleta_comprar', item: 'chuteira' } }).ok).toBe(true);
+    expect(at.bens).toContain('chuteira');
+    expect(aplicarComando(w, { seq: 4, humano: 'u1', cmd: { tipo: 'atleta_comprar', item: 'chuteira' } }).ok).toBe(false);
+    at.saldo = 50_000;
+    expect(aplicarComando(w, { seq: 5, humano: 'u1', cmd: { tipo: 'atleta_staff', id: 'nutricionista', contratar: true } }).ok).toBe(true);
+    let evento = false;
+    for (let i = 0; i < 12; i++) {
+      processarTurno(w, [], { maxDias: 7 });
+      if (at.evento) {
+        evento = true;
+        const r = aplicarComando(w, { seq: 10 + i, humano: 'u1', cmd: { tipo: 'atleta_escolha', opcao: 0 } });
+        expect(r.ok, r.msg).toBe(true);
+        expect(at.evento).toBeUndefined();
+      }
+    }
+    expect(at.extrato!.length).toBeGreaterThan(0);
+    const mes = at.extrato![0];
+    expect(mes.salario).toBe(Math.round(w.players[pid].contrato.salario * 0.73));
+    expect(mes.gastos).toBeGreaterThanOrEqual(4000 + 300 + 250);
+    expect(evento, 'nenhuma escolha em ~3 meses').toBe(true);
   });
 });

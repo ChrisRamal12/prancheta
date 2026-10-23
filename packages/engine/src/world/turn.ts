@@ -66,7 +66,11 @@ export function processarTurno(w: WorldState, comandos: ComandoEnviado[], opts: 
       const h = w.humans[c.humano];
       const coach = h ? w.coaches[h.coach] : undefined;
       const time = c.cmd.cmd.time === 0 ? f.casa : f.fora;
-      if (!coach || (coach.clube !== time && coach.selecao !== time)) continue;
+      // atleta humano: só as próprias decisões de lance, pelo time em que joga
+      const atl = h?.atleta ? w.players[h.atleta.jogador] : undefined;
+      if (atl) {
+        if (c.cmd.cmd.tipo !== 'decisao' || (atl.clube !== time && atl.convocado !== time)) continue;
+      } else if (!coach || (coach.clube !== time && coach.selecao !== time)) continue;
       (porPartida[f.id] ??= []).push({ passo: c.cmd.passo, cmd: c.cmd.cmd });
       continue;
     }

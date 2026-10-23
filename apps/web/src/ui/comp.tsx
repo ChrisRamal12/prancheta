@@ -150,17 +150,18 @@ export function Vazio({ children }: { children: ReactNode }) {
 }
 
 export function Seletor<T extends string | number>({ valor, opcoes, onChange, rotulo }: { valor: T; opcoes: { v: T; nome: string }[]; onChange: (v: T) => void; rotulo?: string }) {
+  // grupo (não <label>): um label em volta dos botões dava ao primeiro botão o nome do grupo inteiro
   return (
-    <label className="block">
+    <div className="block" role="group" aria-label={rotulo}>
       {rotulo && <span className="etiqueta mb-1 block">{rotulo}</span>}
       <div className="flex flex-wrap gap-1">
         {opcoes.map((o) => (
-          <button key={String(o.v)} onClick={() => onChange(o.v)} className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold pointer-coarse:min-h-10 pointer-coarse:px-3 ${o.v === valor ? 'bg-canario text-black' : 'bg-lousa-3 text-giz-2 hover:bg-lousa-4'}`}>
+          <button key={String(o.v)} onClick={() => onChange(o.v)} aria-pressed={o.v === valor} className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold pointer-coarse:min-h-10 pointer-coarse:px-3 ${o.v === valor ? 'bg-canario text-black' : 'bg-lousa-3 text-giz-2 hover:bg-lousa-4'}`}>
             {o.nome}
           </button>
         ))}
       </div>
-    </label>
+    </div>
   );
 }
 

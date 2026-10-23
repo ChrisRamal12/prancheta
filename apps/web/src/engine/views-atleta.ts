@@ -1,5 +1,12 @@
 import {
   ATTR_NOMES,
+  DESCONTO_SALARIO,
+  LOJA,
+  STAFF,
+  custoStaff,
+  custoVida,
+  planoAtleta,
+  type NovoAtleta,
   INTERVALO_CONVERSA,
   NOMES_FOCO,
   ageAt,
@@ -184,23 +191,62 @@ export function atleta(w: WorldState, h: string) {
     conquistas: hu.conquistas.slice().reverse().map((c) => ({ ...c, data: fmtDate(c.dia) })),
     aposentado: !!at.aposentado || !!p.aposentado,
     podeAposentar: idade >= 32,
+    raiz: !!at.raiz,
+    fama: Math.round(at.fama ?? 5),
+    evento: at.evento ? { titulo: at.evento.titulo, texto: at.evento.texto, opcoes: at.evento.opcoes, prazo: Math.max(0, at.evento.prazo - w.dia) } : null,
+    vida: vidaDe(w, p, at),
+  };
+}
+
+function vidaDe(w: WorldState, p: Player, at: NonNullable<WorldState['humans'][string]['atleta']>) {
+  const saldo = at.saldo ?? 3_000;
+  const liquido = p.clube ? Math.round(p.contrato.salario * (1 - DESCONTO_SALARIO)) : 0;
+  const patrocinios = (at.patrocinios ?? []).filter((x) => x.fim > w.dia);
+  const staff = STAFF.map((s) => ({ id: s.id, nome: s.nome, desc: s.desc, custo: custoStaff(p, s), contratado: !!at.staff?.includes(s.id) }));
+  const { moradia, estilo } = custoVida(at, liquido);
+  const equipe = staff.filter((s) => s.contratado).reduce((a, s) => a + s.custo, 0);
+  const receitaMes = liquido + patrocinios.reduce((a, x) => a + x.valorMes, 0);
+  return {
+    saldo,
+    bruto: p.contrato.salario,
+    liquido,
+    patrocinios: patrocinios.map((x) => ({ ...x, ate: fmtDate(x.fim) })),
+    custos: { moradia, estilo, equipe, total: moradia + estilo + equipe },
+    sobraMes: receitaMes - (moradia + estilo + equipe),
+    loja: LOJA.map((i) => ({ id: i.id, nome: i.nome, desc: i.desc, preco: i.preco, repetivel: !!i.repetivel, tem: !i.repetivel && !!at.bens?.includes(i.id), podeComprar: saldo >= i.preco })),
+    staff,
+    extrato: (at.extrato ?? []).slice(-12).reverse(),
   };
 }
 export type AtletaView = NonNullable<ReturnType<typeof atleta>>;
 
-/** Criação do atleta: com que overall ele começaria no clube e quantos estão à frente na posição. */
-export function novoAtletaInfo(w: WorldState, _h: string, a: { clube?: string; pos?: Pos; idade?: number }) {
-  const c = a.clube ? w.clubs[a.clube] : undefined;
-  if (!c || !a.pos) return null;
-  const el = elencoProfissional(w, c.id);
+/**
+ * Criação do atleta: overall inicial (a mesma conta do motor), quantos estão à frente na posição
+ * e as melhores posições para a altura e o ponto forte escolhidos.
+ */
+export function novoAtletaInfo(w: WorldState, h: string, a: Partial<NovoAtleta>) {
+  if (!a.pos || (!a.clube && !a.raiz)) return null;
+  const base: NovoAtleta = { nome: 'Prévia', pos: a.pos, pe: a.pe ?? 'D', nac: a.nac ?? 'BRA', clube: a.clube ?? '', idade: a.idade ?? 17, alt: a.alt, pontoForte: a.pontoForte, raiz: a.raiz };
+  const plano = planoAtleta(w, h, base);
+  if ('erro' in plano) return null;
+  const inicial = Math.round(ratingAt(plano.p.a, plano.p.pos));
+  const pos = a.pos;
+  const el = elencoProfissional(w, plano.club.id);
   const top = el
     .map((p) => ratingAt(p.a, p.pos))
     .sort((x, y) => y - x)
     .slice(0, 14);
   const nivel = top.length ? top.reduce((x, y) => x + y, 0) / top.length : 50;
-  // mesma conta do motor (criarAtleta): começa ~9 pontos abaixo do nível do elenco
-  const inicial = Math.round(Math.min(60, Math.max(42, nivel - 9 + ((a.idade ?? 17) - 16))));
-  const pos = a.pos;
   const aFrente = el.filter((p) => GRUPO_POS[pos].includes(p.pos) && overallAt(p, pos) > inicial).length;
-  return { inicial, nivel: Math.round(nivel), aFrente, divisao: c.divisao, rep: Math.round(c.rep) };
+  // melhores posições: o mesmo jogador gerado em cada posição (altura e ponto forte pesam)
+  const melhores = (['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'] as Pos[])
+    .map((x) => {
+      const pl = planoAtleta(w, h, { ...base, pos: x });
+      return 'erro' in pl ? null : { pos: x, ovr: Math.round(ratingAt(pl.p.a, x)) };
+    })
+    .filter((x): x is { pos: Pos; ovr: number } => !!x && x.pos !== 'GOL')
+    .sort((x, y) => y.ovr - x.ovr)
+    .slice(0, 4);
+  // modo raiz: o clube é sorteado na hora de assinar (não revela antes)
+  return { inicial, nivel: Math.round(nivel), aFrente: a.raiz ? null : aFrente, divisao: plano.club.divisao, rep: Math.round(plano.club.rep), melhores, raiz: !!a.raiz };
 }

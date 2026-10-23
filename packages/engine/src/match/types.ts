@@ -45,6 +45,8 @@ export interface MatchContext {
   maxSubs: number;
   /** guardar eventos para visualização */
   eventos: boolean;
+  /** carreira de jogador: id do atleta humano em campo (momentos de decisão) */
+  atleta?: string;
 }
 
 export interface MatchInput {
@@ -111,8 +113,21 @@ export interface MatchEvent {
   txt?: string;
 }
 
+/** Escolha do atleta humano num momento de decisão ('auto' = deixa o lance seguir como a IA faria). */
+export type AcaoAtleta = 'chutar' | 'passar' | 'lancar' | 'driblar' | 'conduzir' | 'cruzar' | 'auto';
+
+/** Momento de decisão do atleta (a partida ao vivo espera a escolha). */
+export interface MomentoAtleta {
+  minuto: number;
+  zona: 'ataque' | 'meio' | 'defesa';
+  opcoes: Exclude<AcaoAtleta, 'auto'>[];
+  /** marcador por perto (0 livre … 1 colado) */
+  pressao: number;
+}
+
 export type MatchCommand =
   | { tipo: 'sub'; time: 0 | 1; sai: string; entra: string }
+  | { tipo: 'decisao'; time: 0 | 1; acao: AcaoAtleta }
   | { tipo: 'tatica'; time: 0 | 1; tatica: Partial<Tatica> }
   | { tipo: 'troca_posicao'; time: 0 | 1; a: string; b: string };
 

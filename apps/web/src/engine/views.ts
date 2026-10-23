@@ -275,7 +275,7 @@ function resumo(w: WorldState, h: string) {
     entrevistas: w.entrevistas.filter((e) => e.humano === h && e.respondida === undefined).length,
     empregos: w.empregos.filter((e) => e.humano === h && e.status === 'pendente').length,
     saf: !atl && club?.propostaSAF ? 1 : 0,
-    propostasAtleta: atl ? Object.values(w.ofertas).filter((o) => o.jogador === atl.id && o.aguardaHumano === 'jogador' && o.status === 'negociando').length + (at?.renovacao ? 1 : 0) : 0,
+    propostasAtleta: atl ? Object.values(w.ofertas).filter((o) => o.jogador === atl.id && o.aguardaHumano === 'jogador' && o.status === 'negociando').length + (at?.renovacao ? 1 : 0) + (at?.evento ? 1 : 0) : 0,
   };
   if (atl) {
     pendencias.ofertasRecebidas = 0;

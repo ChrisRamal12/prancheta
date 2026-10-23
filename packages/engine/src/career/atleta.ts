@@ -1,5 +1,6 @@
-import type { CarreiraAtleta, Fixture, Human, JogoAtleta, Pe, Player, Pos, TreinoIndividual, WorldState } from '../types';
-import { ATTR_NOMES, POSICOES } from '../types';
+import type { CarreiraAtleta, Club, Fixture, Human, JogoAtleta, Pe, Player, Pos, TreinoIndividual, WorldState } from '../types';
+import { A, ATTR_NOMES, POSICOES } from '../types';
+import { comprar, contratarStaff, diarioVida, escolher, mensalAtleta, talvezEvento, temStaff } from './atleta-vida';
 import type { MatchInput, MatchOutput } from '../match/types';
 import { clamp } from '../core/math';
 import { ageAt, yearOf } from '../core/date';
@@ -43,7 +44,14 @@ export interface NovoAtleta {
   idade: number;
   alt?: number;
   pontoForte?: TreinoIndividual;
+  /** modo raiz: clube aleatório da Série D e overall 49 (o clube escolhido é ignorado) */
+  raiz?: boolean;
+  /** rosto montado no editor ("face:p3c1e2b0m1") */
+  face?: string;
 }
+
+export const OVR_RAIZ = 49;
+export const ALTURA_PADRAO = 180;
 
 type Res = { ok: boolean; msg: string };
 const OK = (msg: string): Res => ({ ok: true, msg });
@@ -73,29 +81,64 @@ function nivelElenco(w: WorldState, clube: string, exceto?: string): number {
 
 // ───────────── criação ─────────────
 
-export function criarAtleta(w: WorldState, humano: string, o: NovoAtleta): Res {
-  if (w.humans[humano]) return ERRO('Você já tem uma carreira neste mundo.');
-  const club = w.clubs[o.clube];
-  if (!club || club.pais !== 'BRA' || club.mercado) return ERRO('Escolha um clube brasileiro.');
-  if (!POSICOES.includes(o.pos)) return ERRO('Posição inválida.');
+/** Clube (raiz: sorteado na Série D), overall e atributos do atleta — a criação e a prévia da tela usam a mesma conta. */
+export function planoAtleta(w: WorldState, humano: string, o: NovoAtleta): { club: Club; p: Player; idade: number } | { erro: string } {
+  let club = w.clubs[o.clube];
+  if (o.raiz) {
+    const serieD = w.participantes.serieD.filter((id) => w.clubs[id] && !isClubHuman(w, id));
+    if (!serieD.length) return { erro: 'Nenhum clube da Série D disponível.' };
+    club = w.clubs[rngFor(w.seed, 'atleta-raiz', humano).pick(serieD)];
+  }
+  if (!club || club.pais !== 'BRA' || club.mercado) return { erro: 'Escolha um clube brasileiro.' };
+  if (!POSICOES.includes(o.pos)) return { erro: 'Posição inválida.' };
   const nome = o.nome.trim().slice(0, 40);
-  if (!nome) return ERRO('Dê um nome ao seu jogador.');
+  if (!nome) return { erro: 'Dê um nome ao seu jogador.' };
   const idade = clamp(Math.round(o.idade), IDADE_MIN_ATLETA, IDADE_MAX_ATLETA);
   const nac = w.nations[o.nac] ? o.nac : 'BRA';
   const rng = rngFor(w.seed, 'atleta', humano);
   // começa abaixo do nível do elenco: precisa crescer (ou buscar minutos) para virar titular
-  const ovr = clamp(Math.round(nivelElenco(w, club.id) - 9 + (idade - 16)), 42, 60);
+  const ovr = o.raiz ? OVR_RAIZ : clamp(Math.round(nivelElenco(w, club.id) - 9 + (idade - 16)), 42, 60);
   const pot = clamp(Math.round(ovr + rng.range(20, 28)), 72, 90);
   const id = idAtleta(humano);
   const agente = Object.values(w.agentes).sort((a, b) => a.ganancia - b.ganancia)[0]?.id ?? 'ag0';
   const p = gerarJogador(rng, { id, nac, pos: o.pos, ovr, pot, idade, dia: w.dia, clube: club.id, repClube: club.rep, agente, nome, apelido: (o.apelido ?? '').trim().slice(0, 24) || nome.split(' ')[0] });
   p.pe = o.pe;
-  if (o.alt) p.alt = clamp(Math.round(o.alt), 155, 205);
+  p.alt = clamp(Math.round(o.alt ?? ALTURA_PADRAO), 155, 205);
   if (o.pontoForte && FOCO[o.pontoForte]) {
     for (const i of FOCO[o.pontoForte]) p.a[i] = clamp(p.a[i] + 8, 5, 99);
     ajustarOverall(p, ovr - ovrDe(p));
-    for (let i = 0; i < p.a.length; i++) p.a[i] = Math.round(p.a[i]);
   }
+  // altura: alto ganha cabeceio e força (zagueiro, centroavante, goleiro); baixo ganha agilidade e drible (pontas, meias)
+  const d = (p.alt - ALTURA_PADRAO) / 10;
+  const efeito: [number, number][] =
+    o.pos === 'GOL'
+      ? [
+          [A.SAI, 4],
+          [A.MAO, 3],
+          [A.REF, 1.5],
+          [A.AGI, -2],
+        ]
+      : [
+          [A.CAB, 6],
+          [A.FOR, 5],
+          [A.AGI, -5],
+          [A.VEL, -3],
+          [A.DRI, -3],
+          [A.CON, -1.5],
+        ];
+  for (const [i, k] of efeito) p.a[i] = clamp(p.a[i] + k * d, 5, 99);
+  for (let i = 0; i < p.a.length; i++) p.a[i] = Math.round(p.a[i]);
+  if (o.face && /^face:[a-z0-9]{1,24}$/.test(o.face)) p.asset = o.face;
+  return { club, p, idade };
+}
+
+export function criarAtleta(w: WorldState, humano: string, o: NovoAtleta): Res {
+  if (w.humans[humano]) return ERRO('Você já tem uma carreira neste mundo.');
+  const plano = planoAtleta(w, humano, o);
+  if ('erro' in plano) return ERRO(plano.erro);
+  const { club, p, idade } = plano;
+  const id = p.id;
+  const ovr = ovrDe(p);
   p.posSec = posicoesSecundarias(p.a, o.pos);
   p.pers = { prof: 15, amb: 15, leal: 11, temp: 9, pres: 12 };
   p.moral = 72;
@@ -116,9 +159,9 @@ export function criarAtleta(w: WorldState, humano: string, o: NovoAtleta): Res {
     ativo: true,
     pontos: 0,
     conquistas: [],
-    atleta: { jogador: id, inicio: w.dia, ovrInicial: Math.round(ovr), intensidade: 2, jogos: [], marcos: [] },
+    atleta: { jogador: id, inicio: w.dia, ovrInicial: Math.round(ovr), intensidade: 2, jogos: [], marcos: [], raiz: o.raiz || undefined, saldo: 3_000, fama: o.raiz ? 2 : 5, bens: [], staff: [], patrocinios: [], extrato: [], extrasMes: 0 },
   };
-  noticia(w, 'carreira', `${p.apelido} assina o primeiro contrato profissional`, `Aos ${idade} anos, ${p.apelido} (${o.pos}) é do elenco principal do ${club.curto} até ${yearOf(p.contrato.fim)}. Agora é treinar e conquistar o técnico.`, {
+  noticia(w, 'carreira', `${p.apelido} assina o primeiro contrato profissional`, `${o.raiz ? 'Começo raiz: ' : ''}Aos ${idade} anos, ${p.apelido} (${o.pos}) é do elenco principal do ${club.curto} até ${yearOf(p.contrato.fim)}. Agora é treinar e conquistar o técnico.`, {
     times: [club.id],
     humanos: [humano],
   });
@@ -218,7 +261,7 @@ export function diarioAtleta(w: WorldState): void {
     if (!p.lesao && !p.convocado && club) {
       if (at.intensidade === 3) {
         p.cond = Math.max(40, p.cond - 3);
-        if (rng.chance(0.0035)) {
+        if (rng.chance(temStaff(at, 'personal') ? 0.0026 : 0.0035)) {
           p.lesao = gerarLesao(rng, club.pais === 'BRA' ? club.est.medico : 6, true);
           noticia(w, 'lesao', `${p.apelido} se machuca no treino`, `${p.lesao.tipo}: cerca de ${p.lesao.dias} dias fora. O treino forte cobra seu preço.`, { humanos: [h.id] });
         }
@@ -241,8 +284,15 @@ export function diarioAtleta(w: WorldState): void {
       delete at.renovacao;
       noticia(w, 'mercado', 'Proposta de renovação retirada', `Sem resposta, o ${c?.curto ?? 'clube'} retirou a proposta de renovação. O contrato termina em ${yearOf(p.contrato.fim)}.`, { humanos: [h.id] });
     }
+    diarioVida(at, p, rng);
+    talvezEvento(w, h, at, p);
     if (w.dia % 7 === 0) gerarInteresse(w, h, p);
   }
+}
+
+/** Início do mês: salário, patrocínios, custos e fama de cada atleta. */
+export function mensalAtletas(w: WorldState): void {
+  for (const { h, at, p } of atletasAtivos(w)) mensalAtleta(w, h, at, p);
 }
 
 const ABERTAS = new Set(['pendente', 'contraproposta', 'aceita_clube', 'negociando', 'agendada']);
@@ -256,7 +306,7 @@ function gerarInteresse(w: WorldState, h: Human, p: Player): void {
   const at = h.atleta!;
   const recentes = at.jogos.filter((j) => j.nota !== undefined).slice(-8);
   const media = recentes.length ? recentes.reduce((a, j) => a + (j.nota ?? 0), 0) / recentes.length : 6.3;
-  const chance = 0.18 + (p.listado ? 0.35 : 0) + (!p.clube ? 0.5 : 0) + clamp((p.forma - 50) / 120, -0.1, 0.2) + clamp((media - 6.6) * 0.25, -0.15, 0.3);
+  const chance = 0.18 + (temStaff(at, 'empresario') ? 0.15 : 0) + clamp((at.fama ?? 0) / 400, 0, 0.15) + (p.listado ? 0.35 : 0) + (!p.clube ? 0.5 : 0) + clamp((p.forma - 50) / 120, -0.1, 0.2) + clamp((media - 6.6) * 0.25, -0.15, 0.3);
   if (!rng.chance(chance)) return;
   const ovr = ovrDe(p);
   const atual = p.clube ? w.clubs[p.clube] : undefined;
@@ -295,7 +345,8 @@ export function propostaParaAtleta(w: WorldState, humano: string, o: import('../
   const comprador = w.clubs[o.de];
   if (o.tipo !== 'emprestimo') {
     const idade = ageAt(p.nasc, w.dia);
-    const salario = Math.max(roundSalario(p.contrato.salario * 1.15), salarioJusto(p, w.dia, comprador.rep));
+    const hAt = w.humans[humano].atleta;
+    const salario = roundSalario(Math.max(p.contrato.salario * 1.15, salarioJusto(p, w.dia, comprador.rep)) * (hAt && temStaff(hAt, 'empresario') ? 1.1 : 1));
     o.salario = salario;
     o.luvas = roundSalario(salario * 2);
     o.anos = idade < 24 ? 5 : idade < 30 ? 3 : 2;
@@ -328,7 +379,10 @@ export type ComandoAtleta =
   | { tipo: 'atleta_conversa'; opcao: 'minutos' | 'melhorar' | 'negociar' | 'emprestimo' | 'ficar' }
   | { tipo: 'atleta_proposta'; oferta: string; aceitar: boolean }
   | { tipo: 'atleta_renovacao'; acao: 'aceitar' | 'recusar' | 'pedir_mais' }
-  | { tipo: 'atleta_aposentar' };
+  | { tipo: 'atleta_aposentar' }
+  | { tipo: 'atleta_escolha'; opcao: number }
+  | { tipo: 'atleta_comprar'; item: string }
+  | { tipo: 'atleta_staff'; id: string; contratar: boolean };
 
 export const INTERVALO_CONVERSA = 10;
 
@@ -353,6 +407,12 @@ export function comandoAtleta(w: WorldState, humano: string, cmd: ComandoAtleta)
       return responderProposta(w, p, cmd.oferta, cmd.aceitar);
     case 'atleta_renovacao':
       return responderRenovacao(w, h, at, p, cmd.acao);
+    case 'atleta_escolha':
+      return escolher(w, h, p, cmd.opcao);
+    case 'atleta_comprar':
+      return comprar(w, h, p, cmd.item);
+    case 'atleta_staff':
+      return contratarStaff(w, h, p, cmd.id, cmd.contratar);
     case 'atleta_aposentar': {
       const idade = ageAt(p.nasc, w.dia);
       if (idade < 32) return ERRO('Ainda é cedo: a aposentadoria fica liberada a partir dos 32 anos.');

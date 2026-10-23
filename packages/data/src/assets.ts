@@ -86,20 +86,45 @@ export function escudoSVG(id: string, cores: string[], sigla: string): string {
 const PELES = ['#f6d3b3', '#eac09a', '#d9a47a', '#c68a5f', '#a86e47', '#8a5634', '#6b3f22', '#4e2c17'];
 const CABELOS = ['#1b1b1b', '#2e1d12', '#4a2d17', '#6b4423', '#a0703a', '#d8b06a', '#e8d6a8', '#8c8c8c', '#b23a1e'];
 
-/** Rosto SVG para um jogador (estilo ilustrado, determinístico). */
+/** Rosto montado no editor (carreira de jogador): pele, cor e estilo do cabelo, barba e boca. */
+export interface Face {
+  p: number;
+  c: number;
+  e: number;
+  b: number;
+  m: number;
+}
+export const OPCOES_FACE = { p: PELES.length, c: CABELOS.length, e: 6, b: 4, m: 3 } as const;
+export const NOMES_ESTILO_CABELO = ['Curto', 'Raspado', 'Topete', 'Cacheado', 'Longo', 'Careca'];
+export const NOMES_BARBA = ['Sem barba', 'Barba cheia', 'Cavanhaque', 'Sem barba (2)'];
+export const NOMES_BOCA = ['Sorriso', 'Sério', 'Sorrisão'];
+export { PELES, CABELOS };
+
+export function faceId(f: Face): string {
+  return `face:p${f.p}c${f.c}e${f.e}b${f.b}m${f.m}`;
+}
+export function lerFace(id: string): Face | null {
+  const m = /^face:p(\d)c(\d)e(\d)b(\d)m(\d)$/.exec(id);
+  if (!m) return null;
+  const [p, c, e, b, mm] = m.slice(1).map(Number);
+  return { p: Math.min(p, PELES.length - 1), c: Math.min(c, CABELOS.length - 1), e: Math.min(e, 5), b: Math.min(b, 3), m: Math.min(mm, 2) };
+}
+
+/** Rosto SVG para um jogador (estilo ilustrado, determinístico; "face:…" usa o rosto montado no editor). */
 export function rostoSVG(id: string, corCamisa = '#1d6b3a', corDetalhe = '#ffffff', nac = 'BRA'): string {
   const h = hash(id);
   const h2 = hash(id + 'b');
+  const face = id.startsWith('face:') ? lerFace(id) : null;
   // nacionalidade influencia levemente o tom de pele (distribuição ampla)
   const viesNac: Record<string, number> = { BRA: 3, ARG: 1, URU: 1, ESP: 1, POR: 1, FRA: 3, ENG: 1, GER: 0, SEN: 6, CIV: 6, GHA: 6, NGA: 6, CMR: 6, COD: 6, MAR: 3, JPN: 1, KOR: 1, COL: 3 };
   const base = viesNac[nac] ?? 2;
-  const idxPele = Math.max(0, Math.min(PELES.length - 1, base + ((h % 5) - 2)));
+  const idxPele = face ? face.p : Math.max(0, Math.min(PELES.length - 1, base + ((h % 5) - 2)));
   const pele = PELES[idxPele];
-  const cabelo = idxPele >= 5 ? pick(CABELOS.slice(0, 3), h2, 3) : pick(CABELOS, h2, 5);
-  const estiloCabelo = h2 % 6;
-  const barba = (h >>> 7) % 4;
-  const olhosY = 47 + ((h >>> 3) % 3);
-  const boca = (h >>> 11) % 3;
+  const cabelo = face ? CABELOS[face.c] : idxPele >= 5 ? pick(CABELOS.slice(0, 3), h2, 3) : pick(CABELOS, h2, 5);
+  const estiloCabelo = face ? face.e : h2 % 6;
+  const barba = face ? face.b : (h >>> 7) % 4;
+  const olhosY = face ? 48 : 47 + ((h >>> 3) % 3);
+  const boca = face ? face.m : (h >>> 11) % 3;
   let cab = '';
   switch (estiloCabelo) {
     case 0: // curto

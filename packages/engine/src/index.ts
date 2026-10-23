@@ -31,6 +31,7 @@ export * from './youth/youth';
 export * from './career/career';
 export * from './career/atleta';
 export * from './career/atleta-base';
+export * from './career/atleta-vida';
 export * from './news/news';
 export * from './world/matchday';
 export * from './world/day';

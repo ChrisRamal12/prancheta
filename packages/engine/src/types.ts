@@ -426,6 +426,31 @@ export interface CarreiraAtleta {
   /** seleção que convocou na última data FIFA (para avisar só na convocação nova) */
   convocadoPor?: string;
   aposentado?: boolean;
+  /** modo raiz: começou num clube aleatório da Série D com overall 49 */
+  raiz?: boolean;
+  /** vida fora de campo (saves antigos do beta não têm: ver atleta-vida) */
+  saldo?: number;
+  fama?: number;
+  bens?: string[];
+  staff?: string[];
+  patrocinios?: { id: string; marca: string; valorMes: number; fim: Day }[];
+  /** extrato mensal (mais recente no fim) */
+  extrato?: { mes: string; salario: number; patrocinio: number; gastos: number; extras: number; saldo: number }[];
+  /** entradas e saídas avulsas do mês corrente (compras, cachês, escolhas) */
+  extrasMes?: number;
+  /** escolha pendente (dilema da vida de jogador) */
+  evento?: EventoAtleta;
+  ultimoEvento?: Day;
+}
+
+export interface EventoAtleta {
+  id: string;
+  titulo: string;
+  texto: string;
+  opcoes: { texto: string; dica?: string }[];
+  prazo: Day;
+  /** valores sorteados quando o evento apareceu (cachê, patrocínio, investimento) */
+  dados?: Record<string, number | string>;
 }
 
 // ───────────────────────── Competições ─────────────────────────

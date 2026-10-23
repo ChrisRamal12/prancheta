@@ -39,13 +39,13 @@ const ITEM_LIGA: ItemNav = { to: '/liga', nome: 'Liga, chat e admin', icone: 'li
 const PRINCIPAIS_ATLETA: ItemNav[] = [
   { to: '/jogo', nome: 'Painel', icone: 'painel' },
   { to: '/atleta', nome: 'Jogador', icone: 'carreira' },
+  { to: '/vida', nome: 'Vida', icone: 'clube' },
   { to: '/elenco', nome: 'Elenco', icone: 'elenco' },
   { to: '/competicoes', nome: 'Tabelas', icone: 'tabelas' },
-  { to: '/noticias', nome: 'Notícias', icone: 'noticias' },
 ];
 const GRUPOS_ATLETA: { nome: string; itens: ItemNav[] }[] = [
-  { nome: 'Carreira', itens: [PRINCIPAIS_ATLETA[0], PRINCIPAIS_ATLETA[1], PRINCIPAIS_ATLETA[2]] },
-  { nome: 'Competições', itens: [PRINCIPAIS_ATLETA[3], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }, PRINCIPAIS_ATLETA[4]] },
+  { nome: 'Carreira', itens: [PRINCIPAIS_ATLETA[0], PRINCIPAIS_ATLETA[1], PRINCIPAIS_ATLETA[2], PRINCIPAIS_ATLETA[3]] },
+  { nome: 'Competições', itens: [PRINCIPAIS_ATLETA[4], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }, { to: '/noticias', nome: 'Notícias', icone: 'noticias' }] },
   { nome: 'Mundo', itens: [{ to: '/historico', nome: 'História do mundo', icone: 'historia' }, { to: '/ajustes', nome: 'Jogo e salvamento', icone: 'salvar' }, { to: '/novidades', nome: 'Novidades', icone: 'noticias' }] },
 ];
 

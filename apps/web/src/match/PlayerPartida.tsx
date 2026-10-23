@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FORMACOES, NOMES_FORMACAO, ratingAt, type Formacao, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, ratingAt, type AcaoAtleta, type Formacao, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
 import { Coreografia, type Quadro } from './coreografia';
 import { narrar, minutoTexto } from './narracao';
 import { Modal } from '../ui/comp';
@@ -19,6 +19,15 @@ interface Props {
   /** carreira de jogador: o atleta fica marcado em campo e na narração */
   foco?: string;
 }
+
+const ACOES: Record<Exclude<AcaoAtleta, 'auto'>, [string, string]> = {
+  chutar: ['🎯', 'Chutar'],
+  passar: ['↗️', 'Passar'],
+  lancar: ['🚀', 'Lançar'],
+  driblar: ['🌀', 'Driblar'],
+  conduzir: ['🏃', 'Conduzir'],
+  cruzar: ['⤴️', 'Cruzar'],
+};
 
 function desenhar(ctx: CanvasRenderingContext2D, q: Quadro, larg: number, input: MatchInput, destaque: string | undefined, foco?: string) {
   const s = larg / W;
@@ -131,6 +140,12 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   const [intervalo, setIntervalo] = useState(false);
   const intervaloVisto = useRef(false);
   const [statsVivo, setStatsVivo] = useState<MatchStats | null>(null);
+  // carreira de jogador: o lance espera a escolha do atleta
+  const [momento, setMomento] = useState<MomentoAtleta | null>(null);
+  const ladoFoco: 0 | 1 = foco && input.fora.jogadores[foco] ? 1 : 0;
+  useEffect(() => {
+    if (sim && modo === 'aovivo' && foco) sim.interativo = true;
+  }, [sim, modo, foco]);
   const [cheia, setCheia] = useState(false);
   const cmds = useRef<TimedCommand[]>([]);
   const narrado = useRef(-1);
@@ -141,6 +156,15 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   useEffect(() => {
     if (modo === 'replay' && eventos) coreo.current.adicionar(eventos);
   }, [modo, eventos]);
+
+  function decidir(acao: AcaoAtleta) {
+    if (!sim) return;
+    cmds.current.push(sim.comando({ tipo: 'decisao', time: ladoFoco, acao }));
+    // o próximo passo aplica a escolha e joga o lance
+    sim.momento = null;
+    setMomento(null);
+    setPausado(false);
+  }
 
   const finalizar = useCallback(() => {
     if (fim) return;
@@ -163,7 +187,13 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
         relogio.current += dt * VELOCIDADE_BASE * vel;
         if (modo === 'aovivo' && sim) {
           let guard = 0;
-          while (!sim.terminado && c.duracao() < relogio.current + 3 && guard++ < 50) c.adicionar(sim.step());
+          while (!sim.terminado && !sim.momento && c.duracao() < relogio.current + 3 && guard++ < 50) c.adicionar(sim.step());
+          // o atleta pegou a bola num lance importante: a imagem chega lá e espera a decisão
+          if (sim.momento && relogio.current >= c.duracao() - 0.2) {
+            relogio.current = c.duracao();
+            setMomento(sim.momento);
+            setPausado(true);
+          }
           if (guard && agora - ultimoStats.current > 1000) {
             ultimoStats.current = agora;
             setStatsVivo({ ...sim.stats });
@@ -348,6 +378,9 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
                 onClick={() => {
                   intervaloVisto.current = true;
                   if (modo === 'aovivo' && sim) {
+                    // pulando para o fim, os lances do atleta seguem como a IA faria
+                    sim.interativo = false;
+                    setMomento(null);
                     let guard = 0;
                     while (!sim.terminado && guard++ < 20000) coreo.current.adicionar(sim.step());
                   }
@@ -401,6 +434,25 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
               ▶ Começar o 2º tempo
             </button>
           </div>
+        </Modal>
+      )}
+      {momento && sim && (
+        <Modal aberto onFechar={() => decidir('auto')} titulo={`⚡ Momento de decisão · ${momento.minuto}'`}>
+          <p className="mb-3 text-sm text-giz-2">
+            A bola está com você {momento.zona === 'ataque' ? 'perto da área' : momento.zona === 'meio' ? 'no meio-campo' : 'no seu campo'}
+            {momento.pressao >= 0.6 ? ', com o marcador colado' : momento.pressao >= 0.3 ? ', com marcação por perto' : ', livre'}. O que você faz?
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {momento.opcoes.map((o) => (
+              <button key={o} className="btn btn-primario flex-col py-3" onClick={() => decidir(o)}>
+                <span className="text-xl">{ACOES[o][0]}</span>
+                <span>{ACOES[o][1]}</span>
+              </button>
+            ))}
+          </div>
+          <button className="btn btn-fantasma mt-2 w-full text-sm" onClick={() => decidir('auto')}>
+            Deixar o lance fluir
+          </button>
         </Modal>
       )}
       {painel && sim && meuTime !== null && (

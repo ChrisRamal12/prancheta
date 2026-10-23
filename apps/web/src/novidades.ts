@@ -11,6 +11,19 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-24a',
+    data: '24/10/2026',
+    titulo: 'Carreira de jogador: decisões em campo e vida fora dele',
+    itens: [
+      { area: 'Em campo', texto: 'Assistindo ao vivo, quando a bola chega em você num lance importante o jogo para: chutar, passar, driblar, lançar ou cruzar. Quem decide bem joga com mais concentração naquele lance.' },
+      { area: 'Modo raiz', texto: 'Comece num clube sorteado da Série D com overall 49 e suba do jeito mais difícil.' },
+      { area: 'Biotipo', texto: 'A altura muda os atributos: alto cabeceia e protege melhor (zagueiro, centroavante, goleiro); baixo é mais ágil e driblador (pontas e meias). A criação mostra as melhores posições para você.' },
+      { area: 'Rosto', texto: 'Monte o rosto do seu jogador: pele, cabelo, cor, barba e expressão.' },
+      { area: 'Vida', texto: 'Salário líquido todo mês, extrato, compras (carro, apartamento, mansão, academia em casa) e equipe pessoal com efeito real: personal, nutricionista, fisioterapeuta, psicólogo, assessor e empresário.' },
+      { area: 'Escolhas', texto: 'Festa na véspera, repórter perguntando do banco, treino extra, família, investimento, patrocínio… cada escolha mexe na moral, na confiança do técnico, na fama ou no bolso.' },
+    ],
+  },
+  {
     id: '2026-10-23e',
     data: '23/10/2026',
     titulo: 'Carreira de jogador (beta)',

@@ -12,6 +12,7 @@ const Layout = lazy(() => import('./telas/Layout').then((m) => ({ default: m.Lay
 const NovoJogo = lazy(() => import('./telas/NovoJogo').then((m) => ({ default: m.NovoJogo })));
 const NovoAtleta = lazy(() => import('./telas/NovoAtleta').then((m) => ({ default: m.NovoAtleta })));
 const FichaAtleta = lazy(() => import('./telas/FichaAtleta'));
+const VidaAtleta = lazy(() => import('./telas/VidaAtleta'));
 const Painel = lazy(() => import('./telas/Painel'));
 const Elenco = lazy(() => import('./telas/Elenco'));
 const Jogador = lazy(() => import('./telas/Jogador'));
@@ -84,6 +85,7 @@ export function App() {
             <Route path="/elenco/:clube" element={<Elenco />} />
             <Route path="/jogador/:id" element={<Jogador />} />
             <Route path="/atleta" element={<FichaAtleta />} />
+            <Route path="/vida" element={<VidaAtleta />} />
             <Route path="/tatica" element={<Tatica alvo="clube" />} />
             <Route path="/tatica-selecao" element={<Tatica alvo="selecao" />} />
             <Route path="/partida/:id" element={<PartidaTela />} />

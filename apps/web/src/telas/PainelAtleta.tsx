@@ -47,6 +47,7 @@ function Cabecalho({ a }: { a: AtletaView }) {
           <h1 className="titulo-placar truncate text-3xl text-giz sm:text-4xl">{a.linha.apelido}</h1>
           <PosBadge pos={a.linha.pos} />
           <SeloBeta />
+          {a.raiz && <span className="rounded-md bg-lousa-4 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-grama">🌱 Raiz</span>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-giz-2">
           <span>{a.idade} anos</span>
@@ -62,6 +63,15 @@ function Cabecalho({ a }: { a: AtletaView }) {
           {a.emprestimo && <span className="text-giz-3">(emprestado pelo {a.emprestimo.de} até {a.emprestimo.fim})</span>}
           {a.convocado && <span className="rounded bg-ceu-suave px-1.5 text-xs font-semibold text-ceu">convocado: {a.convocado}</span>}
         </div>
+        <Link to="/vida" className="mt-1.5 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-giz-2 hover:text-giz">
+          <span>
+            💰 <b className={`num ${a.vida.saldo < 0 ? 'text-tijolo' : 'text-giz'}`}>{dinheiro(a.vida.saldo)}</b>
+          </span>
+          <span>
+            ⭐ fama <b className="num text-giz">{a.fama}</b>
+          </span>
+          <span className="text-xs text-canario">vida fora de campo ›</span>
+        </Link>
       </div>
       <div className="flex w-full items-center gap-4 border-t border-borda pt-3 sm:w-auto sm:border-0 sm:pt-0">
         <div className="text-center">
@@ -232,6 +242,31 @@ function Decisoes({ a }: { a: AtletaView }) {
         )}
       </div>
     </Cartao>
+  );
+}
+
+/** Escolha do dia a dia (festa, imprensa, família, patrocínio…): o efeito aparece na hora. */
+function Escolha({ a }: { a: AtletaView }) {
+  const comando = useJogo((s) => s.comando);
+  const e = a.evento;
+  if (!e) return null;
+  return (
+    <section className="cartao border-canario/60 p-4" aria-label="Escolha">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="etiqueta text-canario">⚖️ Sua escolha</span>
+        <span className="text-xs text-giz-3">responda em {e.prazo} dia{e.prazo === 1 ? '' : 's'}</span>
+      </div>
+      <h2 className="titulo-placar text-2xl">{e.titulo}</h2>
+      <p className="mb-3 text-sm text-giz-2">{e.texto}</p>
+      <div className="flex flex-col gap-1.5">
+        {e.opcoes.map((o, i) => (
+          <button key={i} className="btn btn-sec flex-col items-start text-left" onClick={() => comando({ tipo: 'atleta_escolha', opcao: i })}>
+            <span className="font-semibold">{o.texto}</span>
+            {o.dica && <span className="text-xs font-normal text-giz-3">{o.dica}</span>}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -414,6 +449,7 @@ export default function PainelAtleta() {
       <AvisoNavegadorDeApp />
       <AvisoNovidade />
       <Cabecalho a={a} />
+      <Escolha a={a} />
       <ProximoAtleta a={a} />
       <Indicadores a={a} />
       <Decisoes a={a} />

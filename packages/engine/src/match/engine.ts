@@ -3,6 +3,8 @@ import { clamp, dexp } from '../core/math';
 import { A, type MatchResult, type MatchStats, type Pos, type Tatica } from '../types';
 import { FORMACOES, type Slot } from './formations';
 import type {
+  AcaoAtleta,
+  MomentoAtleta,
   EstJogo,
   EventKind,
   MatchCommand,
@@ -93,6 +95,9 @@ function emptyStats(): MatchStats {
  * Simulador de partida passo a passo (determinístico por seed + comandos).
  * Cada `step()` resolve uma ação de jogo.
  */
+/** Ação escolhida pelo atleta → índice dos pesos em acao() ('auto' segue o sorteio normal). */
+const INDICE_ACAO: Partial<Record<AcaoAtleta, number>> = { passar: 0, lancar: 1, driblar: 2, conduzir: 3, cruzar: 4, chutar: 5 };
+
 export class MatchSim {
   readonly input: MatchInput;
   private rng: Rng;
@@ -118,6 +123,18 @@ export class MatchSim {
   private buf: MatchEvent[] = [];
   private proxChecagemIA = 0;
   private tempoPosse: [number, number] = [0, 0];
+  /**
+   * Carreira de jogador: ao vivo (interativo) a partida para quando o atleta pega a bola num lance importante
+   * e espera o comando 'decisao'. Sem interação (simulação, replay, servidor), o lance segue como a IA faria —
+   * a mesma sequência de comandos sempre dá o mesmo jogo.
+   */
+  interativo = false;
+  momento: MomentoAtleta | null = null;
+  private decisao: AcaoAtleta | null = null;
+  private ultMomento = -9999;
+  private nMomentos = 0;
+  /** atleta que escolheu o lance: concentração extra nessa jogada */
+  private bonusFoco: string | null = null;
 
   constructor(input: MatchInput, comandos: TimedCommand[] = []) {
     this.input = input;
@@ -396,7 +413,7 @@ export class MatchSim {
   /** atributo efetivo */
   private at(tm: 0 | 1, id: string, attr: number): number {
     const p = this.teams[tm].ps[id];
-    const v = p.mp.a[attr] * p.f * (0.9 + 0.1 * this.teams[tm].sheet.entrosamento);
+    const v = p.mp.a[attr] * p.f * (0.9 + 0.1 * this.teams[tm].sheet.entrosamento) * (this.bonusFoco === id ? 1.07 : 1);
     // compressão: diferenças de atributo pesam menos em cada disputa (evita efeito composto exagerado)
     return (62 + (v - 62) * 0.35) * (1 + this.teams[tm].mando) * this.teams[tm].dia;
   }
@@ -443,6 +460,8 @@ export class MatchSim {
       return this.buf;
     }
     const dt = this.acao();
+    // aguardando a decisão do atleta (só ao vivo): nada andou, o mesmo passo roda de novo depois do comando
+    if (dt < 0) return this.buf;
     this.avancarTempo(dt);
     this.passo++;
     return this.buf;
@@ -559,6 +578,8 @@ export class MatchSim {
   // ───────────── ações ─────────────
 
   private acao(): number {
+    this.bonusFoco = null;
+    this.momento = null;
     const tm = this.posse;
     const op = (tm === 0 ? 1 : 0) as 0 | 1;
     const T = this.teams[tm];
@@ -584,6 +605,25 @@ export class MatchSim {
     const pressao = clamp((10 - dDef) / 10, 0, 1) * (0.7 + pressTat * 0.15);
 
     if (gk) return this.acaoGoleiro(tm, op, car);
+
+    // momento de decisão do atleta humano (no máximo 1 a cada 5 minutos e 9 por jogo)
+    let forcada: number | null = null;
+    const atl = this.input.ctx.atleta;
+    const defensor = slotPos === 'ZAG' || slotPos === 'LD' || slotPos === 'LE' || slotPos === 'VOL';
+    if (atl && car === atl && this.periodo <= 4 && this.nMomentos < 9 && this.tAbs() - this.ultMomento >= 300 && z >= (defensor ? 0.25 : 0.42)) {
+      if (this.decisao) {
+        forcada = INDICE_ACAO[this.decisao] ?? null;
+        this.decisao = null;
+      } else if (this.interativo) {
+        const zona = z > 0.72 ? 'ataque' : z >= 0.42 ? 'meio' : 'defesa';
+        const opcoes: MomentoAtleta['opcoes'] = zona === 'ataque' ? ['chutar', 'passar', 'driblar'] : zona === 'meio' ? ['passar', 'lancar', 'driblar', 'conduzir'] : ['passar', 'lancar', 'conduzir'];
+        if (lat > 15 && z > 0.62) opcoes.push('cruzar');
+        this.momento = { minuto: this.minuto(), zona, opcoes, pressao: Math.round(pressao * 100) / 100 };
+        return -1;
+      }
+      this.ultMomento = this.tAbs();
+      this.nMomentos++;
+    }
 
     const fin = this.at(tm, car, A.FIN);
     const dri = this.at(tm, car, A.DRI);
@@ -632,7 +672,8 @@ export class MatchSim {
     this.ultimoToque = null;
 
     const pesos = [wCurto, wLongo, wDri, wCond, wCruz, wChute, wAfast];
-    const escolha = this.rng.weightedIndex(pesos);
+    const escolha = forcada ?? this.rng.weightedIndex(pesos);
+    if (forcada !== null) this.bonusFoco = car;
     switch (escolha) {
       case 0:
         return this.passe(tm, op, car, false, pressao, def);
@@ -646,7 +687,7 @@ export class MatchSim {
         return this.cruzamento(tm, op, car, false);
       case 5: {
         // quem chega para concluir a jogada: nem sempre é o portador
-        const fin = z > 0.74 && this.rng.chance(0.45) ? this.finalizadorQueChega(tm, car) : car;
+        const fin = forcada === null && z > 0.74 && this.rng.chance(0.45) ? this.finalizadorQueChega(tm, car) : car;
         if (fin !== car) {
           this.ultimoPasse = car;
           this.portador = fin;
@@ -1289,6 +1330,10 @@ export class MatchSim {
   private aplicar(cmd: MatchCommand): void {
     this.versao++;
     const T = this.teams[cmd.time];
+    if (cmd.tipo === 'decisao') {
+      this.decisao = cmd.acao;
+      return;
+    }
     if (cmd.tipo === 'sub') {
       this.substituir(cmd.time, cmd.sai, cmd.entra);
     } else if (cmd.tipo === 'tatica') {

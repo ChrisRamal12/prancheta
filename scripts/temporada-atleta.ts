@@ -14,10 +14,11 @@ const ATLETAS = [
   { id: 'u1', nome: 'Atacante Série A', pos: 'ATA', clube: w.participantes.serieA[5] },
   { id: 'u2', nome: 'Meia Série C', pos: 'MEI', clube: w.participantes.serieC[3] },
   { id: 'u3', nome: 'Zagueiro Série D', pos: 'ZAG', clube: w.participantes.serieD[10] },
+  { id: 'u4', nome: 'Raiz Centroavante', pos: 'ATA', clube: '', raiz: true },
 ] as const;
 const r0 = processarTurno(
   w,
-  ATLETAS.map((a) => cmd(a.id, { tipo: 'criar_atleta', atleta: { nome: a.nome, pos: a.pos, pe: 'D', nac: 'BRA', clube: a.clube, idade: 17 } })),
+  ATLETAS.map((a) => cmd(a.id, { tipo: 'criar_atleta', atleta: { nome: a.nome, pos: a.pos, pe: 'D', nac: 'BRA', clube: a.clube, idade: 17, alt: a.pos === 'ATA' ? 188 : 180, raiz: 'raiz' in a } })),
   { maxDias: 1 },
 );
 for (const x of r0.resultados) if (!x.ok) console.log('falha', x.humano, x.msg);
@@ -26,6 +27,7 @@ const inicio = Object.fromEntries(ATLETAS.map((a) => {
   return [a.id, { ovr: ratingAt(p.a, p.pos), pot: p.pot, clube: p.clube }];
 }));
 const propostas: Record<string, number> = {};
+const escolhas: Record<string, number> = {};
 const t0 = performance.now();
 let turnos = 0;
 while (w.ano === 2026 && turnos < 600) {
@@ -40,6 +42,10 @@ while (w.ano === 2026 && turnos < 600) {
       }
     }
     if (at.renovacao) cmds.push(cmd(a.id, { tipo: 'atleta_renovacao', acao: 'aceitar' }));
+    if (at.evento) {
+      escolhas[a.id] = (escolhas[a.id] ?? 0) + 1;
+      cmds.push(cmd(a.id, { tipo: 'atleta_escolha', opcao: 0 }));
+    }
   }
   const r = processarTurno(w, cmds);
   for (const x of r.resultados) if (!x.ok) console.log(toISO(w.dia), 'comando falhou', x.humano, x.tipo, x.msg);
@@ -60,5 +66,6 @@ for (const a of ATLETAS) {
     `\n  clube agora ${p.clube ? w.clubs[p.clube].curto : 'livre'}${p.emp ? ` (emprestado pelo ${w.clubs[p.emp.de]?.curto})` : ''} · times na temporada: ${clubes.join(', ')}`,
     `\n  propostas recebidas ${propostas[a.id] ?? 0} · contrato até ${toISO(p.contrato.fim)} · salário ${p.contrato.salario}`,
     `\n  marcos: ${at.marcos.join(', ') || '—'}`,
+    `\n  saldo ${at.saldo} · fama ${at.fama} · patrocínios ${at.patrocinios?.map((x) => x.marca + ' ' + x.valorMes).join(', ') || '—'} · escolhas ${escolhas[a.id] ?? 0}`,
   );
 }

@@ -1,5 +1,5 @@
 import type { Club, Competition, Escalacao, Fixture, Formacao, Nation, Player, Tatica, WorldState } from '../types';
-import { timesDosAtletas } from '../career/atleta-base';
+import { atletasAtivos, timesDosAtletas } from '../career/atleta-base';
 import { aposPartidaAtleta } from '../career/atleta';
 import { MatchSim } from '../match/engine';
 import type { MatchInput, MatchOutput, TeamSheet, TimedCommand } from '../match/types';
@@ -102,6 +102,8 @@ export function montarInput(w: WorldState, f: Fixture, eventos = false, somenteL
   const fora = montarFicha(w, f, f.fora, false, f.casa, somenteLeitura);
   const clubCasa = w.clubs[f.casa];
   const mando = f.neutro ? 0 : 0.01 + (clubCasa ? clamp(clubCasa.torcida / 40000, 0, 1) * 0.01 : 0.004);
+  // carreira de jogador: o atleta relacionado ganha momentos de decisão na partida
+  const atleta = atletasAtivos(w).find(({ p }) => casa.jogadores[p.id] || fora.jogadores[p.id])?.p.id;
   return {
     casa,
     fora,
@@ -115,6 +117,7 @@ export function montarInput(w: WorldState, f: Fixture, eventos = false, somenteL
       classico: !!f.classico,
       maxSubs: 5,
       eventos,
+      ...(atleta ? { atleta } : {}),
     },
   };
 }

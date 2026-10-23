@@ -13,7 +13,7 @@ test('carreira de jogador (beta): cria o atleta, treina, conversa com o técnico
   await page.getByRole('button', { name: /Carreira de jogador/ }).click();
   await page.getByPlaceholder('Ex.: Ronaldo Nazário').fill('Teste da Silva');
   await page.getByPlaceholder('Ex.: Ronaldinho').fill('Testinho');
-  await page.getByRole('button', { name: /^MEI/ }).click();
+  await page.getByRole('button', { name: 'MEI: Meia' }).click();
   await page.getByText('Flamengo', { exact: true }).first().click({ timeout: 120_000 });
   await expect(page.getByText(/você começa com overall/)).toBeVisible();
   await page.getByRole('button', { name: 'Assinar o primeiro contrato' }).click();
@@ -106,4 +106,59 @@ test('carreira de jogador no celular (390px): sem rolagem horizontal e botões c
   await page.screenshot({ path: 'test-results/atleta-celular.png', fullPage: true });
   expect(erros, erros.join('\n')).toEqual([]);
   await ctx.close();
+});
+
+test('modo raiz: rosto, Série D sorteada, decisões no jogo ao vivo e vida fora de campo', async ({ page }) => {
+  const erros = coletarErros(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /Carreira de jogador/ }).click();
+  await page.getByRole('button', { name: /Modo raiz/ }).click();
+  await page.getByPlaceholder('Ex.: Ronaldo Nazário').fill('Raiz Total');
+  // rosto montado no editor
+  await page.getByRole('button', { name: 'Tom de pele 6' }).click();
+  await expect(page.getByRole('button', { name: 'Tom de pele 6' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Cacheado', exact: true }).click();
+  // biotipo: as melhores posições aparecem (zagueiro alto)
+  await page.getByRole('button', { name: 'ZAG: Zagueiro' }).click();
+  await page.getByLabel('Altura').fill('196');
+  await expect(page.getByText(/melhores posições/)).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/atleta-criacao.png', fullPage: true });
+  await page.getByRole('button', { name: 'Sortear meu clube e assinar' }).click();
+  await page.waitForURL(/#\/jogo/, { timeout: 120_000 });
+  await expect(page.getByRole('heading', { name: 'Raiz' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('🌱 Raiz')).toBeVisible();
+  await expect(page.getByText(/Série D/).first()).toBeVisible();
+
+  // vida fora de campo: compra e equipe
+  await page.goto('/#/vida');
+  await expect(page.getByRole('heading', { name: 'Vida fora de campo' })).toBeVisible();
+  await page.locator('div', { hasText: /^Chuteira de alta performance/ }).getByRole('button', { name: 'Comprar' }).first().click();
+  await expect(page.getByText('✓ Seu')).toBeVisible();
+  await page.screenshot({ path: 'test-results/atleta-vida.png', fullPage: true });
+  await page.goto('/#/jogo');
+
+  // jogo ao vivo: responde aos momentos de decisão até o fim
+  const assistir = page.getByRole('button', { name: '▶ Assistir ao jogo' });
+  await expect(page.getByRole('button', { name: /Avançar até a próxima partida|Jogo hoje/ }).first()).toBeVisible({ timeout: 60_000 });
+  for (let i = 0; i < 8 && !(await assistir.isVisible().catch(() => false)); i++) {
+    await page.getByRole('button', { name: 'Avançar até a próxima partida' }).click();
+    await expect(page.getByRole('button', { name: /Avançar até a próxima partida|Jogo hoje/ }).first()).toBeVisible({ timeout: 120_000 });
+  }
+  await assistir.click();
+  await page.getByRole('button', { name: /Jogar$/ }).first().click();
+  await page.getByRole('button', { name: '4x' }).click();
+  const replay = page.getByRole('button', { name: /Assistir replay/ });
+  const decisao = page.getByRole('dialog').filter({ hasText: 'Momento de decisão' });
+  const segundo = page.getByRole('button', { name: /Começar o 2º tempo/ });
+  let decisoes = 0;
+  for (let i = 0; i < 400 && !(await replay.isVisible().catch(() => false)); i++) {
+    if (await decisao.isVisible().catch(() => false)) {
+      await decisao.getByRole('button', { name: /Chutar|Passar|Driblar|Lançar|Conduzir|Cruzar/ }).first().click();
+      decisoes++;
+    } else if (await segundo.isVisible().catch(() => false)) await segundo.click();
+    else await page.waitForTimeout(400);
+  }
+  await expect(replay).toBeVisible({ timeout: 60_000 });
+  console.log('decisões tomadas no jogo:', decisoes);
+  expect(erros, erros.join('\n')).toEqual([]);
 });

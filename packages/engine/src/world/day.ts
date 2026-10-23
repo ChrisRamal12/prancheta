@@ -1,5 +1,5 @@
 import type { Club, Fixture, WorldState } from '../types';
-import { diarioAtleta } from '../career/atleta';
+import { diarioAtleta, mensalAtletas } from '../career/atleta';
 import { humanoDoAtleta } from '../career/atleta-base';
 import { toCivil, yearOf } from '../core/date';
 import { rngFor } from '../core/rng';
@@ -369,6 +369,7 @@ function inicioDoMes(w: WorldState): void {
   insatisfacao(w);
   propostasSAF(w);
   saidaDoRadar(w);
+  mensalAtletas(w);
 }
 
 /** Livres há muito tempo deixam o futebol simulado (vão para ligas menores/exterior). */
