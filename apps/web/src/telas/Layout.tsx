@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SimboloLogo } from '../ui/Logo';
+import { IndicadorSalvamento } from '../ui/Salvamento';
 import { LinkInstagram } from '../ui/social';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
@@ -149,6 +150,7 @@ export function Layout() {
                 </span>
               )}
             </div>
+            <IndicadorSalvamento />
             <BarraAvanco />
           </div>
         </header>

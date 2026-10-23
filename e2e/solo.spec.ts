@@ -14,7 +14,7 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // changelog: aviso de atualização e tela de novidades
   await expect(page.getByText(/^Atualização: /)).toBeVisible();
   await page.getByRole('button', { name: 'Novidades', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Prancheta no Instagram' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seu progresso sempre salvo' })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/^Atualização: /)).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Instagram do Prancheta/ })).toHaveAttribute('href', 'https://www.instagram.com/fcprancheta');
@@ -23,6 +23,15 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   await page.getByText('Flamengo', { exact: true }).first().click({ timeout: 120_000 });
   await page.getByRole('button', { name: 'Começar carreira' }).click();
   await page.waitForURL(/#\/jogo/, { timeout: 120_000 });
+
+  // salvamento automático visível no topo (toque salva na hora)
+  await expect(page.getByRole('button', { name: /Jogo salvo/ })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Jogo salvo/ }).click();
+  await expect(page.getByText('Jogo salvo neste aparelho.')).toBeVisible();
+  // quem volta à tela inicial acha a carreira salva no topo
+  await page.goto('/');
+  await page.getByRole('button', { name: /Continuar carreira: Flamengo/ }).click();
+  await page.waitForURL(/#\/jogo/, { timeout: 60_000 });
 
   // tática: opções para uma posição vêm do elenco inteiro (titulares também — tocar troca os dois)
   await page.goto('/#/tatica');

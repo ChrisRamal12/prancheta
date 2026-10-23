@@ -1,4 +1,6 @@
 import { del, get, keys, set } from 'idb-keyval';
+import { create } from 'zustand';
+import { useJogo } from './store';
 import { motor } from './engine/client';
 import type { ViewData } from './engine/views';
 import { reportarSolo } from './liga/telemetria';
@@ -28,12 +30,25 @@ async function descomprimir(blob: Blob): Promise<string> {
 let salvando: Promise<void> | null = null;
 let pendente = false;
 
+/** Situação do salvamento automático (indicador "💾 Salvo" no topo da tela). */
+export const useSalvamento = create<{ ultimo: number | null; salvando: boolean; erro: string | null }>(() => ({ ultimo: null, salvando: false, erro: null }));
+
+let persistenciaPedida = false;
+/** Pede ao navegador para não apagar os dados do jogo quando faltar espaço (Android/iPhone). */
+function pedirPersistencia(): void {
+  if (persistenciaPedida) return;
+  persistenciaPedida = true;
+  void navigator.storage?.persist?.().catch(() => {});
+}
+
 /** Salva o jogo solo atual no IndexedDB (comprimido). */
 export async function salvarJogo(slot: string, imediato = true): Promise<void> {
   if (salvando) {
     pendente = true;
     return salvando;
   }
+  pedirPersistencia();
+  useSalvamento.setState({ salvando: true });
   salvando = (async () => {
     if (!imediato) await new Promise((r) => setTimeout(r, 600));
     // serializado e comprimido no worker: na tela principal travava a interface a cada salvamento
@@ -55,6 +70,13 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
   })();
   try {
     await salvando;
+    useSalvamento.setState({ ultimo: Date.now(), salvando: false, erro: null });
+  } catch (e) {
+    // sem espaço, modo anônimo ou navegador de app (Instagram) que não guarda dados: avisa em vez de perder em silêncio
+    const msg = e instanceof Error ? e.message : String(e);
+    const avisar = !useSalvamento.getState().erro;
+    useSalvamento.setState({ salvando: false, erro: msg });
+    if (avisar) useJogo.getState().avisar('Não foi possível salvar o jogo neste navegador. Baixe um backup em "Jogo e salvamento" para não perder o progresso.', 'erro');
   } finally {
     salvando = null;
     if (pendente) {

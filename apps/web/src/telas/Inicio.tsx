@@ -8,6 +8,7 @@ import { InicioInfo } from './InicioInfo';
 import { motor } from '../engine/client';
 import { AvisoNovidade } from './Novidades';
 import { SimboloLogo } from '../ui/Logo';
+import { AvisoNavegadorDeApp } from '../ui/Salvamento';
 import { LinkInstagram } from '../ui/social';
 
 export function Inicio() {
@@ -58,6 +59,24 @@ export function Inicio() {
             A temporada 2026 do futebol brasileiro começa agora. Estaduais, Séries A a D, Copa do Brasil, Libertadores e Copa do Mundo, com elencos reais.
           </p>
         </div>
+        {/* carreira mais recente em destaque: quem volta ao site acha o jogo salvo na hora */}
+        {saves[0] && (
+          <button
+            className="flex w-full max-w-3xl items-center gap-4 rounded-2xl border-2 border-canario bg-canario-suave p-4 text-left shadow-[0_16px_40px_-18px_rgb(255_212_0/0.45)] transition hover:-translate-y-0.5 sm:p-5"
+            onClick={() => continuar(saves[0].id)}
+            disabled={!!carregando}
+            aria-label={`Continuar carreira: ${saves[0].clube ?? saves[0].selecao ?? 'sem time'}`}
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canario text-2xl text-[#1a1600]">▶</span>
+            <span className="min-w-0 flex-1">
+              <span className="titulo-placar block text-2xl text-canario sm:text-3xl">{carregando === saves[0].id ? 'Abrindo…' : 'Continuar carreira'}</span>
+              <span className="block truncate text-sm text-giz">
+                {saves[0].clube ?? saves[0].selecao ?? 'Sem time'} · {saves[0].nome} · {saves[0].data}
+              </span>
+              <span className="block text-xs text-giz-3">salvo automaticamente em {new Date(saves[0].atualizado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+            </span>
+          </button>
+        )}
         <div className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
           <button className="cartao group flex flex-col items-start gap-3 border-2 border-canario/70 p-6 text-left shadow-[0_20px_40px_-20px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:border-canario" onClick={() => nav('/novo')}>
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-canario-suave text-canario">
@@ -76,10 +95,11 @@ export function Inicio() {
             <span className="btn btn-sec mt-1">Entrar ou criar liga</span>
           </button>
         </div>
+        <AvisoNavegadorDeApp />
         <AvisoNovidade />
         {saves.length > 0 && (
           <section className="w-full space-y-2">
-            <h2 className="etiqueta px-1">Continuar</h2>
+            <h2 className="etiqueta px-1">Seus jogos salvos</h2>
             {saves.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-borda bg-lousa-3 p-3 pl-4">
                 <div className="min-w-0 flex-1">

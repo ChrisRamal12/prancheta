@@ -11,6 +11,16 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-23d',
+    data: '23/10/2026',
+    titulo: 'Seu progresso sempre salvo',
+    itens: [
+      { area: 'Salvamento', texto: 'O jogo já salvava sozinho a cada dia e a cada partida. Agora o topo da tela mostra "💾 Salvo" (toque para salvar na hora) e avisa se o navegador não deixar salvar.' },
+      { area: 'Início', texto: 'Botão "Continuar carreira" em destaque no topo da tela inicial, com o time e a data do seu último jogo.' },
+      { area: 'Dica', texto: 'Se abriu pelo Instagram, toque em ⋯ e "Abrir no navegador": o navegador do Instagram pode apagar o jogo salvo ao fechar.' },
+    ],
+  },
+  {
     id: '2026-10-23c',
     data: '23/10/2026',
     titulo: 'Prancheta no Instagram',
