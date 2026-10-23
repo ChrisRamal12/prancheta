@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MatchSim, type MatchEvent, type MatchInput, type MatchOutput, type TimedCommand } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
@@ -8,18 +8,20 @@ import { salvarJogo } from '../persist';
 import { Cartao, Carregando, Confirmar } from '../ui/comp';
 import { PlayerPartida, PainelStats } from '../match/PlayerPartida';
 import { PosJogo } from '../match/PosJogo';
-import type { ViewData } from '../engine/views';
+import type { FixtureView, ViewData } from '../engine/views';
 import { TimeMini } from './Painel';
 import { DiaDeJogo } from './DiaDeJogo';
 import { useLiga } from '../liga/ligaStore';
 import { ResultadoJogo, Sumula } from './ResultadoJogo';
 
-type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number> };
+type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 | null } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number> };
 
 export default function PartidaTela() {
   const { id } = useParams();
   const { dados, recarregar } = useView('partida', { id });
   const r = useJogo((s) => s.resumo);
+  // carreira de jogador: assiste sem controles de técnico, com o atleta em destaque
+  const atletaId = r?.atleta?.id;
   const modoJogo = useJogo((s) => s.modo);
   const nav = useNavigate();
   const [estado, setEstado] = useState<Estado>({ modo: 'pre' });
@@ -64,7 +66,7 @@ export default function PartidaTela() {
       const input = await motor.partidaInput(f.id);
       input.ctx.eventos = true;
       const sim = new MatchSim(input);
-      setEstado({ modo: 'aovivo', sim, input, meuTime: meuLado ?? 0 });
+      setEstado({ modo: 'aovivo', sim, input, meuTime: atletaId ? null : (meuLado ?? 0) });
     } finally {
       setOcupado(false);
       useJogo.getState().setOcupado(null);
@@ -152,6 +154,7 @@ export default function PartidaTela() {
           modo="aovivo"
           sim={estado.sim}
           meuTime={estado.meuTime}
+          foco={atletaId}
           onFim={(cmds, out) => {
             setEstado({ modo: 'fimAoVivo', input: estado.input, eventos: estado.sim.eventos, out });
             void concluirDia(cmds);
@@ -186,7 +189,7 @@ export default function PartidaTela() {
         <button className="btn btn-fantasma" onClick={() => setEstado({ modo: 'pre' })}>
           ← Relatório
         </button>
-        <PlayerPartida input={estado.input} modo="replay" eventos={estado.eventos} statsFinais={dados.res?.stats} />
+        <PlayerPartida input={estado.input} modo="replay" eventos={estado.eventos} statsFinais={dados.res?.stats} foco={atletaId} />
         <PosJogo input={estado.input} eventos={estado.eventos} notas={estado.notas} minutos={estado.minutos} />
       </div>
     );
@@ -194,6 +197,8 @@ export default function PartidaTela() {
 
   const res = dados.res;
   const alvoTatica = r?.selecao && (f.casa.id === r.selecao.id || f.fora.id === r.selecao.id) ? 'selecao' : 'clube';
+  if (!res && hoje && meuLado !== null && atletaId)
+    return <JogoDoAtleta f={f} ocupado={ocupado || !!ocupadoGlobal} onAoVivo={jogarAoVivo} onSimular={simular} iniciar={iniciar === 'aovivo' || iniciar === 'simular' ? iniciar : undefined} onIniciado={() => setParams({}, { replace: true })} />;
   if (!res && hoje && meuLado !== null)
     return (
       <DiaDeJogo
@@ -328,5 +333,39 @@ function NotasPorTime({ res, f }: { res: ResPartida; f: { casa: { nome: string }
       {coluna(0, f.casa.nome)}
       {coluna(1, f.fora.nome)}
     </div>
+  );
+}
+
+/** Dia de jogo na carreira de jogador: a escalação é do técnico (IA); o atleta assiste ou simula. */
+function JogoDoAtleta({ f, ocupado, onAoVivo, onSimular, iniciar, onIniciado }: { f: FixtureView; ocupado: boolean; onAoVivo: () => void; onSimular: () => void; iniciar?: 'aovivo' | 'simular'; onIniciado: () => void }) {
+  const { dados: a } = useView('atleta');
+  const iniciado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!iniciar || iniciado.current === iniciar) return;
+    iniciado.current = iniciar;
+    onIniciado();
+    if (iniciar === 'aovivo') onAoVivo();
+    else onSimular();
+  }, [iniciar]);
+  const s = a?.proximo?.jogo.id === f.id ? a.proximo.situacao : null;
+  return (
+    <Cartao titulo={`${f.compNome} · ${f.fase}`} acao={<span className="text-xs text-giz-3">{f.data}</span>}>
+      <div className="flex items-center justify-center gap-4 py-3">
+        <TimeMini t={f.casa} tamanho={56} />
+        <span className="titulo-placar text-3xl text-giz-3">×</span>
+        <TimeMini t={f.fora} tamanho={56} />
+      </div>
+      {s && (
+        <p className="mb-3 text-center text-sm text-giz-2">
+          {s.tipo === 'titular' ? 'Você é titular.' : s.tipo === 'reserva' ? 'Você começa no banco.' : `Você está fora (${s.motivo}).`} A escalação e as trocas são do técnico.
+        </p>
+      )}
+      <button className="btn btn-primario w-full py-4 text-lg" onClick={onAoVivo} disabled={ocupado}>
+        ▶ Assistir ao jogo
+      </button>
+      <button className="btn btn-sec mt-2 w-full py-3" onClick={onSimular} disabled={ocupado}>
+        Simular rápido
+      </button>
+    </Cartao>
   );
 }

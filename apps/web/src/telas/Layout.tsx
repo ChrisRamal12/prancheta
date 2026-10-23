@@ -35,6 +35,20 @@ const GRUPOS: { nome: string; itens: ItemNav[] }[] = [
 
 const ITEM_LIGA: ItemNav = { to: '/liga', nome: 'Liga, chat e admin', icone: 'liga' };
 
+/** Carreira de jogador (beta): o atleta não mexe em tática, mercado nem finanças do clube. */
+const PRINCIPAIS_ATLETA: ItemNav[] = [
+  { to: '/jogo', nome: 'Painel', icone: 'painel' },
+  { to: '/atleta', nome: 'Jogador', icone: 'carreira' },
+  { to: '/elenco', nome: 'Elenco', icone: 'elenco' },
+  { to: '/competicoes', nome: 'Tabelas', icone: 'tabelas' },
+  { to: '/noticias', nome: 'Notícias', icone: 'noticias' },
+];
+const GRUPOS_ATLETA: { nome: string; itens: ItemNav[] }[] = [
+  { nome: 'Carreira', itens: [PRINCIPAIS_ATLETA[0], PRINCIPAIS_ATLETA[1], PRINCIPAIS_ATLETA[2]] },
+  { nome: 'Competições', itens: [PRINCIPAIS_ATLETA[3], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }, PRINCIPAIS_ATLETA[4]] },
+  { nome: 'Mundo', itens: [{ to: '/historico', nome: 'História do mundo', icone: 'historia' }, { to: '/ajustes', nome: 'Jogo e salvamento', icone: 'salvar' }, { to: '/novidades', nome: 'Novidades', icone: 'noticias' }] },
+];
+
 function LinkNav({ i, onClick }: { i: ItemNav; onClick?: () => void }) {
   return (
     <NavLink
@@ -74,8 +88,10 @@ export function Layout() {
     return () => window.removeEventListener('keydown', esc);
   }, [menu]);
   // nas ligas o editor de elencos fica travado (o mundo é compartilhado)
-  const grupos = modo === 'liga' ? [{ nome: 'Liga', itens: [ITEM_LIGA] }, ...GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => i.to !== '/editor') }))] : GRUPOS;
-  const secundarios = grupos.flatMap((g) => g.itens).filter((i) => !PRINCIPAIS.includes(i));
+  const atleta = !!r?.atleta;
+  const principais = atleta ? PRINCIPAIS_ATLETA : PRINCIPAIS;
+  const grupos = atleta ? GRUPOS_ATLETA : modo === 'liga' ? [{ nome: 'Liga', itens: [ITEM_LIGA] }, ...GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => i.to !== '/editor') }))] : GRUPOS;
+  const secundarios = grupos.flatMap((g) => g.itens).filter((i) => !principais.includes(i));
   const naSecundaria = secundarios.some((i) => pathname === i.to || pathname.startsWith(i.to + '/'));
   return (
     <div className="flex min-h-full">
@@ -90,7 +106,7 @@ export function Layout() {
             {r?.clube ? <Escudo id={r.clube.asset} cores={r.clube.cores} sigla={r.clube.sigla} tamanho={40} /> : r?.selecao && <Bandeira id={r.selecao.id} cores={r.selecao.cores} />}
             <div className="min-w-0 leading-tight">
               <div className="truncate text-sm font-semibold">{r?.clube?.curto ?? r?.selecao?.nome}</div>
-              <div className="truncate text-xs text-giz-3">{r?.clube && r?.selecao ? `e ${r.selecao.nome}` : modo === 'liga' ? 'Liga entre amigos' : 'Carreira solo'}</div>
+              <div className="truncate text-xs text-giz-3">{atleta ? `⚽ ${r?.atleta?.apelido} · carreira de jogador (beta)` : r?.clube && r?.selecao ? `e ${r.selecao.nome}` : modo === 'liga' ? 'Liga entre amigos' : 'Carreira solo'}</div>
             </div>
           </div>
         )}
@@ -129,7 +145,7 @@ export function Layout() {
                 <div className="truncate text-sm font-semibold">{r?.clube?.curto ?? r?.selecao?.nome ?? 'Sem time'}</div>
                 <div className="truncate text-xs text-giz-3">
                   {r?.data}
-                  {r?.clube ? ` · ${dinheiro(r.clube.caixa)}` : ''}
+                  {r?.clube && !atleta ? ` · ${dinheiro(r.clube.caixa)}` : ''}
                 </div>
               </div>
             </div>
@@ -139,7 +155,7 @@ export function Layout() {
                   {r.data}
                 </Link>
               )}
-              {r?.clube && (
+              {r?.clube && !atleta && (
                 <Link to="/clube" className="chip [@media(hover:hover)]:hover:border-linha">
                   Caixa {dinheiro(r.clube.caixa)}
                 </Link>
@@ -161,7 +177,7 @@ export function Layout() {
       {/* barra inferior (mobile) */}
       <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-borda bg-lousa-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden ${foco ? 'hidden' : ''}`} aria-label="Navegação principal">
         <div className="mx-auto grid max-w-lg grid-cols-6">
-          {PRINCIPAIS.map((i) => (
+          {principais.map((i) => (
             <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${isActive ? 'text-canario' : 'text-giz-3'}`}>
               <Icone nome={i.icone} />
               {i.nome}

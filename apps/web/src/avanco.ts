@@ -34,7 +34,7 @@ export async function avancarUmDia(): Promise<void> {
 // só o que pede decisão na hora interrompe (propostas e entrevistas ficam no contador do botão)
 const pendencias = () => {
   const r = useJogo.getState().resumo;
-  return r ? r.pendencias.empregos + r.pendencias.saf : 0;
+  return r ? r.pendencias.empregos + r.pendencias.saf + r.pendencias.propostasAtleta : 0;
 };
 
 /**

@@ -1,4 +1,6 @@
 import type { Club, Oferta, Player, Pos, TipoOferta, Transferencia, WorldState } from '../types';
+import { humanoDoAtleta } from '../career/atleta-base';
+import { propostaParaAtleta, renovacaoAtleta } from '../career/atleta';
 import { calcValor, ratingAt, roundSalario, salarioJusto } from '../player/attributes';
 import { multaPadrao } from '../player/generate';
 import { ageAt, ymd, yearOf } from '../core/date';
@@ -236,6 +238,12 @@ export function responderContraproposta(w: WorldState, ofertaId: string, aceitar
 function negociarJogador(w: WorldState, o: Oferta): void {
   const p = w.players[o.jogador];
   const comprador = w.clubs[o.de];
+  // carreira de jogador: quem decide os termos (e se vai) é o humano
+  const atleta = humanoDoAtleta(w, p.id);
+  if (atleta) {
+    propostaParaAtleta(w, atleta, o);
+    return;
+  }
   if (o.tipo === 'emprestimo') {
     o.status = w.janelaAberta ? 'concluida' : 'agendada';
     if (o.status === 'concluida') executarEmprestimo(w, o);
@@ -308,7 +316,7 @@ export function proporContrato(w: WorldState, ofertaId: string, salario: number,
   return { ok: true, msg: (o.status as string) === 'concluida' ? `${p.apelido} é jogador do ${comprador.curto}!` : 'Acordo fechado; a transferência será concluída na abertura da janela.' };
 }
 
-function finalizarOuAgendar(w: WorldState, o: Oferta): void {
+export function finalizarOuAgendar(w: WorldState, o: Oferta): void {
   const p = w.players[o.jogador];
   o.aguardaHumano = undefined;
   if (!p.clube || w.janelaAberta) {
@@ -333,7 +341,7 @@ function removerDoClube(w: WorldState, p: Player): void {
   c.shortlist = c.shortlist.filter((x) => x !== p.id);
 }
 
-function adicionarAoClube(w: WorldState, p: Player, c: Club): void {
+export function adicionarAoClube(w: WorldState, p: Player, c: Club): void {
   p.clube = c.id;
   delete p.base;
   if (!c.elenco.includes(p.id)) c.elenco.push(p.id);
@@ -407,7 +415,8 @@ export function executarTransferencia(w: WorldState, o: Oferta): void {
   registrarTransferencia(w, { dia: w.dia, jogador: p.id, nome: p.apelido, de: vendedor?.id ?? null, para: comprador.id, valor, tipo: vendedor ? o.tipo : 'livre' });
   // cancela outras negociações pelo jogador
   for (const x of Object.values(w.ofertas)) if (x.id !== o.id && x.jogador === p.id && !['concluida', 'recusada', 'cancelada', 'expirada', 'recusada_jogador'].includes(x.status)) x.status = 'cancelada';
-  const hs = [...new Set([...humanosDoTime(w, comprador.id), ...(vendedor ? humanosDoTime(w, vendedor.id) : [])])];
+  const atl = humanoDoAtleta(w, p.id);
+  const hs = [...new Set([...humanosDoTime(w, comprador.id), ...(vendedor ? humanosDoTime(w, vendedor.id) : []), ...(atl ? [atl] : [])])];
   if (hs.length || valor >= 40_000_000) {
     const de = vendedor ? `do ${vendedor.curto}` : 'livre no mercado';
     noticia(w, 'mercado', `${comprador.curto} contrata ${p.apelido}`, `${p.apelido} chega ${de}${valor ? ` por ${fmtDinheiro(valor)}` : ''}. Contrato até ${yearOf(p.contrato.fim)}.`, { times: [comprador.id, ...(vendedor ? [vendedor.id] : [])], humanos: hs });
@@ -432,7 +441,8 @@ export function executarEmprestimo(w: WorldState, o: Oferta): void {
   p.ultimaTransf = w.dia;
   p.hist.push({ ano: w.ano, clube: comprador.id, j: 0, g: 0 });
   registrarTransferencia(w, { dia: w.dia, jogador: p.id, nome: p.apelido, de: dono.id, para: comprador.id, valor: o.valor, tipo: 'emprestimo' });
-  const hs = [...new Set([...humanosDoTime(w, comprador.id), ...humanosDoTime(w, dono.id)])];
+  const atl = humanoDoAtleta(w, p.id);
+  const hs = [...new Set([...humanosDoTime(w, comprador.id), ...humanosDoTime(w, dono.id), ...(atl ? [atl] : [])])];
   if (hs.length) noticia(w, 'mercado', `${p.apelido} emprestado ao ${comprador.curto}`, `Empréstimo de ${Math.round(o.duracaoEmp ?? 12)} meses${o.opcaoCompra ? `, com opção de compra de ${fmtDinheiro(o.opcaoCompra)}` : ''}.`, { humanos: hs });
 }
 
@@ -510,6 +520,7 @@ export function renovacoesIA(w: WorldState): void {
       if (p.contrato.fim - w.dia > 200) return;
       const idade = ageAt(p.nasc, w.dia);
       const manter = (i < 22 && idade < 34) || (idade <= 22 && p.pot > ovr(p) + 6);
+      if (renovacaoAtleta(w, c.id, p, manter)) return;
       if (!manter) return;
       if (rng.chance(0.12)) return; // jogador não aceita
       const ex = exigenciaRenovacao(w, p);
@@ -545,11 +556,14 @@ export function processarContratos(w: WorldState): void {
       if (dono) adicionarAoClube(w, p, dono);
       else p.clube = null;
       registrarTransferencia(w, { dia: w.dia, jogador: p.id, nome: p.apelido, de: tomador?.id ?? null, para: dono?.id ?? '', valor: 0, tipo: 'retorno' });
+      const atl = humanoDoAtleta(w, p.id);
+      if (atl && dono) noticia(w, 'mercado', `Fim do empréstimo: de volta ao ${dono.curto}`, `${p.apelido} se reapresenta no ${dono.curto} depois do empréstimo ao ${tomador?.curto ?? 'outro clube'}.`, { humanos: [atl] });
       continue;
     }
     if (!p.emp && p.contrato.fim <= w.dia) {
       const c = w.clubs[p.clube];
-      const hs = humanosDoTime(w, c.id);
+      const atl = humanoDoAtleta(w, p.id);
+      const hs = [...humanosDoTime(w, c.id), ...(atl ? [atl] : [])];
       removerDoClube(w, p);
       p.clube = null;
       p.contrato = { salario: 0, fim: w.dia, multa: 0 };

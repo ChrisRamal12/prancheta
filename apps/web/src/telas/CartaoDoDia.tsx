@@ -74,6 +74,7 @@ export function CartaoDoDia() {
   const { dados } = useView('diaAgenda', ver === null ? {} : { dia: ver });
   const ocupado = useJogo((s) => s.ocupado);
   const modo = useJogo((s) => s.modo);
+  const atleta = useJogo((s) => !!s.resumo?.atleta);
   const nav = useNavigate();
   if (!dados) return <section className="cartao h-[22rem] animate-pulse" aria-busy="true" />;
   const d = dados;
@@ -181,7 +182,12 @@ export function CartaoDoDia() {
                 💬 Ver notícias
               </button>
             )}
-            {tipo === 'treino' && (
+            {tipo === 'treino' && atleta && (
+              <button className="btn btn-sec" onClick={() => nav('/atleta')}>
+                🏋️ Minha ficha
+              </button>
+            )}
+            {tipo === 'treino' && !atleta && (
               <>
                 <button className="btn btn-sec" onClick={() => nav('/clube')}>
                   🏋️ Treino

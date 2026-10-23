@@ -11,6 +11,18 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-23e',
+    data: '23/10/2026',
+    titulo: 'Carreira de jogador (beta)',
+    itens: [
+      { area: 'Novo modo', texto: 'Crie seu jogador de 16 a 19 anos (posição, pé, altura, ponto forte) e escolha o clube onde assina o primeiro contrato. Está na tela inicial, em "Carreira de jogador".' },
+      { area: 'Técnico', texto: 'Quem escala é o técnico da IA: jogar bem aumenta a confiança dele e vale a vaga de titular. Dá para conversar com ele: pedir chances, perguntar o que melhorar, pedir empréstimo ou para ser negociado.' },
+      { area: 'Evolução', texto: 'Escolha o foco e a intensidade do treino. A evolução sai todo mês e cresce mais rápido com minutos e boas notas.' },
+      { area: 'Mercado', texto: 'Clubes fazem propostas de compra e de empréstimo na janela; a decisão final é sua. O clube também propõe renovação, e você aceita, pede mais ou recusa.' },
+      { area: 'Partidas', texto: 'Assista aos jogos com o seu jogador marcado em campo e destacado na narração. Estreia, primeiro gol, convocação e títulos viram conquistas.' },
+    ],
+  },
+  {
     id: '2026-10-23d',
     data: '23/10/2026',
     titulo: 'Seu progresso sempre salvo',

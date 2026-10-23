@@ -1,4 +1,6 @@
 import type { Club, Competition, Escalacao, Fixture, Formacao, Nation, Player, Tatica, WorldState } from '../types';
+import { timesDosAtletas } from '../career/atleta-base';
+import { aposPartidaAtleta } from '../career/atleta';
 import { MatchSim } from '../match/engine';
 import type { MatchInput, MatchOutput, TeamSheet, TimedCommand } from '../match/types';
 import {
@@ -164,7 +166,9 @@ export function jogarPartida(w: WorldState, f: Fixture, comandos: TimedCommand[]
   const sim = new MatchSim(input, comandos);
   const out = sim.runToEnd();
   aplicarResultado(w, f, input, out);
-  if (isHumanTeam(w, f.casa) || isHumanTeam(w, f.fora)) {
+  const atletas = timesDosAtletas(w);
+  if (atletas.has(f.casa) || atletas.has(f.fora)) aposPartidaAtleta(w, f, input, out);
+  if (isHumanTeam(w, f.casa) || isHumanTeam(w, f.fora) || atletas.has(f.casa) || atletas.has(f.fora)) {
     f.replay = { input, comandos };
   } else if (f.res) {
     // economiza espaço: notas e números individuais só para jogos com humanos

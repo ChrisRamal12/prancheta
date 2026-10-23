@@ -64,7 +64,9 @@ export function escalarAuto(jogadores: Player[], formacao: Formacao, poupar = 0,
     if (m !== undefined) return m;
     const cf = fatorCond(p.cond);
     const fc = poupar > 0 ? cf * cf : cf;
-    const v = overallAt(p, pos) * (poupar > 0.5 && p.cond < 92 ? fc * 0.92 : fc) * (0.97 + 0.06 * (p.forma / 100));
+    // confTec só existe no atleta humano (carreira de jogador): a confiança do técnico pesa até ±6%
+    const conf = p.confTec === undefined ? 1 : 1 + (p.confTec - 50) / 750;
+    const v = overallAt(p, pos) * (poupar > 0.5 && p.cond < 92 ? fc * 0.92 : fc) * (0.97 + 0.06 * (p.forma / 100)) * conf;
     mp[pos] = v;
     return v;
   };

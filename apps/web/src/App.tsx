@@ -10,6 +10,8 @@ import { usePresenca } from './liga/telemetria';
 // estrutura do jogo e tela de novo jogo sob demanda: a tela inicial abre só com o essencial
 const Layout = lazy(() => import('./telas/Layout').then((m) => ({ default: m.Layout })));
 const NovoJogo = lazy(() => import('./telas/NovoJogo').then((m) => ({ default: m.NovoJogo })));
+const NovoAtleta = lazy(() => import('./telas/NovoAtleta').then((m) => ({ default: m.NovoAtleta })));
+const FichaAtleta = lazy(() => import('./telas/FichaAtleta'));
 const Painel = lazy(() => import('./telas/Painel'));
 const Elenco = lazy(() => import('./telas/Elenco'));
 const Jogador = lazy(() => import('./telas/Jogador'));
@@ -70,6 +72,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Inicio />} />
         <Route path="/novo" element={<NovoJogo />} />
+        <Route path="/novo-atleta" element={<NovoAtleta />} />
         <Route path="/ligas" element={<Ligas />} />
         <Route path="/convite/:codigo" element={<Ligas />} />
         <Route path="/admin-geral" element={<AdminGeral />} />
@@ -80,6 +83,7 @@ export function App() {
             <Route path="/elenco" element={<Elenco />} />
             <Route path="/elenco/:clube" element={<Elenco />} />
             <Route path="/jogador/:id" element={<Jogador />} />
+            <Route path="/atleta" element={<FichaAtleta />} />
             <Route path="/tatica" element={<Tatica alvo="clube" />} />
             <Route path="/tatica-selecao" element={<Tatica alvo="selecao" />} />
             <Route path="/partida/:id" element={<PartidaTela />} />

@@ -16,9 +16,11 @@ interface Props {
   meuTime?: 0 | 1 | null;
   statsFinais?: MatchStats;
   onFim?: (cmds: TimedCommand[], out: MatchOutput | null) => void;
+  /** carreira de jogador: o atleta fica marcado em campo e na narração */
+  foco?: string;
 }
 
-function desenhar(ctx: CanvasRenderingContext2D, q: Quadro, larg: number, input: MatchInput, destaque: string | undefined) {
+function desenhar(ctx: CanvasRenderingContext2D, q: Quadro, larg: number, input: MatchInput, destaque: string | undefined, foco?: string) {
   const s = larg / W;
   const alt = H * s;
   ctx.clearRect(0, 0, larg, alt);
@@ -70,6 +72,22 @@ function desenhar(ctx: CanvasRenderingContext2D, q: Quadro, larg: number, input:
       ctx.fillText(String(j.num), j.x * s, j.y * s + 0.5);
     }
   }
+  // atleta da carreira de jogador: anel canário e nome sempre visível
+  const fj = foco ? q.jogadores.find((j) => j.id === foco) : undefined;
+  if (fj) {
+    ctx.beginPath();
+    ctx.arc(fj.x * s, fj.y * s, r * 1.7, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(2, s * 0.35);
+    ctx.strokeStyle = '#ffd400';
+    ctx.stroke();
+    if (fj.id !== q.portador) {
+      ctx.font = `700 ${Math.max(10, Math.round(s * 1.6))}px Inter, sans-serif`;
+      ctx.fillStyle = '#ffd400';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fj.nome, fj.x * s, fj.y * s + r + s * 2);
+    }
+  }
   // nome do portador
   const pj = q.jogadores.find((j) => j.id === (destaque ?? q.portador));
   if (pj) {
@@ -97,7 +115,7 @@ function desenhar(ctx: CanvasRenderingContext2D, q: Quadro, larg: number, input:
   ctx.stroke();
 }
 
-export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim }: Props) {
+export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim, foco }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const coreo = useRef<Coreografia>(new Coreografia(input));
@@ -106,7 +124,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   const [pausado, setPausado] = useState(modo === 'aovivo');
   const [melhores, setMelhores] = useState(false);
   const [quadro, setQuadro] = useState<Quadro | null>(null);
-  const [linhas, setLinhas] = useState<{ i: number; min: string; txt: string; destaque?: string }[]>([]);
+  const [linhas, setLinhas] = useState<{ i: number; min: string; txt: string; destaque?: string; eu?: boolean }[]>([]);
   const [fim, setFim] = useState(false);
   const [painel, setPainel] = useState(false);
   // janela do intervalo (só ao vivo): para no fim do 1º tempo até o técnico mandar começar o 2º
@@ -166,12 +184,12 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
       if (c.eventos.length) {
         const q = c.quadro(Math.min(relogio.current, c.duracao() + 2), dt);
         const ctx = canvas.current?.getContext('2d');
-        if (ctx) desenhar(ctx, q, largura.current, input, undefined);
+        if (ctx) desenhar(ctx, q, largura.current, input, undefined, foco);
         const ant = ultimoQuadro.current;
         if (!ant || ant.minuto !== q.minuto || ant.placar[0] !== q.placar[0] || ant.placar[1] !== q.placar[1]) setQuadro(q);
         ultimoQuadro.current = q;
         if (q.idx > narrado.current) {
-          const novas: { i: number; min: string; txt: string; destaque?: string }[] = [];
+          const novas: { i: number; min: string; txt: string; destaque?: string; eu?: boolean }[] = [];
           for (let i = narrado.current + 1; i <= q.idx; i++) {
             const e = c.eventos[i];
             if (e.k === 'intervalo' && modo === 'aovivo' && !intervaloVisto.current) {
@@ -180,7 +198,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
               setIntervalo(true);
             }
             const n = narrar(input, e, i);
-            if (n) novas.push({ i, min: minutoTexto(e), txt: n.txt, destaque: n.destaque });
+            if (n) novas.push({ i, min: minutoTexto(e), txt: n.txt, destaque: n.destaque, eu: !!foco && (e.p === foco || e.r === foco) });
           }
           narrado.current = q.idx;
           if (novas.length) setLinhas((l) => [...novas.reverse(), ...l].slice(0, 120));
@@ -190,7 +208,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [pausado, vel, melhores, fim, modo, sim, input, finalizar]);
+  }, [pausado, vel, melhores, fim, modo, sim, input, finalizar, foco]);
 
   // dimensiona o canvas (em tela cheia ele também precisa caber na altura)
   useEffect(() => {
@@ -348,7 +366,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           <h3 className="titulo-placar mb-2 text-lg">Narração</h3>
           <ul className="rolagem-fina max-h-72 space-y-1 overflow-y-auto text-sm" aria-live="polite">
             {linhas.map((l) => (
-              <li key={l.i} className={`flex gap-2 ${l.destaque === 'gol' ? 'font-bold text-canario' : l.destaque === 'cartao' ? 'text-tijolo' : l.destaque === 'chance' ? 'text-giz' : 'text-giz-2'}`}>
+              <li key={l.i} className={`flex gap-2 ${l.eu ? '-mx-1 rounded bg-canario-suave px-1' : ''} ${l.destaque === 'gol' ? 'font-bold text-canario' : l.destaque === 'cartao' ? 'text-tijolo' : l.destaque === 'chance' ? 'text-giz' : 'text-giz-2'}`}>
                 <span className="num w-10 shrink-0 text-giz-3">{l.min}</span>
                 <span>{l.txt}</span>
               </li>

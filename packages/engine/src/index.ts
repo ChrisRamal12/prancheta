@@ -29,6 +29,8 @@ export * from './market/market';
 export * from './market/scouting';
 export * from './youth/youth';
 export * from './career/career';
+export * from './career/atleta';
+export * from './career/atleta-base';
 export * from './news/news';
 export * from './world/matchday';
 export * from './world/day';

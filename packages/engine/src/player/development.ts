@@ -1,4 +1,5 @@
 import type { Club, Player, TreinoColetivo, TreinoIndividual, WorldState } from '../types';
+import { fatorEvolucaoAtleta } from '../career/atleta-base';
 import { A, N_ATTR } from '../types';
 import { PESOS_VET, calcValor, ratingAt } from './attributes';
 import { ageAt } from '../core/date';
@@ -87,6 +88,7 @@ export function evoluirJogador(w: WorldState, p: Player, rng: Rng, fatorGlobal =
     const k = idade <= 18 ? 0.05 : idade <= 21 ? 0.045 : idade <= 23 ? 0.035 : idade <= 25 ? 0.022 : 0.012;
     delta = gap * k * ct * prof * minutos * col.dev * fatorGlobal;
     if (p.base && !club?.temBase) delta *= 0.7;
+    if (p.confTec !== undefined) delta *= fatorEvolucaoAtleta(w, p.id);
   }
   if (idade >= 30) {
     const queda = (idade - 29) * 0.055 * (1.25 - p.pers.prof / 40);

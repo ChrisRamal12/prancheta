@@ -1,4 +1,5 @@
 import type { Club, Competition, Player, TemporadaHist, WorldState } from '../types';
+import { ehAtletaHumano, humanoDoAtleta } from '../career/atleta-base';
 import { calcularParticipantes } from './qualification';
 import { premiarLiga } from '../finance/finance';
 import { avaliarMetas, coachDoTime, demitir, isClubHuman } from '../career/career';
@@ -148,12 +149,22 @@ function aposentadorias(w: WorldState): void {
     else if (idade >= 33 && o < 55) chance = 0.25;
     if (!p.clube && idade >= 31) chance += 0.35;
     if (!p.clube && p.gerado && idade >= 27) chance += 0.2;
+    // carreira de jogador: o humano decide quando parar (até os 40)
+    const atleta = humanoDoAtleta(w, p.id);
+    if (atleta) {
+      if (idade >= 40) {
+        aposentar(w, p);
+        w.humans[atleta].atleta!.aposentado = true;
+        noticia(w, 'carreira', `${p.apelido} encerra a carreira`, `Aos ${idade} anos, ${p.apelido} se despede dos gramados: ${p.car.j} jogos e ${p.car.g} gols.`, { humanos: [atleta] });
+      }
+      continue;
+    }
     if (rng.chance(chance)) aposentar(w, p);
   }
   // remove aposentados sem relevância histórica
   for (const [id, p] of Object.entries(w.players)) {
     if (!p.aposentado) continue;
-    const notavel = p.car.g >= 100 || p.sel.j >= 50 || w.historico.hallDaFama.some((h) => h.jogador === id);
+    const notavel = p.car.g >= 100 || p.sel.j >= 50 || w.historico.hallDaFama.some((h) => h.jogador === id) || ehAtletaHumano(w, id);
     if (!notavel) delete w.players[id];
   }
 }

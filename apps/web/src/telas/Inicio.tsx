@@ -67,7 +67,7 @@ export function Inicio() {
             disabled={!!carregando}
             aria-label={`Continuar carreira: ${saves[0].clube ?? saves[0].selecao ?? 'sem time'}`}
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canario text-2xl text-[#1a1600]">▶</span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canario text-2xl text-[#1a1600]">{saves[0].atleta ? '⚽' : '▶'}</span>
             <span className="min-w-0 flex-1">
               <span className="titulo-placar block text-2xl text-canario sm:text-3xl">{carregando === saves[0].id ? 'Abrindo…' : 'Continuar carreira'}</span>
               <span className="block truncate text-sm text-giz">
@@ -94,6 +94,17 @@ export function Inicio() {
             <span className="text-sm leading-relaxed text-giz-2">Até 8 treinadores no mesmo mundo. Convite por link; a rodada avança pela maioria ou pelo admin.</span>
             <span className="btn btn-sec mt-1">Entrar ou criar liga</span>
           </button>
+          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left shadow-[0_20px_40px_-20px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:border-linha sm:col-span-2 sm:flex-row sm:items-center sm:gap-5" onClick={() => nav('/novo-atleta')}>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-grama-suave text-2xl">⚽</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="titulo-placar text-3xl text-giz">Carreira de jogador</span>
+                <span className="rounded-md bg-grama px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-black">Beta</span>
+              </span>
+              <span className="text-sm leading-relaxed text-giz-2">Crie seu jogador aos 17 anos, ganhe a confiança do técnico, brigue por posição, receba propostas e chegue à seleção.</span>
+            </span>
+            <span className="btn btn-sec mt-1 sm:mt-0">Criar jogador</span>
+          </button>
         </div>
         <AvisoNavegadorDeApp />
         <AvisoNovidade />
@@ -104,6 +115,7 @@ export function Inicio() {
               <div key={s.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-borda bg-lousa-3 p-3 pl-4">
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">
+                    {s.atleta && <span title="Carreira de jogador">⚽ </span>}
                     {s.clube ?? s.selecao ?? 'Sem time'} <span className="font-normal text-giz-3">· {s.nome}</span>
                   </div>
                   <div className="text-xs text-giz-3">

@@ -152,6 +152,8 @@ export interface Player {
   insatisfeito?: boolean;
   /** dia da última transferência */
   ultimaTransf?: Day;
+  /** carreira de jogador: confiança do técnico no atleta humano (0-100; pesa na escalação da IA) */
+  confTec?: number;
 }
 
 export type TreinoIndividual = 'finalizacao' | 'passe' | 'fisico' | 'defesa' | 'tecnica' | 'goleiro' | 'mental';
@@ -386,6 +388,44 @@ export interface Human {
   /** pontos do ranking de treinadores */
   pontos: number;
   conquistas: { id: string; nome: string; desc: string; dia: Day }[];
+  /** carreira de jogador (beta): o humano é um atleta, não um treinador (coach fica vazio) */
+  atleta?: CarreiraAtleta;
+}
+
+/** Uma partida do atleta humano (relacionado para o jogo). */
+export interface JogoAtleta {
+  f: string;
+  dia: Day;
+  comp: string;
+  time: string;
+  adv: string;
+  /** placar do ponto de vista do time do atleta, ex.: "2–1" */
+  placar: string;
+  resultado: 'V' | 'E' | 'D';
+  titular: boolean;
+  min: number;
+  nota?: number;
+  g: number;
+  a: number;
+  mvp?: boolean;
+}
+
+export interface CarreiraAtleta {
+  jogador: string;
+  inicio: Day;
+  ovrInicial: number;
+  /** intensidade do treino: 1 leve, 2 normal, 3 forte */
+  intensidade: 1 | 2 | 3;
+  ultimaConversa?: Day;
+  /** proposta de renovação do clube, aguardando resposta */
+  renovacao?: { clube: string; salario: number; anos: number; luvas: number; prazo: Day; pediuMais?: boolean };
+  /** últimas partidas (mais recente no fim) */
+  jogos: JogoAtleta[];
+  /** marcos já anunciados (estreia, primeiro gol…) */
+  marcos: string[];
+  /** seleção que convocou na última data FIFA (para avisar só na convocação nova) */
+  convocadoPor?: string;
+  aposentado?: boolean;
 }
 
 // ───────────────────────── Competições ─────────────────────────
@@ -615,7 +655,7 @@ export interface Oferta {
   msg?: string;
   tentativas?: number;
   /** a oferta envolve humano (aguarda comando) */
-  aguardaHumano?: 'vendedor' | 'comprador';
+  aguardaHumano?: 'vendedor' | 'comprador' | 'jogador';
 }
 
 export interface Transferencia {

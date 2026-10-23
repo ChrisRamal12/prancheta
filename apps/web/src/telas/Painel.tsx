@@ -1,4 +1,5 @@
 import type React from 'react';
+import { lazy, Suspense } from 'react';
 import { SairCarreira } from '../ui/SairCarreira';
 import { Link, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
@@ -257,7 +258,7 @@ function CaixaEntrada() {
   );
 }
 
-function Noticias() {
+export function NoticiasPainel() {
   const { dados } = useView('noticias', { limite: 8 });
   return (
     <Cartao titulo="Notícias" recolhivel="painel-noticias" acao={<Link className="-my-2 inline-flex min-h-10 items-center px-1 text-xs font-semibold text-canario hover:underline" to="/noticias">ver todas →</Link>}>
@@ -303,9 +304,18 @@ function MeusJogos() {
   );
 }
 
+// carreira de jogador (beta): painel próprio, carregado só por quem joga nesse modo
+const PainelAtleta = lazy(() => import('./PainelAtleta'));
+
 export default function Painel() {
   const r = useJogo((s) => s.resumo);
   if (!r) return <Carregando />;
+  if (r.atleta)
+    return (
+      <Suspense fallback={<Carregando />}>
+        <PainelAtleta />
+      </Suspense>
+    );
   if (!r.coach) {
     return (
       <Cartao titulo="Sem emprego">
@@ -336,7 +346,7 @@ export default function Painel() {
         </div>
         <div className="min-w-0 space-y-4">
           <Situacao />
-          <Noticias />
+          <NoticiasPainel />
         </div>
       </div>
     </div>

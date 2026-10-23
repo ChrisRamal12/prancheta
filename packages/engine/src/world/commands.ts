@@ -1,4 +1,5 @@
 import type { Escalacao, Player, Tatica, TipoEstrutura, TreinoColetivo, TreinoIndividual, WorldState } from '../types';
+import { comandoAtleta, type ComandoAtleta } from '../career/atleta';
 import { pedirObservacao } from '../market/scouting';
 import type { MatchCommand } from '../match/types';
 import type { Regiao } from '../market/scouting';
@@ -55,7 +56,8 @@ export type Comando =
   | { tipo: 'admin_jogador'; jogador: string; campos: Partial<Pick<Player, 'nome' | 'apelido' | 'pos' | 'a' | 'pot' | 'nac' | 'clube'>> & { salario?: number } }
   | { tipo: 'admin_clube'; clube: string; campos: { nome?: string; curto?: string; sigla?: string; rep?: number; caixa?: number; cores?: [string, string]; estadio?: string; capacidade?: number } }
   | { tipo: 'admin_remover_humano'; humano: string }
-  | { tipo: 'admin_config'; modo?: 'acumula' | 'exclusivo'; demissoes?: boolean };
+  | { tipo: 'admin_config'; modo?: 'acumula' | 'exclusivo'; demissoes?: boolean }
+  | ComandoAtleta;
 
 export interface ComandoEnviado {
   seq: number;
@@ -90,6 +92,8 @@ function selecaoDoHumano(w: WorldState, humano: string) {
 export function aplicarComando(w: WorldState, env: ComandoEnviado): ResultadoComando {
   const { humano, cmd } = env;
   if (cmd.tipo.startsWith('admin_') && !env.admin) return ERRO('Apenas o administrador.');
+  if (cmd.tipo === 'criar_atleta' || cmd.tipo.startsWith('atleta_')) return comandoAtleta(w, humano, cmd as ComandoAtleta);
+  if (w.humans[humano]?.atleta && !cmd.tipo.startsWith('admin_')) return ERRO('Na carreira de jogador quem decide isso é o técnico do clube.');
   if (cmd.tipo === 'assumir') return assumir(w, humano, cmd.nome, cmd.clube, cmd.selecao);
   if (cmd.tipo === 'admin_remover_humano') return removerHumano(w, cmd.humano);
   if (cmd.tipo === 'admin_config') {

@@ -51,6 +51,7 @@ import {
   type WorldState,
   type Pos,
 } from '@prancheta/engine';
+import { atleta, novoAtletaInfo } from './views-atleta';
 
 // ───────────── utilidades ─────────────
 
@@ -77,13 +78,24 @@ export interface TimeRef {
   humano: boolean;
 }
 
-function timeRef(w: WorldState, id: string): TimeRef {
+export function timeRef(w: WorldState, id: string): TimeRef {
   return { id, nome: nomeTime(w, id), sigla: siglaTime(w, id), cores: coresTime(w, id), tipo: w.clubs[id] ? 'clube' : 'selecao', humano: isClubHuman(w, id) || isNationHuman(w, id) };
 }
 
 function meuCoach(w: WorldState, h: string) {
   const hu = w.humans[h];
   return hu ? w.coaches[hu.coach] : undefined;
+}
+
+/** Clube e seleção do humano: do treinador ou, na carreira de jogador, do atleta (clube atual e seleção que convocou). */
+function meusIds(w: WorldState, h: string): { clube?: string; selecao?: string } {
+  const at = w.humans[h]?.atleta;
+  if (at) {
+    const p = w.players[at.jogador];
+    return { clube: p?.clube ?? undefined, selecao: p?.convocado };
+  }
+  const c = meuCoach(w, h);
+  return { clube: c?.clube, selecao: c?.selecao };
 }
 
 function ovr(p: Player): number {
@@ -130,7 +142,7 @@ export interface LinhaJogador {
 /** Potencial para filtrar/ordenar: o meio da faixa estimada (sem estimativa, o overall). */
 const potMeio = (l: LinhaJogador) => (l.pot ? (l.pot[0] + l.pot[1]) / 2 : l.ovr);
 
-function linhaJogador(w: WorldState, p: Player, meuClube?: Club): LinhaJogador {
+export function linhaJogador(w: WorldState, p: Player, meuClube?: Club): LinhaJogador {
   const idade = ageAt(p.nasc, w.dia);
   let j = 0;
   let g = 0;
@@ -189,7 +201,7 @@ function linhaJogador(w: WorldState, p: Player, meuClube?: Club): LinhaJogador {
   };
 }
 
-function fixtureView(w: WorldState, f: Fixture) {
+export function fixtureView(w: WorldState, f: Fixture) {
   const comp = w.comps[f.comp];
   const stage = comp?.fases[f.fase];
   return {
@@ -217,8 +229,13 @@ export type FixtureView = ReturnType<typeof fixtureView>;
 
 function resumo(w: WorldState, h: string) {
   const coach = meuCoach(w, h);
-  const club = coach?.clube ? w.clubs[coach.clube] : undefined;
-  const nation = coach?.selecao ? w.nations[coach.selecao] : undefined;
+  // carreira de jogador: "meus times" são o clube do atleta e a seleção que o convocou
+  const at = w.humans[h]?.atleta;
+  const atl = at ? w.players[at.jogador] : undefined;
+  const clubId = atl ? atl.clube : coach?.clube;
+  const nationId = atl ? atl.convocado : coach?.selecao;
+  const club = clubId ? w.clubs[clubId] : undefined;
+  const nation = nationId ? w.nations[nationId] : undefined;
   const meus = new Set([club?.id, nation?.id].filter(Boolean) as string[]);
   // próximo jogo (clube ou seleção)
   let proximo: Fixture | undefined;
@@ -257,8 +274,13 @@ function resumo(w: WorldState, h: string) {
     negociacoes: Object.values(w.ofertas).filter((o) => o.aguardaHumano === 'comprador' && o.de === club?.id).length,
     entrevistas: w.entrevistas.filter((e) => e.humano === h && e.respondida === undefined).length,
     empregos: w.empregos.filter((e) => e.humano === h && e.status === 'pendente').length,
-    saf: club?.propostaSAF ? 1 : 0,
+    saf: !atl && club?.propostaSAF ? 1 : 0,
+    propostasAtleta: atl ? Object.values(w.ofertas).filter((o) => o.jogador === atl.id && o.aguardaHumano === 'jogador' && o.status === 'negociando').length + (at?.renovacao ? 1 : 0) : 0,
   };
+  if (atl) {
+    pendencias.ofertasRecebidas = 0;
+    pendencias.negociacoes = 0;
+  }
   return {
     dia: w.dia,
     data: fmtDate(w.dia, { semana: true }),
@@ -267,6 +289,21 @@ function resumo(w: WorldState, h: string) {
     humano: h,
     temHumano: !!w.humans[h],
     coach: coach ? { id: coach.id, nome: coach.nome, rep: Math.round(coach.rep), rel: coach.rel } : null,
+    atleta:
+      at && atl
+        ? {
+            id: atl.id,
+            nome: atl.nome,
+            apelido: atl.apelido,
+            pos: atl.pos,
+            idade: ageAt(atl.nasc, w.dia),
+            ovr: ovr(atl),
+            confTec: Math.round(atl.confTec ?? 50),
+            aposentado: !!at.aposentado || !!atl.aposentado,
+            emprestado: atl.emp ? nomeTime(w, atl.emp.de) : null,
+            livre: !atl.clube,
+          }
+        : null,
     clube: club
       ? {
           id: club.id,
@@ -300,7 +337,7 @@ export type Resumo = ReturnType<typeof resumo>;
 
 function elenco(w: WorldState, h: string, a: { clube?: string; base?: boolean }) {
   const coach = meuCoach(w, h);
-  const id = a.clube ?? coach?.clube;
+  const id = a.clube ?? meusIds(w, h).clube;
   if (!id) return null;
   const club = w.clubs[id];
   const meu = coach?.clube ? w.clubs[coach.clube] : undefined;
@@ -472,8 +509,8 @@ function previaCompeticao(w: WorldState, c: WorldState['comps'][string], meus: s
 }
 
 function competicoes(w: WorldState, h: string) {
-  const coach = meuCoach(w, h);
-  const meus = [coach?.clube, coach?.selecao].filter(Boolean) as string[];
+  const eu = meusIds(w, h);
+  const meus = [eu.clube, eu.selecao].filter(Boolean) as string[];
   const lista = Object.values(w.comps)
     .filter((c) => c.tipo !== 'AMI')
     .map((c) => ({
@@ -553,8 +590,8 @@ function faixasDe(c: Competition, fase: number): { de: number; ate: number; cor:
 }
 
 function calendario(w: WorldState, h: string, a: { time?: string }) {
-  const coach = meuCoach(w, h);
-  const ids = a.time ? [a.time] : ([coach?.clube, coach?.selecao].filter(Boolean) as string[]);
+  const eu = meusIds(w, h);
+  const ids = a.time ? [a.time] : ([eu.clube, eu.selecao].filter(Boolean) as string[]);
   const out = Object.values(w.fixtures)
     .filter((f) => ids.includes(f.casa) || ids.includes(f.fora))
     .filter((f) => !w.comps[f.comp]?.base)
@@ -578,8 +615,8 @@ function noticias(w: WorldState, h: string, a: { todas?: boolean; limite?: numbe
 
 /** Resumo dia a dia de um avanço (tela "Passando os dias"): meus jogos, movimento do mundo, notícias e transferências. */
 function resumoDias(w: WorldState, h: string, a: { de: number; ate: number }) {
-  const coach = meuCoach(w, h);
-  const meus = new Set([coach?.clube, coach?.selecao].filter(Boolean) as string[]);
+  const eu = meusIds(w, h);
+  const meus = new Set([eu.clube, eu.selecao].filter(Boolean) as string[]);
   const out = [];
   for (let d = a.de; d < a.ate && out.length < 14; d++) {
     const ids = w.agenda['d' + d] ?? [];
@@ -603,9 +640,9 @@ function resumoDias(w: WorldState, h: string, a: { de: number; ate: number }) {
  * a próxima partida, o treino e a manchete do dia. `dia` ausente = hoje.
  */
 function diaAgenda(w: WorldState, h: string, a: { dia?: number }) {
-  const coach = meuCoach(w, h);
-  const club = coach?.clube ? w.clubs[coach.clube] : undefined;
-  const meus = new Set([coach?.clube, coach?.selecao].filter(Boolean) as string[]);
+  const eu = meusIds(w, h);
+  const club = eu.clube ? w.clubs[eu.clube] : undefined;
+  const meus = new Set([eu.clube, eu.selecao].filter(Boolean) as string[]);
   const meusJogos = Object.values(w.fixtures)
     .filter((f) => (meus.has(f.casa) || meus.has(f.fora)) && !w.comps[f.comp]?.base && w.comps[f.comp]?.ano === w.ano)
     .sort((x, y) => x.dia - y.dia);
@@ -1055,6 +1092,8 @@ void faseAlcancada;
 
 export const VIEWS = {
   resumo,
+  atleta,
+  novoAtletaInfo,
   resumoDias,
   diaAgenda,
   elenco,

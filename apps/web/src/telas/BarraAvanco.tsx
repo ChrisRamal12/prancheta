@@ -12,7 +12,7 @@ function AvancoSolo() {
   const r = useJogo((s) => s.resumo);
   const ocupado = useJogo((s) => s.ocupado);
   const nav = useNavigate();
-  const pendencias = r ? r.pendencias.ofertasRecebidas + r.pendencias.entrevistas + r.pendencias.empregos : 0;
+  const pendencias = r ? r.pendencias.ofertasRecebidas + r.pendencias.entrevistas + r.pendencias.empregos + r.pendencias.propostasAtleta : 0;
   if (r?.jogoHoje)
     return (
       <button className="btn btn-primario" onClick={() => nav(`/partida/${r.jogoHoje}`)} disabled={!!ocupado}>

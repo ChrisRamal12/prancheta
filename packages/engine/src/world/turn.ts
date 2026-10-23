@@ -1,4 +1,5 @@
 import type { WorldState } from '../types';
+import { timesDosAtletas } from '../career/atleta-base';
 import type { TimedCommand } from '../match/types';
 import { aplicarComando, COMANDOS_PRE, type ComandoEnviado, type ResultadoComando } from './commands';
 import { fimDoDia, inicioDoDia, partidasDoDia, resolverConflitos } from './day';
@@ -14,6 +15,8 @@ export function timesHumanos(w: WorldState): Set<string> {
     if (c?.clube) s.add(c.clube);
     if (c?.selecao) s.add(c.selecao);
   }
+  // carreira de jogador: os jogos do clube (e da seleção que convocou) do atleta também param o avanço
+  for (const t of timesDosAtletas(w)) s.add(t);
   return s;
 }
 

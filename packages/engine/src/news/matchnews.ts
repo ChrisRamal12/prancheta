@@ -1,4 +1,5 @@
 import type { Competition, Fixture, WorldState } from '../types';
+import { atletasDoTime } from '../career/atleta-base';
 import { fmtInt, humanosDoTime, noticia, nomeTime } from './news';
 import { rngFor } from '../core/rng';
 
@@ -15,7 +16,7 @@ const TITULOS_GOLEADA = ['atropela', 'goleia', 'massacra'];
 export function noticiaResultado(w: WorldState, f: Fixture, comp: Competition): void {
   const r = f.res;
   if (!r) return;
-  const humanos = [...new Set([...humanosDoTime(w, f.casa), ...humanosDoTime(w, f.fora)])];
+  const humanos = [...new Set([...humanosDoTime(w, f.casa), ...humanosDoTime(w, f.fora), ...atletasDoTime(w, f.casa), ...atletasDoTime(w, f.fora)])];
   const dif = Math.abs(r.gc - r.gf);
   const rng = rngFor(f.id, 'news');
   const grande = comp.importancia >= 4 || f.classico;

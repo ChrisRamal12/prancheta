@@ -1,4 +1,6 @@
 import type { Club, Fixture, WorldState } from '../types';
+import { diarioAtleta } from '../career/atleta';
+import { humanoDoAtleta } from '../career/atleta-base';
 import { toCivil, yearOf } from '../core/date';
 import { rngFor } from '../core/rng';
 import { clamp } from '../core/math';
@@ -337,6 +339,7 @@ export function fimDoDia(w: WorldState): void {
   mercadoIADiario(w);
   scoutingDiario(w);
   checarMarcos(w);
+  diarioAtleta(w);
   w.dia++;
   if (toCivil(w.dia).d === 1) inicioDoMes(w);
 }
@@ -372,7 +375,7 @@ function inicioDoMes(w: WorldState): void {
 function saidaDoRadar(w: WorldState): void {
   for (const p of Object.values(w.players)) {
     if (p.aposentado || p.clube) continue;
-    if (w.dia - p.contrato.fim > 150) p.aposentado = true;
+    if (w.dia - p.contrato.fim > 150 && !humanoDoAtleta(w, p.id)) p.aposentado = true;
   }
 }
 

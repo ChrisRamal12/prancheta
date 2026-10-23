@@ -26,6 +26,8 @@ export default function Jogador() {
   const { id } = useParams();
   const { dados } = useView('jogador', { id });
   const comando = useJogo((s) => s.comando);
+  // carreira de jogador: o atleta só consulta (negociar e escalar é com o clube)
+  const atletaId = useJogo((s) => s.resumo?.atleta?.id);
   const nav = useNavigate();
   const [renovar, setRenovar] = useState(false);
   const [proposta, setProposta] = useState(false);
@@ -98,7 +100,20 @@ export default function Jogador() {
             ⇆ Comparar
           </button>
           {comparar && <Comparar key={j.id} inicial={j.id} aberto onFechar={() => setComparar(false)} />}
-          {dados.proprio ? (
+          {atletaId ? (
+            <>
+              {j.id === atletaId && (
+                <button className="btn btn-primario" onClick={() => nav('/atleta')}>
+                  Minha ficha de jogador
+                </button>
+              )}
+              {j.clube && (
+                <button className="btn btn-fantasma" onClick={() => nav(`/elenco/${j.clube}`)}>
+                  Ver elenco do {j.clubeNome}
+                </button>
+              )}
+            </>
+          ) : dados.proprio ? (
             <>
               <button className="btn btn-sec" onClick={() => setRenovar(true)} disabled={!dados.renovacao}>
                 Renovar contrato

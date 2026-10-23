@@ -13,6 +13,8 @@ export interface SlotInfo {
   data: string;
   atualizado: number;
   ano: number;
+  /** carreira de jogador (beta) */
+  atleta?: boolean;
 }
 
 async function comprimir(texto: string): Promise<Blob> {
@@ -58,7 +60,8 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
     const resumo = await motor.view('resumo');
     const info: SlotInfo = {
       id: slot,
-      nome: resumo?.coach?.nome ?? 'Treinador',
+      nome: resumo?.atleta?.apelido ?? resumo?.coach?.nome ?? 'Treinador',
+      atleta: !!resumo?.atleta,
       clube: resumo?.clube?.curto,
       selecao: resumo?.selecao?.nome,
       data: resumo?.data ?? '',
@@ -90,6 +93,24 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
 async function enviarResumoSolo(slot: string, resumo: ViewData<'resumo'>): Promise<void> {
   try {
     if (!resumo) return;
+    if (resumo.atleta) {
+      const a = await motor.view('atleta');
+      if (!a) return;
+      reportarSolo(slot, {
+        tecnico: `⚽ ${resumo.atleta.apelido} (${resumo.atleta.pos}, ovr ${a.ovr})`,
+        clube: resumo.clube?.id,
+        clube_nome: resumo.clube?.curto,
+        divisao: resumo.clube?.divisao ?? null,
+        selecao: a.convocado,
+        dia: resumo.dia,
+        ano: resumo.ano,
+        rep: a.ovr,
+        titulos: a.carreira.titulos,
+        jogos: a.carreira.j,
+        aproveitamento: Math.round(a.confTec),
+      });
+      return;
+    }
     const c = await motor.view('carreira');
     const jogos = c?.hist.reduce((a, s) => a + s.j, 0) ?? 0;
     const pts = c?.hist.reduce((a, s) => a + s.v * 3 + s.e, 0) ?? 0;

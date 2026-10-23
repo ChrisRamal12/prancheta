@@ -1,4 +1,5 @@
 import type { Competition, WorldState } from '../types';
+import { atletasAtivos, atletasDoTime } from '../career/atleta-base';
 import { hooks } from '../competition/progress';
 import { premiarFase, premiarParticipacao, premiarTitulo } from '../finance/finance';
 import { coachDoTime } from '../career/career';
@@ -80,11 +81,15 @@ function aoEncerrar(w: WorldState, comp: Competition): void {
       }
     }
   }
-  const relevante = comp.importancia >= 3 || !!humanosDoTime(w, camp).length;
+  // carreira de jogador: título do time do atleta (se ele atuou na competição)
+  for (const { h, p } of atletasAtivos(w)) {
+    if ((p.clube === camp || p.convocado === camp || ids.includes(p.id)) && p.temp[comp.id]?.j) conquista(w, h.id, `atleta_titulo_${comp.tipo}_${comp.ano}`, `Campeão: ${comp.curto} ${comp.ano}`, `${p.apelido} conquistou ${comp.nome} ${comp.ano} pelo ${nomeTime(w, camp)}.`);
+  }
+  const relevante = comp.importancia >= 3 || !!humanosDoTime(w, camp).length || !!atletasDoTime(w, camp).length;
   if (relevante) {
     noticia(w, 'titulo', `${nomeTime(w, camp)} é campeão: ${comp.curto} ${comp.ano}!`, `${nomeTime(w, camp)} conquista ${comp.nome}${comp.vice ? ` superando o ${nomeTime(w, comp.vice)}` : ''}.`, {
       times: [camp, ...(comp.vice ? [comp.vice] : [])],
-      humanos: [...new Set([...humanosDoTime(w, camp), ...(comp.vice ? humanosDoTime(w, comp.vice) : [])])],
+      humanos: [...new Set([...humanosDoTime(w, camp), ...(comp.vice ? humanosDoTime(w, comp.vice) : []), ...atletasDoTime(w, camp), ...(comp.vice ? atletasDoTime(w, comp.vice) : [])])],
     });
   }
 }
