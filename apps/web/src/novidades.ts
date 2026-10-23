@@ -11,6 +11,17 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-24b',
+    data: '24/10/2026',
+    titulo: 'Partida com cara de estádio',
+    itens: [
+      { area: 'Gol', texto: 'Câmera lenta no chute que vira gol, letreiro com o autor, o minuto e como saiu (de cabeça, de falta, de pênalti, golaço de fora da área), confete nas cores do time, rede balançando e o time inteiro comemorando na bandeirinha.' },
+      { area: 'Narração', texto: 'O narrador agora acompanha o jogo: abre o placar, empata, vira, amplia, hat-trick, acréscimos, defesaças, chances perdidas e comentários sobre o momento da partida.' },
+      { area: 'Campo', texto: 'Gramado novo com faixas de corte, meia-lua, marca do pênalti, escanteios e redes, jogadores com sombra e faixa da camisa, e rastro da bola nos chutes e cruzamentos.' },
+      { area: 'Som', texto: 'Torcida, explosão no gol, "uuuh" nas chances e apito do árbitro. Botão 🔊 para ligar ou desligar.' },
+    ],
+  },
+  {
     id: '2026-10-24a',
     data: '24/10/2026',
     titulo: 'Carreira de jogador: decisões em campo e vida fora dele',

@@ -330,3 +330,25 @@ input[type='checkbox'] {
   border: 3px solid var(--color-canario);
   cursor: grab;
 }
+
+/* partida: letreiro do gol e placar piscando */
+@keyframes gol-grito {
+  0% { transform: scale(0.2) rotate(-8deg); opacity: 0; }
+  45% { transform: scale(1.18) rotate(2deg); opacity: 1; }
+  65% { transform: scale(0.96) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes gol-info {
+  0%, 30% { transform: translateY(18px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes placar-pisca {
+  0%, 40% { background: #ffd400; color: #1a1600; transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.gol-grito { animation: gol-grito 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.gol-info { animation: gol-info 0.9s ease-out both; }
+.placar-pisca { animation: placar-pisca 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .gol-grito, .gol-info, .placar-pisca { animation: none; }
+}

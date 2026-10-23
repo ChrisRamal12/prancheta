@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FORMACOES, NOMES_FORMACAO, ratingAt, type AcaoAtleta, type Formacao, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
 import { Coreografia, type Quadro } from './coreografia';
-import { narrar, minutoTexto } from './narracao';
+import { Narrador, minutoTexto, type InfoGol } from './narracao';
+import { ASPECTO, animarEfeitos, desenharCampo, soltarConfete, type Efeitos } from './campo';
+import { SomPartida } from './som';
 import { Modal } from '../ui/comp';
 
-const W = 105;
-const H = 68;
 const VELOCIDADE_BASE = 22; // segundos de jogo por segundo real em 1x
 
 interface Props {
@@ -29,101 +29,6 @@ const ACOES: Record<Exclude<AcaoAtleta, 'auto'>, [string, string]> = {
   cruzar: ['⤴️', 'Cruzar'],
 };
 
-function desenhar(ctx: CanvasRenderingContext2D, q: Quadro, larg: number, input: MatchInput, destaque: string | undefined, foco?: string) {
-  const s = larg / W;
-  const alt = H * s;
-  ctx.clearRect(0, 0, larg, alt);
-  // gramado
-  for (let i = 0; i < 12; i++) {
-    ctx.fillStyle = i % 2 ? '#1d6a3d' : '#22744a';
-    ctx.fillRect((i * larg) / 12, 0, larg / 12 + 1, alt);
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,.7)';
-  ctx.lineWidth = Math.max(1, s * 0.25);
-  ctx.strokeRect(s * 0.5, s * 0.5, larg - s, alt - s);
-  ctx.beginPath();
-  ctx.moveTo(larg / 2, s * 0.5);
-  ctx.lineTo(larg / 2, alt - s * 0.5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(larg / 2, alt / 2, 9.15 * s, 0, Math.PI * 2);
-  ctx.stroke();
-  for (const lado of [0, 1]) {
-    const x0 = lado ? larg - s * 0.5 : s * 0.5;
-    const d = lado ? -1 : 1;
-    ctx.strokeRect(Math.min(x0, x0 + d * 16.5 * s), (34 - 20.15) * s, 16.5 * s, 40.3 * s);
-    ctx.strokeRect(Math.min(x0, x0 + d * 5.5 * s), (34 - 9.16) * s, 5.5 * s, 18.32 * s);
-    ctx.fillStyle = 'rgba(255,255,255,.8)';
-    ctx.fillRect(lado ? larg - s * 0.5 : 0, (34 - 3.66) * s, s * 0.5, 7.32 * s);
-  }
-  // jogadores
-  const cores: [string, string][] = [input.casa.cores, input.fora.cores];
-  if (cores[0][0].toLowerCase() === cores[1][0].toLowerCase()) cores[1] = [cores[1][1], cores[1][0]];
-  const r = Math.max(5, s * 1.55);
-  for (const j of q.jogadores) {
-    const [c1, c2] = cores[j.tm];
-    ctx.beginPath();
-    ctx.arc(j.x * s, j.y * s + r * 0.35, r * 0.95, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,.25)';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(j.x * s, j.y * s, r, 0, Math.PI * 2);
-    ctx.fillStyle = j.gk ? (j.tm === 0 ? '#2e2e2e' : '#e8e1c8') : c1;
-    ctx.fill();
-    ctx.lineWidth = j.id === q.portador ? 2.5 : 1.5;
-    ctx.strokeStyle = j.id === q.portador ? '#ffd400' : c2;
-    ctx.stroke();
-    if (r >= 7) {
-      ctx.fillStyle = j.gk ? (j.tm === 0 ? '#fff' : '#111') : c2;
-      ctx.font = `700 ${Math.round(r * 1.05)}px "Barlow Condensed", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(j.num), j.x * s, j.y * s + 0.5);
-    }
-  }
-  // atleta da carreira de jogador: anel canário e nome sempre visível
-  const fj = foco ? q.jogadores.find((j) => j.id === foco) : undefined;
-  if (fj) {
-    ctx.beginPath();
-    ctx.arc(fj.x * s, fj.y * s, r * 1.7, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(2, s * 0.35);
-    ctx.strokeStyle = '#ffd400';
-    ctx.stroke();
-    if (fj.id !== q.portador) {
-      ctx.font = `700 ${Math.max(10, Math.round(s * 1.6))}px Inter, sans-serif`;
-      ctx.fillStyle = '#ffd400';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(fj.nome, fj.x * s, fj.y * s + r + s * 2);
-    }
-  }
-  // nome do portador
-  const pj = q.jogadores.find((j) => j.id === (destaque ?? q.portador));
-  if (pj) {
-    ctx.font = `600 ${Math.max(10, Math.round(s * 1.7))}px Inter, sans-serif`;
-    const w = ctx.measureText(pj.nome).width + 8;
-    ctx.fillStyle = 'rgba(0,0,0,.6)';
-    ctx.fillRect(pj.x * s - w / 2, pj.y * s - r - s * 3, w, s * 2.3);
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(pj.nome, pj.x * s, pj.y * s - r - s * 1.85);
-  }
-  // bola
-  const [bx, by, bz] = q.bola;
-  ctx.beginPath();
-  ctx.arc(bx * s + bz * s * 0.3, by * s + bz * s * 0.5, Math.max(2.5, s * 0.55), 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0,0,0,.35)';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(bx * s, by * s - bz * s * 0.6, Math.max(3, s * (0.62 + bz * 0.05)), 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = '#111';
-  ctx.stroke();
-}
-
 export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim, foco }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -140,6 +45,16 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   const [intervalo, setIntervalo] = useState(false);
   const intervaloVisto = useRef(false);
   const [statsVivo, setStatsVivo] = useState<MatchStats | null>(null);
+  // narração com memória do jogo, efeitos do campo e som
+  const narrador = useRef(new Narrador(input));
+  const fx = useRef<Efeitos>({ confete: [], rede: null, rastro: [], foco });
+  fx.current.foco = foco;
+  const som = useRef<SomPartida | null>(null);
+  const [comSom, setComSom] = useState(() => new SomPartida().ligado);
+  const [golTela, setGolTela] = useState<(InfoGol & { chave: number }) | null>(null);
+  // depois do gol a imagem segura um pouco na comemoração
+  const seguraAte = useRef(0);
+  const pularComemoracao = useRef(false);
   // carreira de jogador: o lance espera a escolha do atleta
   const [momento, setMomento] = useState<MomentoAtleta | null>(null);
   const ladoFoco: 0 | 1 = foco && input.fora.jogadores[foco] ? 1 : 0;
@@ -183,8 +98,12 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
       const dt = Math.min(0.1, (agora - ultimo) / 1000);
       ultimo = agora;
       const c = coreo.current;
-      if (!pausado && !fim) {
-        relogio.current += dt * VELOCIDADE_BASE * vel;
+      animarEfeitos(fx.current, dt);
+      if (!pausado && !fim && agora >= seguraAte.current) {
+        // câmera lenta no chute que vira gol
+        const k = c.indiceEm(relogio.current);
+        const lento = !melhores && c.eventos[k]?.k === 'chute' && c.eventos[k + 1]?.k === 'gol' ? 0.38 : 1;
+        relogio.current += dt * VELOCIDADE_BASE * vel * lento;
         if (modo === 'aovivo' && sim) {
           let guard = 0;
           while (!sim.terminado && !sim.momento && c.duracao() < relogio.current + 3 && guard++ < 50) c.adicionar(sim.step());
@@ -214,7 +133,14 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
       if (c.eventos.length) {
         const q = c.quadro(Math.min(relogio.current, c.duracao() + 2), dt);
         const ctx = canvas.current?.getContext('2d');
-        if (ctx) desenhar(ctx, q, largura.current, input, undefined, foco);
+        // rastro da bola nos chutes, cruzamentos e lançamentos
+        const rapido = q.evento && (q.evento.k === 'chute' || q.evento.k === 'cruzamento' || q.evento.k === 'passe_longo');
+        const r = fx.current.rastro;
+        if (rapido) {
+          r.push([q.bola[0], q.bola[1] - q.bola[2] * 0.6]);
+          if (r.length > 10) r.shift();
+        } else if (r.length) r.shift();
+        if (ctx) desenharCampo(ctx, q, largura.current, input, fx.current, window.devicePixelRatio || 1);
         const ant = ultimoQuadro.current;
         if (!ant || ant.minuto !== q.minuto || ant.placar[0] !== q.placar[0] || ant.placar[1] !== q.placar[1]) setQuadro(q);
         ultimoQuadro.current = q;
@@ -227,7 +153,10 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
               setPausado(true);
               setIntervalo(true);
             }
-            const n = narrar(input, e, i);
+            const n = narrador.current.narrar(e, i);
+            reagir(e);
+            // em velocidade alta o relógio já passou do gol: volta a imagem para o lance e segura na comemoração
+            if (e.k === 'gol' && !pularComemoracao.current) relogio.current = Math.min(relogio.current, (c.ts[i] ?? relogio.current) + 0.05);
             if (n) novas.push({ i, min: minutoTexto(e), txt: n.txt, destaque: n.destaque, eu: !!foco && (e.p === foco || e.r === foco) });
           }
           narrado.current = q.idx;
@@ -240,21 +169,47 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
     return () => cancelAnimationFrame(raf);
   }, [pausado, vel, melhores, fim, modo, sim, input, finalizar, foco]);
 
+  /** Som, confete e letreiro de gol conforme os lances passam na tela. */
+  function reagir(e: MatchEvent) {
+    const sp = som.current;
+    if (e.k === 'gol') {
+      const info = narrador.current.ultimoGol;
+      const t = e.tm === 0 ? input.casa : input.fora;
+      soltarConfete(fx.current, e.tm === 0 ? 1 : 0, t.cores);
+      sp?.gol();
+      if (info && !pularComemoracao.current) {
+        setGolTela({ ...info, chave: performance.now() });
+        seguraAte.current = performance.now() + 2600;
+      }
+    } else if (e.k === 'chute' && (e.v ?? 0) > 0.28) sp?.chance();
+    else if (e.k === 'inicio' || e.k === 'reinicio') sp?.apito();
+    else if (e.k === 'intervalo' || e.k === 'fim') sp?.apito(true);
+  }
+  useEffect(() => {
+    if (!golTela) return;
+    const t = setTimeout(() => setGolTela(null), 2600);
+    return () => clearTimeout(t);
+  }, [golTela]);
+  useEffect(() => () => som.current?.fechar(), []);
+  useEffect(() => {
+    som.current?.pausar(pausado || fim);
+  }, [pausado, fim]);
+
   // dimensiona o canvas (em tela cheia ele também precisa caber na altura)
   useEffect(() => {
     const ajustar = () => {
       const cx = caixa.current;
       let w = cx?.clientWidth ?? 600;
-      if (cheia && cx) w = Math.min(w, (cx.clientHeight * W) / H);
+      if (cheia && cx) w = Math.min(w, cx.clientHeight / ASPECTO);
       w = Math.floor(w);
       largura.current = w;
       const cv = canvas.current;
       if (!cv) return;
       const dpr = window.devicePixelRatio || 1;
       cv.width = w * dpr;
-      cv.height = (w * H) / W * dpr;
+      cv.height = w * ASPECTO * dpr;
       cv.style.width = `${w}px`;
-      cv.style.height = `${(w * H) / W}px`;
+      cv.style.height = `${w * ASPECTO}px`;
       cv.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     ajustar();
@@ -321,7 +276,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
             <span className="sm:hidden">{input.casa.sigla}</span>
             <span className="hidden sm:inline">{input.casa.nome}</span>
           </span>
-          <span className="num rounded-lg bg-black/50 px-3 py-0.5 text-2xl font-extrabold text-canario">
+          <span key={`${placar[0]}-${placar[1]}`} className={`num rounded-lg bg-black/50 px-3 py-0.5 text-2xl font-extrabold text-canario ${placar[0] + placar[1] > 0 ? 'placar-pisca' : ''}`}>
             {placar[0]} – {placar[1]}
           </span>
           <span className="min-w-0 flex-1 truncate font-semibold">
@@ -331,12 +286,26 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           <span className="num w-12 text-right text-sm text-giz-2">{quadro ? `${quadro.minuto}'` : "0'"}</span>
         </div>
         <div ref={caixa} className={cheia ? 'flex min-h-0 w-full flex-1 items-center justify-center' : 'w-full'}>
-          <canvas ref={canvas} aria-label="Partida em 2D" role="img" />
+          <div className="relative">
+            <canvas ref={canvas} aria-label="Partida em 2D" role="img" />
+            {golTela && <LetreiroGol g={golTela} input={input} />}
+          </div>
         </div>
         {/* em tela cheia os controles viram uma faixa só de ícones, para sobrar altura para o campo */}
         <div className={cheia ? 'flex flex-wrap items-center justify-center gap-1.5 bg-black/25 p-1.5' : 'flex flex-col gap-1.5 bg-black/25 p-2 sm:flex-row sm:flex-wrap sm:items-center'}>
           <div className={cheia ? 'contents' : 'flex items-center gap-1.5'}>
-            <button className="btn btn-primario min-w-24 px-3 py-1.5" onClick={() => setPausado((p) => !p)} disabled={fim}>
+            <button
+              className="btn btn-primario min-w-24 px-3 py-1.5"
+              onClick={() => {
+                // o som só pode começar depois de um toque
+                if (!som.current) {
+                  som.current = new SomPartida();
+                  som.current.iniciar();
+                }
+                setPausado((p) => !p);
+              }}
+              disabled={fim}
+            >
               {pausado ? '▶ Jogar' : '❚❚ Pausar'}
             </button>
             {[1, 2, 4].map((v) => (
@@ -368,6 +337,22 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
                 )}
               </button>
             )}
+            <button
+              className="btn btn-sec px-2.5 py-1.5"
+              aria-label={comSom ? 'Desligar o som da torcida' : 'Ligar o som da torcida'}
+              aria-pressed={comSom}
+              title={comSom ? 'Som ligado' : 'Som desligado'}
+              onClick={() => {
+                if (!som.current) {
+                  som.current = new SomPartida();
+                  som.current.iniciar();
+                  if (som.current.ligado !== !comSom) som.current.alternar();
+                  setComSom(som.current.ligado);
+                } else setComSom(som.current.alternar());
+              }}
+            >
+              {comSom ? '🔊' : '🔇'}
+            </button>
             <button className="btn btn-sec px-2.5 py-1.5" onClick={() => void alternarCheia()} aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'} title={cheia ? 'Sair da tela cheia' : 'Tela cheia (gire o celular)'}>
               {cheia ? '✕' : '⛶'}
             </button>
@@ -380,6 +365,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
                   if (modo === 'aovivo' && sim) {
                     // pulando para o fim, os lances do atleta seguem como a IA faria
                     sim.interativo = false;
+                    pularComemoracao.current = true;
                     setMomento(null);
                     let guard = 0;
                     while (!sim.terminado && guard++ < 20000) coreo.current.adicionar(sim.step());
@@ -465,6 +451,30 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Letreiro do gol por cima do campo: grito, autor, minuto, como saiu e o placar. */
+function LetreiroGol({ g, input }: { g: InfoGol & { chave: number }; input: MatchInput }) {
+  const t = g.tm === 0 ? input.casa : input.fora;
+  const grito = g.doAutor === 3 ? 'HAT-TRICK!' : g.jeito === 'de fora da área' ? 'GOLAÇO!' : g.contexto === 'vira o jogo' ? 'VIROU!' : 'GOOOL!';
+  return (
+    <div key={g.chave} className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/35 text-center" aria-live="assertive">
+      <div className="gol-grito titulo-placar text-6xl leading-none sm:text-8xl" style={{ color: t.cores[0].toLowerCase() === '#ffffff' ? '#ffd400' : t.cores[0], WebkitTextStroke: '2px #fff', textShadow: '0 6px 24px rgba(0,0,0,.6)' }}>
+        {grito}
+      </div>
+      <div className="gol-info rounded-xl bg-black/70 px-4 py-2">
+        <div className="text-lg font-bold text-white sm:text-2xl">
+          ⚽ {g.autor} <span className="text-canario">{g.minuto}'</span>
+        </div>
+        <div className="text-xs text-giz-2 sm:text-sm">
+          {[g.jeito, g.contexto, g.assist ? `assistência de ${g.assist}` : null].filter(Boolean).join(' · ')}
+        </div>
+        <div className="num mt-1 text-xl font-extrabold text-canario sm:text-3xl">
+          {input.casa.sigla} {g.placar[0]} × {g.placar[1]} {input.fora.sigla}
+        </div>
+      </div>
     </div>
   );
 }

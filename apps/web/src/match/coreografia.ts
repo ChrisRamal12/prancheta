@@ -123,14 +123,18 @@ export class Coreografia {
     const ease = prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2;
     let bx = e?.x ?? W / 2;
     let by = e?.y ?? H / 2;
-    const tx = e?.x2 ?? prox?.x ?? bx;
-    const ty = e?.y2 ?? prox?.y ?? by;
+    // no gol a bola fica na rede durante a comemoração
+    const golAgora = e?.k === 'gol';
+    const tx = golAgora ? bx : (e?.x2 ?? prox?.x ?? bx);
+    const ty = golAgora ? by : (e?.y2 ?? prox?.y ?? by);
     bx = bx + (tx - bx) * ease;
     by = by + (ty - by) * ease;
     const alto = e && (e.k === 'passe_longo' || e.k === 'cruzamento' || e.k === 'afastamento') ? Math.sin(prog * Math.PI) * 3 : 0;
     const posse: 0 | 1 = e?.tm ?? 0;
     const portador = e && ACOES.has(e.k) ? (prog < 0.6 ? e.p : e.r ?? e.p) : undefined;
     const jogadores: JogVisual[] = [];
+    // comemoração: o autor corre para a bandeirinha e os companheiros vão abraçar
+    const festa = golAgora && e?.p ? { tm: e.tm, autor: e.p, cx: e.tm === 0 ? W - 3 : 3, cy: (e.p.charCodeAt(e.p.length - 1) % 2 ? 5 : H - 5) } : null;
     for (const tm of [0, 1] as const) {
       const sheet = tm === 0 ? this.input.casa : this.input.fora;
       const slots = FORMACOES[this.formacao[tm]];
@@ -161,7 +165,17 @@ export class Coreografia {
         fy += Math.cos(t * 0.55 + fase) * 1.4;
         let x = tm === 0 ? fx : W - fx;
         let y = tm === 0 ? fy : H - fy;
-        if (id === portador) {
+        if (festa) {
+          if (tm === festa.tm && s.pos !== 'GOL') {
+            const ang = (i * 2.399) % (Math.PI * 2);
+            const raio = id === festa.autor ? 0 : 1.6 + (i % 3) * 1.1;
+            x = festa.cx + Math.cos(ang) * raio * (festa.tm === 0 ? -1 : 1) * 0.9;
+            y = festa.cy + Math.sin(ang) * raio;
+          } else if (tm !== festa.tm && s.pos !== 'GOL') {
+            // quem levou o gol volta devagar para o meio-campo
+            x = tm === 0 ? Math.min(x, W / 2 - 3) : Math.max(x, W / 2 + 3);
+          }
+        } else if (id === portador) {
           x = bx - (tm === 0 ? 0.9 : -0.9);
           y = by;
         } else if (e && id === e.r && (e.k === 'passe' || e.k === 'passe_longo' || e.k === 'cruzamento')) {
