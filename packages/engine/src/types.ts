@@ -201,6 +201,11 @@ export interface Tatica {
   marcacao: 'zona' | 'individual';
   /** papéis por índice de posição da formação (0-10) */
   papeis: Papel[];
+  /**
+   * Posições livres (arrastadas no campinho, como no Football Manager): substituem as âncoras da formação.
+   * A função de cada um (ZAG, VOL, MEI…) vem da zona do campo; o índice 0 é sempre o goleiro.
+   */
+  posicoes?: { pos: Pos; x: number; y: number }[];
   /** substituições automáticas (para humanos ausentes / H×H) */
   subsAuto: boolean;
 }

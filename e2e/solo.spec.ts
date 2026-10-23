@@ -14,7 +14,7 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // changelog: aviso de atualização e tela de novidades
   await expect(page.getByText(/^Atualização: /)).toBeVisible();
   await page.getByRole('button', { name: 'Novidades', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Partida com cara de estádio' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tática de arrastar e jogadores mais vivos' })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/^Atualização: /)).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Instagram do Prancheta/ })).toHaveAttribute('href', 'https://www.instagram.com/fcprancheta');

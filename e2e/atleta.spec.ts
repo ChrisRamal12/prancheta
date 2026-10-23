@@ -24,8 +24,8 @@ test('carreira de jogador (beta): cria o atleta, treina, conversa com o técnico
   await expect(page.getByText('Confiança do técnico').first()).toBeVisible();
   await expect(page.getByText('Disputa por posição').first()).toBeVisible();
   // técnico de verdade: nada de tática ou mercado no menu
-  await expect(page.getByRole('link', { name: 'Tática' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Mercado' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Tática', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Mercado', exact: true })).toHaveCount(0);
 
   // treino e conversa
   await page.getByRole('button', { name: 'Físico', exact: true }).click();

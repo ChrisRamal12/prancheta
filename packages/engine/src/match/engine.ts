@@ -1,7 +1,7 @@
 import { Rng } from '../core/rng';
 import { clamp, dexp } from '../core/math';
 import { A, type MatchResult, type MatchStats, type Pos, type Tatica } from '../types';
-import { FORMACOES, type Slot } from './formations';
+import { FORMACOES, normalizarPosicoes, slotsDe, type Slot } from './formations';
 import type {
   AcaoAtleta,
   MomentoAtleta,
@@ -159,7 +159,7 @@ export class MatchSim {
   }
 
   private mkTeam(sheet: TeamSheet, mando: number): TState {
-    const slots = FORMACOES[sheet.tatica.formacao];
+    const slots = slotsDe(sheet.tatica);
     const ps: Record<string, PState> = {};
     const campo: (string | null)[] = [];
     sheet.escalacao.titulares.forEach((id, i) => {
@@ -1339,8 +1339,21 @@ export class MatchSim {
     } else if (cmd.tipo === 'tatica') {
       const nova = { ...T.tatica, ...cmd.tatica };
       if (cmd.tatica.formacao && cmd.tatica.formacao !== T.tatica.formacao) {
-        this.mudarFormacao(cmd.time, cmd.tatica.formacao);
+        // formação nova sem posições próprias: valem as âncoras da formação
+        if (!cmd.tatica.posicoes) delete nova.posicoes;
+        this.mudarFormacao(cmd.time, slotsDe(nova));
         nova.papeis = cmd.tatica.papeis ?? FORMACOES[cmd.tatica.formacao].map(() => 'padrao');
+      } else if (cmd.tatica.posicoes) {
+        // jogadores arrastados no campinho: cada um segue na sua vaga, com a nova âncora e função
+        nova.posicoes = normalizarPosicoes(cmd.tatica.posicoes);
+        const novos = slotsDe(nova);
+        T.slots = novos;
+        T.campo.forEach((id, i) => {
+          if (!id) return;
+          const p = T.ps[id];
+          p.fit = fitFactor(p.mp, novos[i].pos);
+          this.refreshF(p, 0);
+        });
       }
       T.tatica = nova;
       this.emit('tatica', cmd.time, undefined, this.bx, this.by);
@@ -1361,9 +1374,8 @@ export class MatchSim {
     }
   }
 
-  private mudarFormacao(tm: 0 | 1, f: Tatica['formacao']): void {
+  private mudarFormacao(tm: 0 | 1, novos: Slot[]): void {
     const T = this.teams[tm];
-    const novos = FORMACOES[f];
     const ids = T.campo.filter((x): x is string => !!x);
     const campo: (string | null)[] = novos.map(() => null);
     const livres = new Set(ids);

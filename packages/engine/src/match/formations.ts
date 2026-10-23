@@ -7,6 +7,37 @@ export interface Slot {
   y: number;
 }
 
+/**
+ * Função pela zona do campo (referencial do time: x 0 = própria meta → 105; y 0 = esquerda → 68).
+ * Faixas de profundidade: defesa, volância, meio, meia e ataque; pelos lados viram laterais e pontas.
+ */
+export function posDaZona(x: number, y: number): Pos {
+  const lado = y < 15 ? 'E' : y > 53 ? 'D' : null;
+  if (x < 33) return lado === 'E' ? 'LE' : lado === 'D' ? 'LD' : 'ZAG';
+  if (x < 46) return lado === 'E' ? 'LE' : lado === 'D' ? 'LD' : 'VOL';
+  if (x < 62) return lado === 'E' ? 'PE' : lado === 'D' ? 'PD' : 'MC';
+  if (x < 77) return lado === 'E' ? 'PE' : lado === 'D' ? 'PD' : 'MEI';
+  return y < 17 ? 'PE' : y > 51 ? 'PD' : 'ATA';
+}
+
+/** Âncoras do time: as posições livres da tática ou as da formação. */
+export function slotsDe(t: Pick<Tatica, 'formacao' | 'posicoes'>): Slot[] {
+  return t.posicoes && t.posicoes.length === FORMACOES[t.formacao].length ? t.posicoes : FORMACOES[t.formacao];
+}
+
+/** Valida posições vindas da interface: 11 vagas, goleiro fixo no gol, dentro do campo e função pela zona. */
+export function normalizarPosicoes(lista: unknown): Slot[] | undefined {
+  if (!Array.isArray(lista) || lista.length !== 11) return undefined;
+  return lista.map((p, i) => {
+    if (i === 0) return { pos: 'GOL' as Pos, x: 4, y: 34 };
+    const x = Math.min(98, Math.max(14, Number((p as Slot)?.x) || 50));
+    const y = Math.min(65, Math.max(3, Number((p as Slot)?.y) || 34));
+    const xr = Math.round(x * 10) / 10;
+    const yr = Math.round(y * 10) / 10;
+    return { pos: posDaZona(xr, yr), x: xr, y: yr };
+  });
+}
+
 const B4: Slot[] = [
   { pos: 'GOL', x: 4, y: 34 },
   { pos: 'LE', x: 28, y: 9 },

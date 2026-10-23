@@ -16,7 +16,7 @@ import {
 } from '../market/market';
 import { dispensar, peneiraExtra, promover } from '../youth/youth';
 import { converterSAF, iniciarObra } from '../finance/finance';
-import { FORMACOES } from '../match/formations';
+import { FORMACOES, normalizarPosicoes } from '../match/formations';
 import { calcValor } from '../player/attributes';
 import { clamp } from '../core/math';
 import { noticia } from '../news/news';
@@ -138,7 +138,9 @@ export function aplicarComando(w: WorldState, env: ComandoEnviado): ResultadoCom
         largura: clamp(t.largura, 1, 3) as Tatica['largura'],
         passe: clamp(t.passe, 1, 3) as Tatica['passe'],
         papeis: FORMACOES[t.formacao].map((_, i) => t.papeis?.[i] ?? 'padrao'),
+        posicoes: normalizarPosicoes(t.posicoes),
       };
+      if (!alvo.tatica.posicoes) delete alvo.tatica.posicoes;
       return OK('Tática salva.');
     }
     case 'escalacao': {

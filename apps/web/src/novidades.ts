@@ -11,6 +11,16 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-24c',
+    data: '24/10/2026',
+    titulo: 'Tática de arrastar e jogadores mais vivos',
+    itens: [
+      { area: 'Tática', texto: 'Arraste cada jogador para onde quiser no campinho (vista "✥ posições"), como no Football Manager. A função muda pela zona: lateral que sobe vira ponta, volante adiantado vira meia. Dá para voltar às posições da formação com um toque.' },
+      { area: 'Partida', texto: 'Os jogadores se mexem de verdade: quem marca sai para pressionar a bola, atacantes e pontas atacam o espaço, laterais apoiam e o time desliza para o lado da bola. Em 2x e 4x eles também correm mais rápido.' },
+      { area: 'Narração', texto: 'Menos linhas por minuto: o chute e o desfecho saem numa frase só ("bate cruzado… pra fora!") e os lances menores aparecem no máximo uma vez por minuto.' },
+    ],
+  },
+  {
     id: '2026-10-24b',
     data: '24/10/2026',
     titulo: 'Partida com cara de estádio',

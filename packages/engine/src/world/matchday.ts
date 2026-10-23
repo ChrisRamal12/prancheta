@@ -1,4 +1,5 @@
 import type { Club, Competition, Escalacao, Fixture, Formacao, Nation, Player, Tatica, WorldState } from '../types';
+import { slotsDe } from '../match/formations';
 import { atletasAtivos, timesDosAtletas } from '../career/atleta-base';
 import { aposPartidaAtleta } from '../career/atleta';
 import { MatchSim } from '../match/engine';
@@ -73,7 +74,7 @@ export function montarFicha(w: WorldState, f: Fixture, time: string, casa: boole
   let esc: Escalacao;
   if (humano) {
     tatica = { ...info.tatica };
-    esc = validarEscalacao(info.esc, jogadores, tatica.formacao);
+    esc = validarEscalacao(info.esc, jogadores, slotsDe(tatica));
   } else {
     const coach = info.coach ? w.coaches[info.coach] : undefined;
     const pref = coach?.estilo ?? info.tatica.formacao;

@@ -1,4 +1,4 @@
-import { FORMACOES, type MatchEvent, type MatchInput, type Formacao } from '@prancheta/engine';
+import { FORMACOES, slotsDe, type MatchEvent, type MatchInput, type Formacao, type Slot } from '@prancheta/engine';
 
 const W = 105;
 const H = 68;
@@ -48,6 +48,8 @@ export class Coreografia {
   ts: number[] = [];
   private campo: [(string | null)[], (string | null)[]];
   private formacao: [Formacao, Formacao];
+  /** âncoras de cada time (posições livres da tática ou a formação) */
+  private ancoras: [Slot[], Slot[]];
   private aplicadosAte = -1;
   private pos = new Map<string, { x: number; y: number }>();
   private placar: [number, number] = [0, 0];
@@ -56,6 +58,7 @@ export class Coreografia {
     this.input = input;
     this.campo = [[...input.casa.escalacao.titulares], [...input.fora.escalacao.titulares]];
     this.formacao = [input.casa.tatica.formacao, input.fora.tatica.formacao];
+    this.ancoras = [slotsDe(input.casa.tatica), slotsDe(input.fora.tatica)];
   }
 
   adicionar(evs: MatchEvent[]): void {
@@ -135,9 +138,23 @@ export class Coreografia {
     const jogadores: JogVisual[] = [];
     // comemoração: o autor corre para a bandeirinha e os companheiros vão abraçar
     const festa = golAgora && e?.p ? { tm: e.tm, autor: e.p, cx: e.tm === 0 ? W - 3 : 3, cy: (e.p.charCodeAt(e.p.length - 1) % 2 ? 5 : H - 5) } : null;
+    // quem marca: os dois mais perto da bola (posições do quadro anterior) saem para pressionar
+    const marcadores = new Set<string>();
+    if (!golAgora) {
+      const def = (posse === 0 ? 1 : 0) as 0 | 1;
+      const perto = this.campo[def]
+        .filter((id, i): id is string => !!id && i > 0)
+        .map((id) => {
+          const q = this.pos.get(id);
+          return { id, d: q ? Math.hypot(q.x - bx, q.y - by) : 99 };
+        })
+        .sort((a, b) => a.d - b.d);
+      const sheetDef = def === 0 ? this.input.casa : this.input.fora;
+      perto.slice(0, sheetDef.tatica.pressao >= 3 ? 3 : 2).forEach((x) => marcadores.add(x.id));
+    }
     for (const tm of [0, 1] as const) {
       const sheet = tm === 0 ? this.input.casa : this.input.fora;
-      const slots = FORMACOES[this.formacao[tm]];
+      const slots = this.formacao[tm] === sheet.tatica.formacao ? this.ancoras[tm] : FORMACOES[this.formacao[tm]];
       const ballF = tm === 0 ? bx : W - bx;
       const ballFy = tm === 0 ? by : H - by;
       const tat = sheet.tatica;
@@ -152,17 +169,27 @@ export class Coreografia {
           fy = 34 + (ballFy - 34) * 0.18;
         } else if (posse === tm) {
           const push = (tat.mentalidade - 3) * 3 + (tat.linha - 2) * 2;
-          fx = s.x * 0.72 + ballF * 0.3 + push + 4;
-          fy = 34 + (s.y - 34) * (0.7 + tat.largura * 0.12) + (ballFy - 34) * 0.18;
+          fx = s.x * 0.68 + ballF * 0.34 + push + 4;
+          fy = 34 + (s.y - 34) * (0.7 + tat.largura * 0.12) + (ballFy - 34) * 0.3;
+          // ataques ao espaço em ciclos: centroavante, pontas e meias puxam a marcação
+          const fase = (id.charCodeAt(id.length - 1) * 7 + i * 13) % 31;
+          const ciclo = Math.max(0, Math.sin(t * 0.32 + fase));
+          const corrida = s.pos === 'ATA' ? 8 : s.pos === 'PD' || s.pos === 'PE' ? 7 : s.pos === 'MEI' ? 6 : s.pos === 'MC' ? 3.5 : 0;
+          if (ballF > 32) fx += corrida * ciclo;
+          // laterais apoiando quando a bola está do seu lado no ataque
+          if ((s.pos === 'LD' || s.pos === 'LE') && ballF > 52 && Math.sign(s.y - 34) === Math.sign(ballFy - 34)) fx += 14 * (0.5 + ciclo * 0.5);
+          // pontas abrem o campo, meias se aproximam de quem tem a bola
+          if (s.pos === 'MEI' || s.pos === 'MC') fy += (ballFy - fy) * 0.15;
         } else {
           const drop = (2 - tat.linha) * 5 + (3 - tat.mentalidade) * 2;
-          fx = s.x * 0.7 + ballF * 0.26 - drop - 4;
-          fy = 34 + (s.y - 34) * 0.78 + (ballFy - 34) * 0.25;
+          fx = s.x * 0.64 + ballF * 0.34 - drop - 4;
+          // bloco compacto: o time inteiro desliza para o lado da bola
+          fy = 34 + (s.y - 34) * 0.72 + (ballFy - 34) * 0.42;
         }
         // movimento vivo
         const fase = (id.charCodeAt(id.length - 1) + i * 13) % 31;
-        fx += Math.sin(t * 0.7 + fase) * 1.2;
-        fy += Math.cos(t * 0.55 + fase) * 1.4;
+        fx += Math.sin(t * 0.7 + fase) * 1.4;
+        fy += Math.cos(t * 0.55 + fase) * 1.6;
         let x = tm === 0 ? fx : W - fx;
         let y = tm === 0 ? fy : H - fy;
         if (festa) {
@@ -178,6 +205,11 @@ export class Coreografia {
         } else if (id === portador) {
           x = bx - (tm === 0 ? 0.9 : -0.9);
           y = by;
+        } else if (marcadores.has(id)) {
+          // pressão: chega perto de quem tem a bola, pelo lado do próprio gol
+          const lado = tm === 0 ? -1 : 1;
+          x = bx + lado * 1.8;
+          y = by + (y > by ? 1.2 : -1.2);
         } else if (e && id === e.r && (e.k === 'passe' || e.k === 'passe_longo' || e.k === 'cruzamento')) {
           x = x + ((e.x2 ?? x) - x) * 0.85;
           y = y + ((e.y2 ?? y) - y) * 0.85;
@@ -185,7 +217,7 @@ export class Coreografia {
         x = Math.max(0.5, Math.min(W - 0.5, x));
         y = Math.max(0.5, Math.min(H - 0.5, y));
         const ant = this.pos.get(id);
-        const a = Math.min(1, dt * (id === portador ? 9 : 3.2));
+        const a = Math.min(1, dt * (id === portador ? 9 : marcadores.has(id) ? 5 : 3.6));
         const nx = ant ? ant.x + (x - ant.x) * a : x;
         const ny = ant ? ant.y + (y - ant.y) * a : y;
         this.pos.set(id, { x: nx, y: ny });

@@ -1,7 +1,7 @@
 import {
   A,
   ATTR_NOMES,
-  FORMACOES,
+  slotsDe,
   MatchSim,
   ageAt,
   calcValor,
@@ -97,6 +97,8 @@ function meusIds(w: WorldState, h: string): { clube?: string; selecao?: string }
   const c = meuCoach(w, h);
   return { clube: c?.clube, selecao: c?.selecao };
 }
+
+const POSICOES_TODAS: Pos[] = ['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'];
 
 function ovr(p: Player): number {
   return Math.round(ratingAt(p.a, p.pos));
@@ -462,8 +464,9 @@ function tatica(w: WorldState, h: string, a: { alvo: 'clube' | 'selecao' }) {
     time: timeRef(w, tid),
     tatica: team.tatica,
     escalacao: esc,
-    jogadores: jogadores.map((p) => ({ ...linhaJogador(w, p, meu), porPos: Object.fromEntries((Object.keys(FORMACOES[team.tatica.formacao].reduce((m, s) => ({ ...m, [s.pos]: 1 }), {})) as Pos[]).map((pos) => [pos, Math.round(overallAt(p, pos))])) })),
-    slots: FORMACOES[team.tatica.formacao],
+    // overall em todas as posições: com posições livres, qualquer função pode aparecer no campinho
+    jogadores: jogadores.map((p) => ({ ...linhaJogador(w, p, meu), porPos: Object.fromEntries(POSICOES_TODAS.map((pos) => [pos, Math.round(overallAt(p, pos))])) })),
+    slots: slotsDe(team.tatica),
   };
 }
 

@@ -1,6 +1,6 @@
 import type { Club, Competition, Escalacao, Formacao, Nation, Player, Pos, Tatica, WorldState } from '../types';
 import { A } from '../types';
-import { FORMACOES, taticaPadrao } from '../match/formations';
+import { FORMACOES, taticaPadrao, type Slot } from '../match/formations';
 import { overallAt, ratingAt } from '../player/attributes';
 import { ageAt } from '../core/date';
 import type { MatchPlayer, TeamSheet } from '../match/types';
@@ -52,8 +52,8 @@ function fatorCond(cond: number): number {
 const ORDEM_SLOTS: Pos[] = ['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'ATA', 'MC', 'MEI', 'PD', 'PE'];
 
 /** Escalação automática para uma formação. `poupar` (0-1) aumenta o peso da condição física. */
-export function escalarAuto(jogadores: Player[], formacao: Formacao, poupar = 0, otimizar = true): Escalacao {
-  const slots = FORMACOES[formacao];
+export function escalarAuto(jogadores: Player[], formacao: Formacao | Slot[], poupar = 0, otimizar = true): Escalacao {
+  const slots = Array.isArray(formacao) ? formacao : FORMACOES[formacao];
   const titulares: (string | null)[] = slots.map(() => null);
   const usados = new Set<string>();
   const memo = new Map<Player, Partial<Record<Pos, number>>>();
@@ -188,13 +188,13 @@ export function cobradores(tit: Player[]): Pick<Escalacao, 'capitao' | 'penalti'
 }
 
 /** Valida uma escalação humana; corrige ausências com o melhor disponível. */
-export function validarEscalacao(esc: Escalacao | undefined, disponiveis: Player[], formacao: Formacao): Escalacao {
-  const auto = escalarAuto(disponiveis, formacao);
-  if (!esc || esc.titulares.length !== FORMACOES[formacao].length) return auto;
+export function validarEscalacao(esc: Escalacao | undefined, disponiveis: Player[], formacao: Formacao | Slot[]): Escalacao {
+  const slots = Array.isArray(formacao) ? formacao : FORMACOES[formacao];
+  const auto = escalarAuto(disponiveis, slots);
+  if (!esc || esc.titulares.length !== slots.length) return auto;
   const ok = new Set(disponiveis.map((p) => p.id));
   const usados = new Set<string>();
   const tit: string[] = [];
-  const slots = FORMACOES[formacao];
   esc.titulares.forEach((id, i) => {
     if (ok.has(id) && !usados.has(id)) {
       tit.push(id);

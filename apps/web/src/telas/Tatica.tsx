@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
-import { FORMACOES, NOMES_FORMACAO, NOMES_PAPEL, PAPEIS_POR_POS, type Escalacao, type Formacao, type Papel, type Tatica as TaticaT } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, NOMES_PAPEL, PAPEIS_POR_POS, normalizarPosicoes, posDaZona, slotsDe, type Escalacao, type Formacao, type Papel, type Slot, type Tatica as TaticaT } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import { Abas, Cartao, Carregando, Ovr, PosBadge, Seletor, Vazio } from '../ui/comp';
@@ -86,27 +86,75 @@ function posicaoNoQuadro(s: { pos: string; x: number; y: number }, papel: Papel 
   return { x: Math.max(4, Math.min(101, x)), y: Math.max(7, Math.min(61, y)) };
 }
 
+/** Campinho (vertical, atacando para cima) → referencial do time: x 0 = própria meta → 105; y 0 = esquerda → 68. */
+function paraCampo(el: HTMLElement, clientX: number, clientY: number): { x: number; y: number } {
+  const r = el.getBoundingClientRect();
+  const left = ((clientX - r.left) / r.width) * 100;
+  const top = ((clientY - r.top) / r.height) * 100;
+  return { x: Math.max(14, Math.min(98, ((100 - 4 - top) * 105) / 92)), y: Math.max(3, Math.min(65, (left / 100) * 68)) };
+}
+
 export function Campo({
   formacao,
+  slots: slotsProp,
   titulares,
   jogadores,
   selecionado,
   onSlot,
+  onMover,
   cores,
   tatica,
 }: {
   formacao: Formacao;
+  /** âncoras atuais (posições livres); sem elas, as da formação */
+  slots?: Slot[];
   titulares: string[];
   jogadores: Record<string, JogTat>;
   selecionado: number | null;
   onSlot: (i: number) => void;
+  /** arrastar jogadores (como no Football Manager): só na vista "posições" */
+  onMover?: (i: number, x: number, y: number) => void;
   cores: [string, string];
   tatica?: Pick<TaticaT, 'mentalidade' | 'linha' | 'largura' | 'papeis'>;
 }) {
-  const slots = FORMACOES[formacao];
-  const [comBola, setComBola] = useState(true);
+  const slots = slotsProp ?? FORMACOES[formacao];
+  const [vista, setVista] = useState<'posicoes' | 'com' | 'sem'>(onMover ? 'posicoes' : 'com');
+  const comBola = vista !== 'sem';
+  const caixa = useRef<HTMLDivElement>(null);
+  const [arrasto, setArrasto] = useState<{ i: number; x: number; y: number; sx: number; sy: number; moveu: boolean } | null>(null);
+  const ignorarClique = useRef(false);
+  const podeArrastar = !!onMover && vista === 'posicoes';
+  // durante o arrasto, ouve o ponteiro na janela inteira (o dedo pode sair de cima do botão)
+  const arrastoRef = useRef(arrasto);
+  arrastoRef.current = arrasto;
+  const ativo = arrasto?.i ?? null;
+  useEffect(() => {
+    if (ativo === null) return;
+    const mover = (e: PointerEvent) => {
+      const a = arrastoRef.current;
+      if (!a || !caixa.current) return;
+      const moveu = a.moveu || Math.hypot(e.clientX - a.sx, e.clientY - a.sy) > 6;
+      if (moveu) setArrasto({ ...a, ...paraCampo(caixa.current, e.clientX, e.clientY), moveu });
+    };
+    const soltar = () => {
+      const a = arrastoRef.current;
+      if (a?.moveu) {
+        ignorarClique.current = true;
+        onMover?.(a.i, a.x, a.y);
+      }
+      setArrasto(null);
+    };
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+    window.addEventListener('pointercancel', soltar);
+    return () => {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltar);
+      window.removeEventListener('pointercancel', soltar);
+    };
+  }, [ativo, onMover]);
   return (
-    <div className="relative mx-auto aspect-[68/100] w-full max-w-md overflow-hidden rounded-2xl border border-white/10" style={{ background: 'repeating-linear-gradient(0deg, #1f6b3f 0 8%, #1b623a 8% 16%)' }}>
+    <div ref={caixa} className="relative mx-auto aspect-[68/100] w-full max-w-md touch-pan-y select-none overflow-hidden rounded-2xl border border-white/10" style={{ background: 'repeating-linear-gradient(0deg, #1f6b3f 0 8%, #1b623a 8% 16%)' }}>
       <svg viewBox="0 0 68 100" className="absolute inset-0 h-full w-full" aria-hidden>
         <g fill="none" stroke="rgba(255,255,255,.55)" strokeWidth=".4">
           <rect x="2" y="2" width="64" height="96" />
@@ -117,16 +165,27 @@ export function Campo({
           <rect x="14" y="83" width="40" height="15" />
           <rect x="24" y="92.5" width="20" height="5.5" />
         </g>
+        {arrasto?.moveu && (
+          // zonas de função enquanto arrasta: defesa, volância, meio, meia e ataque; laterais e pontas pelos lados
+          <g stroke="rgba(255,212,0,.45)" strokeWidth=".3" strokeDasharray="1 1">
+            {[33, 46, 62, 77].map((x) => (
+              <line key={x} x1="2" x2="66" y1={100 - (x / 105) * 92 - 4} y2={100 - (x / 105) * 92 - 4} />
+            ))}
+            <line x1={(15 / 68) * 64 + 2} x2={(15 / 68) * 64 + 2} y1="2" y2="98" />
+            <line x1={(53 / 68) * 64 + 2} x2={(53 / 68) * 64 + 2} y1="2" y2="98" />
+          </g>
+        )}
       </svg>
       {tatica && (
         <div className="absolute left-2 top-2 z-10 flex overflow-hidden rounded-lg border border-white/15 bg-black/45 text-[11px] font-semibold" role="group" aria-label="Vista do campinho">
           {(
             [
-              [true, 'com a bola'],
-              [false, 'sem a bola'],
+              ...(onMover ? ([['posicoes', '✥ posições']] as const) : []),
+              ['com', 'com a bola'],
+              ['sem', 'sem a bola'],
             ] as const
           ).map(([v, t]) => (
-            <button key={t} className={`px-2 py-1 ${comBola === v ? 'bg-canario text-black' : 'text-white/80'}`} onClick={() => setComBola(v)} aria-pressed={comBola === v}>
+            <button key={v} className={`px-2 py-1 ${vista === v ? 'bg-canario text-black' : 'text-white/80'}`} onClick={() => setVista(v)} aria-pressed={vista === v}>
               {t}
             </button>
           ))}
@@ -135,17 +194,31 @@ export function Campo({
       {slots.map((s, i) => {
         const id = titulares[i];
         const j = id ? jogadores[id] : undefined;
-        const q = tatica ? posicaoNoQuadro(s, tatica.papeis[i], tatica, comBola) : s;
+        const arrastando = arrasto?.i === i && arrasto.moveu;
+        const q = arrastando ? arrasto : vista === 'posicoes' || !tatica ? s : posicaoNoQuadro(s, tatica.papeis[i], tatica, comBola);
+        const pos = arrastando ? posDaZona(arrasto.x, arrasto.y) : s.pos;
         const left = (q.y / 68) * 100;
         const top = 100 - (q.x / 105) * 92 - 4;
-        const v = j ? (j.porPos[s.pos] ?? j.ovr) : 0;
+        const v = j ? (j.porPos[pos] ?? j.ovr) : 0;
+        const arrastavel = podeArrastar && i > 0;
         return (
           <button
             key={i}
-            onClick={() => onSlot(i)}
-            className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center transition ${selecionado === i ? 'scale-110' : ''}`}
-            style={{ left: `${left}%`, top: `${top}%`, transition: 'left .45s ease, top .45s ease, transform .15s' }}
-            aria-label={`${s.pos}: ${j?.apelido ?? 'vazio'}`}
+            onClick={() => {
+              if (ignorarClique.current) {
+                ignorarClique.current = false;
+                return;
+              }
+              onSlot(i);
+            }}
+            onPointerDown={(e) => {
+              if (!arrastavel) return;
+              e.preventDefault();
+              setArrasto({ i, x: s.x, y: s.y, sx: e.clientX, sy: e.clientY, moveu: false });
+            }}
+            className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center transition ${selecionado === i ? 'scale-110' : ''} ${arrastavel ? 'cursor-grab touch-none active:cursor-grabbing' : ''} ${arrastando ? 'z-20 scale-110' : ''}`}
+            style={{ left: `${left}%`, top: `${top}%`, transition: arrastando ? 'none' : 'left .45s ease, top .45s ease, transform .15s' }}
+            aria-label={`${pos}: ${j?.apelido ?? 'vazio'}${arrastavel ? ' (arraste para mudar a posição)' : ''}`}
           >
             <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : cores[1] }}>
               {j ? <Rosto id={j.asset ?? j.id} nac={j.nac} cores={cores} tamanho={38} /> : <span className="num text-sm font-bold" style={{ color: cores[1] }}>?</span>}
@@ -156,7 +229,7 @@ export function Campo({
               )}
               {j && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border border-black/40" style={{ background: corCond(j.cond) }} />}
             </span>
-            <span className="mt-1.5 max-w-full truncate rounded bg-black/55 px-1 text-[10px] font-semibold leading-tight text-white">{j?.apelido ?? s.pos}</span>
+            <span className={`mt-1.5 max-w-full truncate rounded px-1 text-[10px] font-semibold leading-tight ${arrastando ? 'bg-canario text-black' : 'bg-black/55 text-white'}`}>{arrastando || vista === 'posicoes' ? `${pos} · ${j?.apelido ?? ''}` : (j?.apelido ?? s.pos)}</span>
           </button>
         );
       })}
@@ -215,7 +288,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   const porId = useMemo(() => Object.fromEntries((dados?.jogadores ?? []).map((j) => [j.id, j as JogTat])), [dados]);
   if (!dados) return alvo === 'selecao' ? <Cartao titulo="Tática da seleção"><Vazio>Você não comanda uma seleção.</Vazio></Cartao> : <Carregando />;
   if (!t || !esc) return <Carregando />;
-  const slots = FORMACOES[t.formacao];
+  const slots = slotsDe(t);
   const naPos = (j: JogTat, i: number) => j.porPos[slots[i].pos] ?? j.ovr;
   const bancoBase = dados.jogadores.filter((j) => !esc.titulares.includes(j.id)) as JogTat[];
   const reservasLista = esc.reservas.map((id) => porId[id]).filter(Boolean) as JogTat[];
@@ -339,7 +412,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   // aplica a formação já com escalação automática (o motor escolhe os melhores para cada vaga)
   async function usarFormacao(formacao: Formacao) {
     if (!t) return;
-    await comando({ tipo: 'tatica', alvo, tatica: { ...t, formacao, papeis: FORMACOES[formacao].map(() => 'padrao' as Papel) } }, { silencioso: true });
+    await comando({ tipo: 'tatica', alvo, tatica: { ...t, formacao, papeis: FORMACOES[formacao].map(() => 'padrao' as Papel), posicoes: undefined } }, { silencioso: true });
     await comando({ tipo: 'escalacao', alvo, escalacao: { titulares: [], reservas: [] } }, { silencioso: true });
     setMudou(false);
     useJogo.getState().avisar(`Formação ${NOMES_FORMACAO[formacao]} aplicada com escalação automática.`, 'ok');
@@ -413,14 +486,29 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
               </div>
             );
           })()}
-          <select className="campo-input mb-2" value={t.formacao} onChange={(e) => upd({ formacao: e.target.value as Formacao, papeis: FORMACOES[e.target.value as Formacao].map(() => 'padrao') })}>
+          <select className="campo-input mb-2" value={t.formacao} onChange={(e) => upd({ formacao: e.target.value as Formacao, papeis: FORMACOES[e.target.value as Formacao].map(() => 'padrao'), posicoes: undefined })}>
             {(Object.keys(FORMACOES) as Formacao[]).map((f) => (
               <option key={f} value={f}>
                 {NOMES_FORMACAO[f]}
               </option>
             ))}
           </select>
-          <Campo formacao={t.formacao} titulares={esc.titulares} jogadores={porId} selecionado={sel} onSlot={clicarSlot} cores={dados.time.cores} tatica={t} />
+          <Campo
+            formacao={t.formacao}
+            slots={slots}
+            titulares={esc.titulares}
+            jogadores={porId}
+            selecionado={sel}
+            onSlot={clicarSlot}
+            onMover={(i, x, y) => upd({ posicoes: normalizarPosicoes(slots.map((s, k) => (k === i ? { pos: s.pos, x, y } : s))) })}
+            cores={dados.time.cores}
+            tatica={t}
+          />
+          {t.posicoes && (
+            <button className="btn btn-fantasma mt-1 w-full text-xs" onClick={() => upd({ posicoes: undefined })}>
+              ↺ Voltar às posições do {NOMES_FORMACAO[t.formacao]}
+            </button>
+          )}
           <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque numa sugestão, em outra posição para trocar ou no elenco abaixo.` : 'Toque num jogador para ver substitutos da mesma posição.'}</p>
           {sel !== null && (
             <div className="surgir rolagem-fina fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 max-h-[40dvh] overflow-y-auto rounded-xl border border-canario/40 bg-[#1f1d0a] p-3 shadow-2xl lg:static lg:z-auto lg:mt-3 lg:max-h-none lg:bg-canario-suave lg:shadow-none">

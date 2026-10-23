@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FORMACOES, NOMES_FORMACAO, ratingAt, type AcaoAtleta, type Formacao, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, ratingAt, slotsDe, type AcaoAtleta, type Formacao, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
 import { Coreografia, type Quadro } from './coreografia';
 import { Narrador, minutoTexto, type InfoGol } from './narracao';
 import { ASPECTO, animarEfeitos, desenharCampo, soltarConfete, type Efeitos } from './campo';
@@ -131,7 +131,8 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
         if (terminouSim && relogio.current > c.duracao() + 1.5) finalizar();
       }
       if (c.eventos.length) {
-        const q = c.quadro(Math.min(relogio.current, c.duracao() + 2), dt);
+        // em 2x e 4x os bonecos também correm mais rápido (antes andavam em 1x e pareciam parados)
+        const q = c.quadro(Math.min(relogio.current, c.duracao() + 2), dt * Math.max(1, vel * 0.85));
         const ctx = canvas.current?.getContext('2d');
         // rastro da bola nos chutes, cruzamentos e lançamentos
         const rapido = q.evento && (q.evento.k === 'chute' || q.evento.k === 'cruzamento' || q.evento.k === 'passe_longo');
@@ -541,7 +542,7 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
   const [, forcar] = useState(0);
   const campo = snap.campo[tm] as (string | null)[];
   // posições em campo seguem a formação que já está valendo na simulação
-  const slots = FORMACOES[tatSim.formacao];
+  const slots = slotsDe(tatSim);
   const banco = snap.banco[tm] as string[];
   const subsUsadas = snap.subs[tm] as number;
   const restam = sim.input.ctx.maxSubs - subsUsadas - pend.length;

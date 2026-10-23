@@ -68,4 +68,30 @@ describe('mundo', () => {
     expect(meu.observacoes?.length ?? 0).toBe(0);
     expect(conhecimento(w, meu, gringo)).toBe(NIVEL_OBSERVACAO[estrelasScout(meu)]);
   });
+
+  it('tática com posições livres (arrastadas): função pela zona, partida e replay iguais', async () => {
+    const { FORMACOES, montarInput, MatchSim, slotsDe } = await import('../src/index');
+    const w = createWorld(mundoSintetico(31));
+    const clube = w.participantes.serieA[2];
+    aplicarComando(w, { seq: 1, humano: 'u1', cmd: { tipo: 'assumir', nome: 'T', clube } });
+    const t = w.clubs[clube].tatica;
+    const pos = FORMACOES[t.formacao].map((s) => ({ ...s }));
+    pos[1] = { pos: 'ZAG', x: 60, y: 5 }; // lateral esquerdo arrastado lá para frente, colado na linha
+    pos[9] = { pos: 'ZAG', x: 88, y: 34 }; // um atacante centralizado na frente
+    const r = aplicarComando(w, { seq: 2, humano: 'u1', cmd: { tipo: 'tatica', alvo: 'clube', tatica: { ...t, posicoes: pos } } });
+    expect(r.ok).toBe(true);
+    const salvo = w.clubs[clube].tatica.posicoes!;
+    expect(salvo[0]).toEqual({ pos: 'GOL', x: 4, y: 34 });
+    expect(salvo[1].pos).toBe('PE');
+    expect(salvo[9].pos).toBe('ATA');
+    expect(slotsDe(w.clubs[clube].tatica)[1].x).toBe(60);
+    const f = Object.values(w.fixtures).find((x) => !x.res && (x.casa === clube || x.fora === clube) && !w.comps[x.comp].base)!;
+    const input = montarInput(w, f);
+    const a = new MatchSim(structuredClone(input)).runToEnd();
+    const b = new MatchSim(structuredClone(input)).runToEnd();
+    expect([a.res.gc, a.res.gf, a.eventos.length]).toEqual([b.res.gc, b.res.gf, b.eventos.length]);
+    // trocar de formação volta às âncoras da formação
+    aplicarComando(w, { seq: 3, humano: 'u1', cmd: { tipo: 'tatica', alvo: 'clube', tatica: { ...w.clubs[clube].tatica, formacao: '4-4-2', posicoes: undefined } } });
+    expect(w.clubs[clube].tatica.posicoes).toBeUndefined();
+  });
 });

@@ -4,6 +4,8 @@ export type Destaque = 'gol' | 'cartao' | 'chance' | 'info';
 export interface LinhaNarrada {
   txt: string;
   destaque?: Destaque;
+  /** lance menor (falta comum, escanteio, drible…): no máximo um por minuto */
+  menor?: boolean;
 }
 
 /** Detalhes do gol para a comemoração na tela. */
@@ -41,6 +43,9 @@ export class Narrador {
   private antes: MatchEvent | null = null;
   private ultimoComentario = -99;
   private ultimoGolMin = -99;
+  /** chute esperando o desfecho (defesa, fora, bloqueio): sai numa frase só */
+  private chutePendente: LinhaNarrada | null = null;
+  private ultimoMenorMin = -1;
   ultimoGol: InfoGol | null = null;
 
   constructor(private input: MatchInput) {}
@@ -58,9 +63,23 @@ export class Narrador {
   }
 
   narrar(e: MatchEvent, i: number): LinhaNarrada | null {
-    const r = this.linha(e, i);
+    let r = this.linha(e, i);
     this.antes = this.ant;
     this.ant = e;
+    if (e.k === 'chute') {
+      // o desfecho vem no próximo evento: guarda a frase do chute
+      this.chutePendente = r;
+      return null;
+    }
+    const chute = this.chutePendente;
+    this.chutePendente = null;
+    if (chute && e.k !== 'gol') {
+      r = r ? { txt: `${chute.txt.replace(/[.!]+$/, '')}… ${r.txt.replace(/^…\s*/, '')}`, destaque: chute.destaque ?? r.destaque } : chute;
+    }
+    if (r?.menor) {
+      if (this.ultimoMenorMin === e.min) return null;
+      this.ultimoMenorMin = e.min;
+    }
     return r;
   }
 
@@ -102,34 +121,34 @@ export class Narrador {
       }
       case 'defesa': {
         const forte = (this.ant?.v ?? 0) > 0.3;
-        return { txt: forte ? pick([`MILAGRE! ${p} salva!`, `Que defesaça de ${p}!`, `${p} voa e tira!`], s) : pick([`${p} faz a defesa.`, `Defendeu ${p}!`, `${p} segura firme.`, `${p} espalma para o lado.`], s), destaque: 'chance' };
+        return { txt: forte ? pick([`…MILAGRE! ${p} salva!`, `…que defesaça de ${p}!`, `…${p} voa e tira!`], s) : pick([`…${p} defende.`, `…defendeu ${p}!`, `…${p} segura firme.`, `…${p} espalma para o lado.`], s), destaque: forte ? 'chance' : undefined };
       }
       case 'fora': {
-        const forte = (this.antes?.v ?? this.ant?.v ?? 0) > 0.3;
-        return { txt: forte ? pick(['Inacreditável! Como não entrou?', 'Raspou a trave! Por pouco!', 'Perdeu uma chance incrível!'], s) : pick(['Pra fora!', 'Passou perto!', 'Por cima do travessão.', 'Longe do gol.', 'Tirou tinta da trave!'], s), destaque: forte ? 'chance' : undefined };
+        const forte = (this.ant?.k === 'chute' ? (this.ant.v ?? 0) : 0) > 0.3;
+        return { txt: forte ? pick(['…e não entra! Inacreditável!', '…raspou a trave! Por pouco!', '…e perde uma chance incrível!'], s) : pick(['…pra fora!', '…passou perto!', '…por cima do travessão.', '…longe do gol.', '…tirou tinta da trave!'], s), destaque: forte ? 'chance' : undefined };
       }
       case 'bloqueio':
-        return { txt: pick([`${p} trava o chute!`, `Bloqueio de ${p} na hora certa.`, `${p} se joga na frente da bola!`], s) };
+        return { txt: pick([`…${p} trava!`, `…bloqueio de ${p} na hora certa.`, `…${p} se joga na frente da bola!`], s) };
       case 'drible':
-        return Math.abs(s) % 3 === 0 ? { txt: pick([`${p} passa por ${r} com categoria.`, `Drible de ${p} em cima de ${r}!`, `${p} deixa ${r} no chão!`, `Que lindo! ${p} dá um chapéu em ${r}!`, `${p} pedala e sai de ${r}.`], s) } : null;
+        return Math.abs(s) % 3 === 0 ? { txt: pick([`${p} passa por ${r} com categoria.`, `Drible de ${p} em cima de ${r}!`, `${p} deixa ${r} no chão!`, `Que lindo! ${p} dá um chapéu em ${r}!`, `${p} pedala e sai de ${r}.`], s), menor: true } : null;
       case 'desarme':
-        return Math.abs(s) % 4 === 0 ? { txt: pick([`${p} desarma ${r}.`, `Bote certeiro de ${p}.`, `${p} rouba a bola de ${r}.`], s) } : null;
+        return Math.abs(s) % 4 === 0 ? { txt: pick([`${p} desarma ${r}.`, `Bote certeiro de ${p}.`, `${p} rouba a bola de ${r}.`], s), menor: true } : null;
       case 'falta': {
         const perigosa = this.dist({ ...e, tm: e.tm === 0 ? 1 : 0 }) < 26;
-        return { txt: perigosa ? pick([`Falta de ${p} em ${r}, em posição perigosa!`, `${p} derruba ${r} na entrada da área!`], s) : pick([`Falta de ${p} em ${r}.`, `${p} para ${r} com falta.`, `Jogo parado: falta em ${r}.`], s) };
+        return { txt: perigosa ? pick([`Falta de ${p} em ${r}, em posição perigosa!`, `${p} derruba ${r} na entrada da área!`], s) : pick([`Falta de ${p} em ${r}.`, `${p} para ${r} com falta.`, `Jogo parado: falta em ${r}.`], s), menor: !perigosa };
       }
       case 'amarelo':
         return { txt: pick([`Cartão amarelo para ${p}.`, `${p} recebe o amarelo.`, `Amarelo para ${p}, que reclama muito.`], s), destaque: 'cartao' };
       case 'vermelho':
         return { txt: pick([`Cartão vermelho! ${p} está expulso!`, `VERMELHO! ${p} vai mais cedo para o chuveiro!`], s), destaque: 'cartao' };
       case 'escanteio':
-        return { txt: pick([`Escanteio para o ${T}.`, `Bola na linha de fundo: escanteio.`, `${T} vai cobrar o escanteio.`], s) };
+        return { txt: pick([`Escanteio para o ${T}.`, `Bola na linha de fundo: escanteio.`, `${T} vai cobrar o escanteio.`], s), menor: true };
       case 'penalti':
         return { txt: pick([`PÊNALTI para o ${T}! ${p} vai para a cobrança.`, `O árbitro aponta a marca da cal! ${p} vai bater.`], s), destaque: 'chance' };
       case 'impedimento':
-        return { txt: pick([`Impedimento de ${r}.`, `Bandeira levantada: ${r} estava adiantado.`], s) };
+        return { txt: pick([`Impedimento de ${r}.`, `Bandeira levantada: ${r} estava adiantado.`], s), menor: true };
       case 'cruzamento':
-        return Math.abs(s) % 2 === 0 ? { txt: pick([`${p} cruza na área.`, `${p} levanta na área!`, `Cruzamento de ${p} procurando ${r || 'o atacante'}.`], s) } : null;
+        return Math.abs(s) % 2 === 0 ? { txt: pick([`${p} cruza na área.`, `${p} levanta na área!`, `Cruzamento de ${p} procurando ${r || 'o atacante'}.`], s), menor: true } : null;
       case 'substituicao':
         return { txt: `Substituição no ${T}: sai ${r}, entra ${p}.`, destaque: 'info' };
       case 'lesao':
@@ -137,11 +156,11 @@ export class Narrador {
       case 'tatica':
         return { txt: `${T} muda a postura em campo.`, destaque: 'info' };
       case 'passe_longo':
-        return Math.abs(s) % 5 === 0 ? { txt: pick([`Lançamento de ${p} para ${r}.`, `${p} vira o jogo para ${r}.`, `Bola longa de ${p} procurando ${r}.`], s) } : null;
+        return Math.abs(s) % 5 === 0 ? { txt: pick([`Lançamento de ${p} para ${r}.`, `${p} vira o jogo para ${r}.`, `Bola longa de ${p} procurando ${r}.`], s), menor: true } : null;
       case 'interceptacao':
-        return Math.abs(s) % 6 === 0 && p ? { txt: pick([`${p} intercepta.`, `${p} lê a jogada e corta.`], s) } : null;
+        return Math.abs(s) % 6 === 0 && p ? { txt: pick([`${p} intercepta.`, `${p} lê a jogada e corta.`], s), menor: true } : null;
       case 'afastamento':
-        return Math.abs(s) % 4 === 0 && p ? { txt: pick([`${p} afasta o perigo.`, `${p} manda para longe!`, `Chutão de ${p} para aliviar.`], s) } : null;
+        return Math.abs(s) % 4 === 0 && p ? { txt: pick([`${p} afasta o perigo.`, `${p} manda para longe!`, `Chutão de ${p} para aliviar.`], s), menor: true } : null;
       case 'conducao':
       case 'passe':
         return this.comentario(e, s);
@@ -202,7 +221,7 @@ export class Narrador {
     const atras = (e.tm === 0 && a < b) || (e.tm === 1 && b < a);
     if (atras) return { txt: pick([`${T} precisa reagir e vai para cima.`, `${T} busca o empate com a bola no pé.`], s) };
     const linhas = [`${T} troca passes com paciência.`, `${p} comanda a jogada pelo meio.`, `Boa movimentação do ${T}.`, `${T} gira a bola procurando espaço.`, `${p} pede a bola e organiza.`];
-    return { txt: pick(linhas, s) };
+    return { txt: pick(linhas, s), menor: true };
   }
 }
 
