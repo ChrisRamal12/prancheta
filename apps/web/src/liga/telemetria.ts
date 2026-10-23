@@ -7,6 +7,14 @@ import { useLiga } from './ligaStore';
  * carregado depois que a tela abriu — quem joga solo não espera por ele na abertura do site.
  */
 const configurado = !!import.meta.env.VITE_SUPABASE_URL && !!import.meta.env.VITE_SUPABASE_ANON_KEY;
+/** Testes automáticos (navegador controlado) não entram no painel, salvo o teste do próprio painel. */
+const robo = () => {
+  try {
+    return navigator.webdriver && localStorage.getItem('prancheta-e2e-telemetria') !== '1';
+  } catch {
+    return navigator.webdriver;
+  }
+};
 const cliente = () => import('./supabase').then((m) => m.supabase);
 
 /** Id aleatório deste navegador (conta acessos sem precisar de login, inclusive no modo solo). */
@@ -29,7 +37,7 @@ export function usePresenca(): void {
   const { pathname } = useLocation();
   const liga = useLiga((s) => s.liga?.id ?? null);
   useEffect(() => {
-    if (!configurado) return;
+    if (!configurado || robo()) return;
     const enviar = () => {
       if (document.visibilityState !== 'visible') return;
       void cliente()
@@ -74,7 +82,7 @@ const ultimoEnvio = new Map<string, number>();
  * No máximo um envio a cada 5 minutos por carreira; erros são ignorados (não atrapalham o jogo).
  */
 export function reportarSolo(slot: string, dados: ResumoSolo, forcar = false): void {
-  if (!configurado) return;
+  if (!configurado || robo()) return;
   const agora = Date.now();
   if (!forcar && agora - (ultimoEnvio.get(slot) ?? 0) < 5 * 60_000) return;
   ultimoEnvio.set(slot, agora);

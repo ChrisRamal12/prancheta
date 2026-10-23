@@ -30,6 +30,7 @@ test('admin geral: online, usuários, ficha com ligas e redefinir senha', async 
   // um treinador com liga, para aparecer no painel
   const nomeLiga = `Admin E2E ${Date.now().toString(36)}`;
   const t = await novoTreinador(browser, 'Treinador Painel');
+  await t.evaluate(() => localStorage.setItem('prancheta-e2e-telemetria', '1')); // precisa aparecer online
   await t.getByRole('button', { name: 'Nova liga' }).click();
   await t.getByLabel('Nome da liga').fill(nomeLiga);
   await t.getByRole('checkbox', { name: 'Aparecer no lobby (qualquer um pode achar e entrar)' }).uncheck();
@@ -39,6 +40,8 @@ test('admin geral: online, usuários, ficha com ligas e redefinir senha', async 
   // e uma carreira solo (sem conta): o resumo vai para o painel ao salvar
   const tecnicoSolo = `Solo ${Date.now().toString(36)}`;
   const solo = await (await browser.newContext()).newPage();
+  // testes não mandam resumo ao painel; este liga de propósito
+  await solo.addInitScript(() => localStorage.setItem('prancheta-e2e-telemetria', '1'));
   await solo.goto('/');
   await solo.getByText('Novo jogo solo').click();
   await solo.getByPlaceholder('Ex.: Professor Pardal').fill(tecnicoSolo);
