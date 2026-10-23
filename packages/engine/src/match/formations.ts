@@ -38,6 +38,17 @@ export function normalizarPosicoes(lista: unknown): Slot[] | undefined {
   });
 }
 
+/** Desenho sem a bola vindo da interface: 11 pontos, goleiro no gol, dentro do campo. */
+export function normalizarSemBola(lista: unknown): { x: number; y: number }[] | undefined {
+  if (!Array.isArray(lista) || lista.length !== 11) return undefined;
+  return lista.map((p, i) => {
+    if (i === 0) return { x: 4, y: 34 };
+    const x = Math.min(98, Math.max(8, Number((p as Slot)?.x) || 30));
+    const y = Math.min(65, Math.max(3, Number((p as Slot)?.y) || 34));
+    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  });
+}
+
 const B4: Slot[] = [
   { pos: 'GOL', x: 4, y: 34 },
   { pos: 'LE', x: 28, y: 9 },

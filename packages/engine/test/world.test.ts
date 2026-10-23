@@ -90,8 +90,20 @@ describe('mundo', () => {
     const a = new MatchSim(structuredClone(input)).runToEnd();
     const b = new MatchSim(structuredClone(input)).runToEnd();
     expect([a.res.gc, a.res.gf, a.eventos.length]).toEqual([b.res.gc, b.res.gf, b.eventos.length]);
+    // desenho sem a bola: salvo normalizado (goleiro fixo) e a partida segue determinística
+    const sem = FORMACOES[t.formacao].map((x) => ({ x: x.x - 10, y: x.y }));
+    sem[3] = { x: 999, y: -5 };
+    expect(aplicarComando(w, { seq: 4, humano: 'u1', cmd: { tipo: 'tatica', alvo: 'clube', tatica: { ...w.clubs[clube].tatica, posicoesSem: sem } } }).ok).toBe(true);
+    const ps = w.clubs[clube].tatica.posicoesSem!;
+    expect(ps[0]).toEqual({ x: 4, y: 34 });
+    expect(ps[3]).toEqual({ x: 98, y: 3 });
+    const input2 = montarInput(w, f);
+    const c1 = new MatchSim(structuredClone(input2)).runToEnd();
+    const c2 = new MatchSim(structuredClone(input2)).runToEnd();
+    expect([c1.res.gc, c1.res.gf, c1.eventos.length]).toEqual([c2.res.gc, c2.res.gf, c2.eventos.length]);
     // trocar de formação volta às âncoras da formação
-    aplicarComando(w, { seq: 3, humano: 'u1', cmd: { tipo: 'tatica', alvo: 'clube', tatica: { ...w.clubs[clube].tatica, formacao: '4-4-2', posicoes: undefined } } });
+    aplicarComando(w, { seq: 3, humano: 'u1', cmd: { tipo: 'tatica', alvo: 'clube', tatica: { ...w.clubs[clube].tatica, formacao: '4-4-2', posicoes: undefined, posicoesSem: undefined } } });
     expect(w.clubs[clube].tatica.posicoes).toBeUndefined();
+    expect(w.clubs[clube].tatica.posicoesSem).toBeUndefined();
   });
 });

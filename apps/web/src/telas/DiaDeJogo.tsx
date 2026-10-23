@@ -78,6 +78,7 @@ export function DiaDeJogo({
     if (p.formacao) {
       nova.papeis = FORMACOES[p.formacao].map(() => 'padrao' as Papel);
       delete nova.posicoes;
+      delete nova.posicoesSem;
     }
     await comando({ tipo: 'tatica', alvo, tatica: nova }, { silencioso: true });
     // nova formação: escalação automática para as novas vagas (dá para ajustar na Tática)

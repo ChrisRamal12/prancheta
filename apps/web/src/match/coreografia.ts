@@ -180,6 +180,11 @@ export class Coreografia {
           if ((s.pos === 'LD' || s.pos === 'LE') && ballF > 52 && Math.sign(s.y - 34) === Math.sign(ballFy - 34)) fx += 14 * (0.5 + ciclo * 0.5);
           // pontas abrem o campo, meias se aproximam de quem tem a bola
           if (s.pos === 'MEI' || s.pos === 'MC') fy += (ballFy - fy) * 0.15;
+        } else if (tat.posicoesSem?.[i]) {
+          // desenho sem a bola feito pelo técnico, deslizando para o lado da bola
+          const sem = tat.posicoesSem[i];
+          fx = sem.x * 0.8 + ballF * 0.22 - 2;
+          fy = 34 + (sem.y - 34) * 0.86 + (ballFy - 34) * 0.3;
         } else {
           const drop = (2 - tat.linha) * 5 + (3 - tat.mentalidade) * 2;
           fx = s.x * 0.64 + ballF * 0.34 - drop - 4;

@@ -206,6 +206,8 @@ export interface Tatica {
    * A função de cada um (ZAG, VOL, MEI…) vem da zona do campo; o índice 0 é sempre o goleiro.
    */
   posicoes?: { pos: Pos; x: number; y: number }[];
+  /** desenho sem a bola (onde cada vaga se posiciona para defender); a função continua a de `posicoes`/formação */
+  posicoesSem?: { x: number; y: number }[];
   /** substituições automáticas (para humanos ausentes / H×H) */
   subsAuto: boolean;
 }

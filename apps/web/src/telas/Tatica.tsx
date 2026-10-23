@@ -87,11 +87,17 @@ function posicaoNoQuadro(s: { pos: string; x: number; y: number }, papel: Papel 
 }
 
 /** Campinho (vertical, atacando para cima) → referencial do time: x 0 = própria meta → 105; y 0 = esquerda → 68. */
-function paraCampo(el: HTMLElement, clientX: number, clientY: number): { x: number; y: number } {
+function paraCampo(el: HTMLElement, clientX: number, clientY: number, xMin = 14): { x: number; y: number } {
   const r = el.getBoundingClientRect();
   const left = ((clientX - r.left) / r.width) * 100;
   const top = ((clientY - r.top) / r.height) * 100;
-  return { x: Math.max(14, Math.min(98, ((100 - 4 - top) * 105) / 92)), y: Math.max(3, Math.min(65, (left / 100) * 68)) };
+  return { x: Math.max(xMin, Math.min(98, ((100 - 4 - top) * 105) / 92)), y: Math.max(3, Math.min(65, (left / 100) * 68)) };
+}
+
+/** Fora de posição: a função da vaga não é a dele (nem secundária) e o overall cai 3 ou mais. */
+function foraDePosicao(j: JogTat | undefined, pos: string): boolean {
+  if (!j || pos === j.pos || j.posSec.includes(pos as JogTat['pos'])) return false;
+  return (j.porPos[j.pos] ?? j.ovr) - (j.porPos[pos] ?? j.ovr) >= 3;
 }
 
 export function Campo({
@@ -102,6 +108,7 @@ export function Campo({
   selecionado,
   onSlot,
   onMover,
+  onMoverSem,
   cores,
   tatica,
 }: {
@@ -114,16 +121,21 @@ export function Campo({
   onSlot: (i: number) => void;
   /** arrastar jogadores (como no Football Manager): só na vista "posições" */
   onMover?: (i: number, x: number, y: number) => void;
+  /** arrastar o desenho sem a bola (recebe as 11 posições já com a mudança) */
+  onMoverSem?: (lista: { x: number; y: number }[]) => void;
   cores: [string, string];
-  tatica?: Pick<TaticaT, 'mentalidade' | 'linha' | 'largura' | 'papeis'>;
+  tatica?: Pick<TaticaT, 'mentalidade' | 'linha' | 'largura' | 'papeis' | 'posicoesSem'>;
 }) {
   const slots = slotsProp ?? FORMACOES[formacao];
-  const [vista, setVista] = useState<'posicoes' | 'com' | 'sem'>(onMover ? 'posicoes' : 'com');
-  const comBola = vista !== 'sem';
+  const [vista, setVista] = useState<'com' | 'sem'>('com');
+  const comBola = vista === 'com';
+  const editavel = comBola ? !!onMover : !!onMoverSem;
+  // sem a bola: o desenho salvo ou, sem ele, a prévia pelos papéis e instruções (ponto de partida para arrastar)
+  const semBola = slots.map((s, i) => tatica?.posicoesSem?.[i] ?? (tatica ? posicaoNoQuadro(s, tatica.papeis[i], tatica, false) : s));
   const caixa = useRef<HTMLDivElement>(null);
   const [arrasto, setArrasto] = useState<{ i: number; x: number; y: number; sx: number; sy: number; moveu: boolean } | null>(null);
   const ignorarClique = useRef(false);
-  const podeArrastar = !!onMover && vista === 'posicoes';
+  const podeArrastar = editavel;
   // durante o arrasto, ouve o ponteiro na janela inteira (o dedo pode sair de cima do botão)
   const arrastoRef = useRef(arrasto);
   arrastoRef.current = arrasto;
@@ -134,13 +146,14 @@ export function Campo({
       const a = arrastoRef.current;
       if (!a || !caixa.current) return;
       const moveu = a.moveu || Math.hypot(e.clientX - a.sx, e.clientY - a.sy) > 6;
-      if (moveu) setArrasto({ ...a, ...paraCampo(caixa.current, e.clientX, e.clientY), moveu });
+      if (moveu) setArrasto({ ...a, ...paraCampo(caixa.current, e.clientX, e.clientY, comBola ? 14 : 8), moveu });
     };
     const soltar = () => {
       const a = arrastoRef.current;
       if (a?.moveu) {
         ignorarClique.current = true;
-        onMover?.(a.i, a.x, a.y);
+        if (comBola) onMover?.(a.i, a.x, a.y);
+        else onMoverSem?.(semBola.map((q, k) => (k === a.i ? { x: a.x, y: a.y } : { x: q.x, y: q.y })));
       }
       setArrasto(null);
     };
@@ -152,7 +165,8 @@ export function Campo({
       window.removeEventListener('pointerup', soltar);
       window.removeEventListener('pointercancel', soltar);
     };
-  }, [ativo, onMover]);
+    // semBola é recalculado a cada render; o efeito só precisa existir enquanto o arrasto dura
+  }, [ativo, onMover, onMoverSem, comBola]);
   return (
     <div ref={caixa} className="relative mx-auto aspect-[68/100] w-full max-w-md touch-pan-y select-none overflow-hidden rounded-2xl border border-white/10" style={{ background: 'repeating-linear-gradient(0deg, #1f6b3f 0 8%, #1b623a 8% 16%)' }}>
       <svg viewBox="0 0 68 100" className="absolute inset-0 h-full w-full" aria-hidden>
@@ -165,7 +179,7 @@ export function Campo({
           <rect x="14" y="83" width="40" height="15" />
           <rect x="24" y="92.5" width="20" height="5.5" />
         </g>
-        {arrasto?.moveu && (
+        {arrasto?.moveu && comBola && (
           // zonas de função enquanto arrasta: defesa, volância, meio, meia e ataque; laterais e pontas pelos lados
           <g stroke="rgba(255,212,0,.45)" strokeWidth=".3" strokeDasharray="1 1">
             {[33, 46, 62, 77].map((x) => (
@@ -180,9 +194,8 @@ export function Campo({
         <div className="absolute left-2 top-2 z-10 flex overflow-hidden rounded-lg border border-white/15 bg-black/45 text-[11px] font-semibold" role="group" aria-label="Vista do campinho">
           {(
             [
-              ...(onMover ? ([['posicoes', '✥ posições']] as const) : []),
-              ['com', 'com a bola'],
-              ['sem', 'sem a bola'],
+              ['com', `${onMover ? '✥ ' : ''}com a bola`],
+              ['sem', `${onMoverSem ? '✥ ' : ''}sem a bola`],
             ] as const
           ).map(([v, t]) => (
             <button key={v} className={`px-2 py-1 ${vista === v ? 'bg-canario text-black' : 'text-white/80'}`} onClick={() => setVista(v)} aria-pressed={vista === v}>
@@ -195,8 +208,11 @@ export function Campo({
         const id = titulares[i];
         const j = id ? jogadores[id] : undefined;
         const arrastando = arrasto?.i === i && arrasto.moveu;
-        const q = arrastando ? arrasto : vista === 'posicoes' || !tatica ? s : posicaoNoQuadro(s, tatica.papeis[i], tatica, comBola);
-        const pos = arrastando ? posDaZona(arrasto.x, arrasto.y) : s.pos;
+        // com a bola: editável mostra a âncora (onde arrasta); só leitura mostra a prévia pelos papéis
+        const q = arrastando ? arrasto : comBola ? (onMover || !tatica ? s : posicaoNoQuadro(s, tatica.papeis[i], tatica, true)) : semBola[i];
+        // a função vem da posição com a bola; sem a bola ela não muda
+        const pos = arrastando && comBola ? posDaZona(arrasto.x, arrasto.y) : s.pos;
+        const fora = foraDePosicao(j, pos);
         const left = (q.y / 68) * 100;
         const top = 100 - (q.x / 105) * 92 - 4;
         const v = j ? (j.porPos[pos] ?? j.ovr) : 0;
@@ -214,13 +230,14 @@ export function Campo({
             onPointerDown={(e) => {
               if (!arrastavel) return;
               e.preventDefault();
-              setArrasto({ i, x: s.x, y: s.y, sx: e.clientX, sy: e.clientY, moveu: false });
+              setArrasto({ i, x: q.x, y: q.y, sx: e.clientX, sy: e.clientY, moveu: false });
             }}
             className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center transition ${selecionado === i ? 'scale-110' : ''} ${arrastavel ? 'cursor-grab touch-none active:cursor-grabbing' : ''} ${arrastando ? 'z-20 scale-110' : ''}`}
             style={{ left: `${left}%`, top: `${top}%`, transition: arrastando ? 'none' : 'left .45s ease, top .45s ease, transform .15s' }}
-            aria-label={`${pos}: ${j?.apelido ?? 'vazio'}${arrastavel ? ' (arraste para mudar a posição)' : ''}`}
+            aria-label={`${pos}: ${j?.apelido ?? 'vazio'}${fora ? ' (fora de posição)' : ''}${arrastavel ? ' (arraste para mudar a posição)' : ''}`}
+            title={fora && j ? `${j.apelido} é ${j.pos} e está jogando de ${pos}: rende ${j.porPos[pos] ?? j.ovr} em vez de ${j.porPos[j.pos] ?? j.ovr}` : undefined}
           >
-            <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : cores[1] }}>
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : fora ? '#ff8a3d' : cores[1], boxShadow: fora ? '0 0 0 2px rgba(255,138,61,.55)' : undefined }}>
               {j ? <Rosto id={j.asset ?? j.id} nac={j.nac} cores={cores} tamanho={38} /> : <span className="num text-sm font-bold" style={{ color: cores[1] }}>?</span>}
               {j && (
                 <span className="num absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/80 px-1 text-[11px] font-bold leading-tight" style={{ color: corOvr(v) }}>
@@ -228,8 +245,9 @@ export function Campo({
                 </span>
               )}
               {j && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border border-black/40" style={{ background: corCond(j.cond) }} />}
+              {fora && <span className="absolute -left-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#ff8a3d] text-[10px] font-black text-black">!</span>}
             </span>
-            <span className={`mt-1.5 max-w-full truncate rounded px-1 text-[10px] font-semibold leading-tight ${arrastando ? 'bg-canario text-black' : 'bg-black/55 text-white'}`}>{arrastando || vista === 'posicoes' ? `${pos} · ${j?.apelido ?? ''}` : (j?.apelido ?? s.pos)}</span>
+            <span className={`mt-1.5 max-w-full truncate rounded px-1 text-[10px] font-semibold leading-tight ${arrastando ? 'bg-canario text-black' : fora ? 'bg-[#ff8a3d] text-black' : 'bg-black/55 text-white'}`}>{`${pos} · ${j?.apelido ?? ''}`}</span>
           </button>
         );
       })}
@@ -412,7 +430,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   // aplica a formação já com escalação automática (o motor escolhe os melhores para cada vaga)
   async function usarFormacao(formacao: Formacao) {
     if (!t) return;
-    await comando({ tipo: 'tatica', alvo, tatica: { ...t, formacao, papeis: FORMACOES[formacao].map(() => 'padrao' as Papel), posicoes: undefined } }, { silencioso: true });
+    await comando({ tipo: 'tatica', alvo, tatica: { ...t, formacao, papeis: FORMACOES[formacao].map(() => 'padrao' as Papel), posicoes: undefined, posicoesSem: undefined } }, { silencioso: true });
     await comando({ tipo: 'escalacao', alvo, escalacao: { titulares: [], reservas: [] } }, { silencioso: true });
     setMudou(false);
     useJogo.getState().avisar(`Formação ${NOMES_FORMACAO[formacao]} aplicada com escalação automática.`, 'ok');
@@ -486,7 +504,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
               </div>
             );
           })()}
-          <select className="campo-input mb-2" value={t.formacao} onChange={(e) => upd({ formacao: e.target.value as Formacao, papeis: FORMACOES[e.target.value as Formacao].map(() => 'padrao'), posicoes: undefined })}>
+          <select className="campo-input mb-2" value={t.formacao} onChange={(e) => upd({ formacao: e.target.value as Formacao, papeis: FORMACOES[e.target.value as Formacao].map(() => 'padrao'), posicoes: undefined, posicoesSem: undefined })}>
             {(Object.keys(FORMACOES) as Formacao[]).map((f) => (
               <option key={f} value={f}>
                 {NOMES_FORMACAO[f]}
@@ -501,14 +519,32 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
             selecionado={sel}
             onSlot={clicarSlot}
             onMover={(i, x, y) => upd({ posicoes: normalizarPosicoes(slots.map((s, k) => (k === i ? { pos: s.pos, x, y } : s))) })}
+            onMoverSem={(lista) => upd({ posicoesSem: lista })}
             cores={dados.time.cores}
             tatica={t}
           />
-          {t.posicoes && (
-            <button className="btn btn-fantasma mt-1 w-full text-xs" onClick={() => upd({ posicoes: undefined })}>
-              ↺ Voltar às posições do {NOMES_FORMACAO[t.formacao]}
-            </button>
+          {(t.posicoes || t.posicoesSem) && (
+            <div className="mt-1 flex flex-wrap justify-center gap-1">
+              {t.posicoes && (
+                <button className="btn btn-fantasma text-xs" onClick={() => upd({ posicoes: undefined })}>
+                  ↺ Com a bola: posições do {NOMES_FORMACAO[t.formacao]}
+                </button>
+              )}
+              {t.posicoesSem && (
+                <button className="btn btn-fantasma text-xs" onClick={() => upd({ posicoesSem: undefined })}>
+                  ↺ Sem a bola: desenho automático
+                </button>
+              )}
+            </div>
           )}
+          {(() => {
+            const fora = slots.map((s, i) => ({ j: porId[esc.titulares[i]], pos: s.pos })).filter((x) => foraDePosicao(x.j, x.pos));
+            return fora.length ? (
+              <p className="mt-1 rounded-lg bg-[#ff8a3d]/15 px-3 py-1.5 text-center text-xs text-[#ffb37a]">
+                ⚠ Fora de posição: {fora.map((x) => `${x.j!.apelido} (${x.j!.pos} jogando de ${x.pos})`).join(', ')}
+              </p>
+            ) : null;
+          })()}
           <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque numa sugestão, em outra posição para trocar ou no elenco abaixo.` : 'Toque num jogador para ver substitutos da mesma posição.'}</p>
           {sel !== null && (
             <div className="surgir rolagem-fina fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 max-h-[40dvh] overflow-y-auto rounded-xl border border-canario/40 bg-[#1f1d0a] p-3 shadow-2xl lg:static lg:z-auto lg:mt-3 lg:max-h-none lg:bg-canario-suave lg:shadow-none">

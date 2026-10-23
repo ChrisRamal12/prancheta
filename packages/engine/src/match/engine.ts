@@ -1,7 +1,7 @@
 import { Rng } from '../core/rng';
 import { clamp, dexp } from '../core/math';
 import { A, type MatchResult, type MatchStats, type Pos, type Tatica } from '../types';
-import { FORMACOES, normalizarPosicoes, slotsDe, type Slot } from './formations';
+import { FORMACOES, normalizarPosicoes, normalizarSemBola, slotsDe, type Slot } from './formations';
 import type {
   AcaoAtleta,
   MomentoAtleta,
@@ -283,10 +283,17 @@ export class MatchSim {
         else if (papel === 'ponta_aberto') fy += lado * 3;
       }
     } else {
-      const drop = (2 - T.tatica.linha) * 5 + (3 - T.tatica.mentalidade) * 2;
-      fx = s.x * 0.7 + ballF * 0.26 - drop - 4;
-      fy = 34 + (s.y - 34) * 0.78 + (ballFy - 34) * 0.25;
-      if (T.tatica.papeis[slotIdx] === 'lateral_apoio') fx += 2;
+      const sem = T.tatica.posicoesSem?.[slotIdx];
+      if (sem) {
+        // desenho sem a bola feito pelo técnico: a âncora já é a posição defensiva (só acompanha a bola)
+        fx = sem.x * 0.8 + ballF * 0.22 - 2;
+        fy = 34 + (sem.y - 34) * 0.86 + (ballFy - 34) * 0.22;
+      } else {
+        const drop = (2 - T.tatica.linha) * 5 + (3 - T.tatica.mentalidade) * 2;
+        fx = s.x * 0.7 + ballF * 0.26 - drop - 4;
+        fy = 34 + (s.y - 34) * 0.78 + (ballFy - 34) * 0.25;
+        if (T.tatica.papeis[slotIdx] === 'lateral_apoio') fx += 2;
+      }
     }
     fx = clamp(fx, 1, W - 1);
     fy = clamp(fy, 1, H - 1);
@@ -1338,9 +1345,15 @@ export class MatchSim {
       this.substituir(cmd.time, cmd.sai, cmd.entra);
     } else if (cmd.tipo === 'tatica') {
       const nova = { ...T.tatica, ...cmd.tatica };
+      // desenho sem a bola (só muda onde cada vaga defende)
+      if ('posicoesSem' in cmd.tatica) {
+        nova.posicoesSem = normalizarSemBola(cmd.tatica.posicoesSem);
+        if (!nova.posicoesSem) delete nova.posicoesSem;
+      }
       if (cmd.tatica.formacao && cmd.tatica.formacao !== T.tatica.formacao) {
         // formação nova sem posições próprias: valem as âncoras da formação
         if (!cmd.tatica.posicoes) delete nova.posicoes;
+        if (!cmd.tatica.posicoesSem) delete nova.posicoesSem;
         this.mudarFormacao(cmd.time, slotsDe(nova));
         nova.papeis = cmd.tatica.papeis ?? FORMACOES[cmd.tatica.formacao].map(() => 'padrao');
       } else if (cmd.tatica.posicoes) {
