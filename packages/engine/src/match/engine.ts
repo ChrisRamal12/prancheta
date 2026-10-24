@@ -527,7 +527,10 @@ export class MatchSim {
         const gk = T.slots[i].pos === 'GOL';
         const res = p.mp.a[A.RES];
         // 90 minutos levam um jogador médio a ~70% (resistência e intensidade da tática mudam isso)
-        const drop = (dt / 60) * 0.4 * (1.55 - res / 100) * intens * (gk ? 0.3 : 1);
+        // idade: a partir dos 30 o fôlego acaba antes; até os 23 sobra gás
+        const idade = p.mp.idade ?? 26;
+        const fIdade = 1 + Math.max(0, idade - 29) * 0.04 - Math.max(0, 23 - idade) * 0.025;
+        const drop = (dt / 60) * 0.4 * (1.55 - res / 100) * intens * fIdade * (gk ? 0.3 : 1);
         p.cond = Math.max(5, p.cond - drop);
         // lesão
         const pl = (dt / 60) * 0.00009 * (1 + (100 - p.cond) / 35);

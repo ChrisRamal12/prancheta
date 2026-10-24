@@ -14,6 +14,8 @@ export interface MatchPlayer {
   temp: number; // temperamento 1-20
   pres: number; // pressão 1-20
   gk: boolean;
+  /** idade no dia do jogo (veteranos cansam mais rápido) */
+  idade?: number;
 }
 
 export interface TeamSheet {

@@ -276,8 +276,9 @@ export function forcaElenco(jogadores: Player[]): number {
   return top.reduce((a, b) => a + b, 0) / top.length;
 }
 
-export function matchPlayer(p: Player, num: number): MatchPlayer {
+export function matchPlayer(p: Player, num: number, dia?: number): MatchPlayer {
   return {
+    ...(dia !== undefined ? { idade: ageAt(p.nasc, dia) } : {}),
     id: p.id,
     nome: p.apelido,
     num,
@@ -293,12 +294,12 @@ export function matchPlayer(p: Player, num: number): MatchPlayer {
   };
 }
 
-export function sheetBase(id: string, nome: string, sigla: string, cores: [string, string], tatica: Tatica, esc: Escalacao, jogadores: Player[], ia: boolean, entrosamento: number): TeamSheet {
+export function sheetBase(id: string, nome: string, sigla: string, cores: [string, string], tatica: Tatica, esc: Escalacao, jogadores: Player[], ia: boolean, entrosamento: number, dia?: number): TeamSheet {
   const js: Record<string, MatchPlayer> = {};
   const ordem = [...esc.titulares, ...esc.reservas];
   ordem.forEach((pid, i) => {
     const p = jogadores.find((x) => x.id === pid);
-    if (p) js[pid] = matchPlayer(p, i + 1);
+    if (p) js[pid] = matchPlayer(p, i + 1, dia);
   });
   return { id, nome, sigla, cores, tatica, escalacao: esc, jogadores: js, ia, entrosamento };
 }

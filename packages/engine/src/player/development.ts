@@ -137,7 +137,10 @@ export function atualizacaoDiaria(w: WorldState, rng: Rng): void {
       continue;
     }
     // ~5 a 6 por dia num clube médio: quem joga 90 minutos (≈ 70) leva 4 a 5 dias para voltar inteiro
-    const recup = 2.8 + med * 0.25 + (club?.treino === 'recuperacao' ? 2.5 : 0) + (club ? club.est.ct * 0.12 : 0);
+    // jovem recupera mais rápido; depois dos 29 cada ano a mais pesa
+    const idade = ageAt(p.nasc, w.dia);
+    const fIdade = 1 + Math.max(0, 24 - idade) * 0.025 - Math.max(0, idade - 29) * 0.045;
+    const recup = (2.8 + med * 0.25 + (club?.treino === 'recuperacao' ? 2.5 : 0) + (club ? club.est.ct * 0.12 : 0)) * Math.max(0.55, fIdade);
     p.cond = Math.min(100, p.cond + recup);
     if (p.ritmo > 35) p.ritmo -= 0.35;
     p.moral += (62 - p.moral) * 0.01;

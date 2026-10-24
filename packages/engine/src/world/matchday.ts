@@ -93,7 +93,7 @@ export function montarFicha(w: WorldState, f: Fixture, time: string, casa: boole
     esc = escalarAuto(jogadores, form, poupar);
   }
   const entrosamento = comp.selecoes ? 0.85 : 1;
-  return sheetBase(time, info.nome, info.sigla, info.cores, tatica, esc, jogadores, !humano, entrosamento);
+  return sheetBase(time, info.nome, info.sigla, info.cores, tatica, esc, jogadores, !humano, entrosamento, f.dia);
 }
 
 export function montarInput(w: WorldState, f: Fixture, eventos = false, somenteLeitura = false): MatchInput {
