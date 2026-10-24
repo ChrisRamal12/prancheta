@@ -16,8 +16,8 @@ export const NOVIDADES: Atualizacao[] = [
     titulo: 'Disputa mais justa e cansaço de verdade',
     itens: [
       { area: 'Placar', texto: 'Menos goleadas absurdas: quem abre dois gols de vantagem passa a administrar o jogo, o goleiro fraco não vira peneira e a forma do dia oscila menos. No Brasileirão simulado ficam ~2,3 gols por jogo e cerca de 1 em cada 4 termina empatado, como na vida real.' },
-      { area: 'Tática', texto: 'Empilhar atacantes não é mais fórmula mágica: com 5 atacantes ou menos de 3 defensores o time abre buracos atrás e a área fica congestionada. Vira uma aposta de risco: placar alto para os dois lados.' },
-      { area: 'Cansaço', texto: 'Os jogadores cansam de verdade: 90 minutos deixam o atleta em ~70% e ele leva de 4 a 5 dias para voltar inteiro. A idade pesa: depois dos 30 o fôlego acaba antes e a recuperação é mais lenta; até os 23 sobra gás. A Tática mostra a energia de cada titular no campinho e avisa quem está cansado: hora de rodar o elenco.' },
+      { area: 'Tática', texto: 'Empilhar atacantes não é mais fórmula mágica: com 5 atacantes, menos de 3 defensores ou jogadores amontoados no mesmo lugar, o time abre buracos atrás e a área fica congestionada. Ninguém mais fica plantado na pequena área: as posições livres vão até a altura do centroavante e quem se adianta demais cai no impedimento.' },
+      { area: 'Cansaço', texto: 'Os jogadores cansam de verdade: 90 minutos deixam o atleta em ~74% e ele volta a ~93% em 3 dias. A idade pesa: depois dos 30 o fôlego acaba antes e a recuperação é mais lenta; até os 23 sobra gás. A Tática mostra a energia de cada titular no campinho e avisa quem está cansado: hora de rodar o elenco.' },
     ],
   },
   {

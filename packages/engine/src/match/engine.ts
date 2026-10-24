@@ -409,22 +409,30 @@ export class MatchSim {
   /** Espaço que o time concede por atacar (mentalidade/linha/pressão altas); 0 quando joga retraído. */
   private exposicao(tm: 0 | 1): number {
     const t = this.teams[tm].tatica;
-    const { excessoAtaque, faltaDefesa } = this.desenho(tm);
-    // time desequilibrado (muitos atacantes, pouca defesa) deixa buracos atrás
-    return Math.max(0, (t.mentalidade - 3) * 0.6 + (t.linha - 2) * 0.6 + (t.pressao - 2) * 0.3) + excessoAtaque * 0.7 + faltaDefesa * 0.9;
+    const { excessoAtaque, faltaDefesa, aglomerados } = this.desenho(tm);
+    // time desequilibrado (muitos atacantes, pouca defesa, gente amontoada) deixa buracos atrás
+    return Math.max(0, (t.mentalidade - 3) * 0.6 + (t.linha - 2) * 0.6 + (t.pressao - 2) * 0.3) + excessoAtaque * 0.7 + faltaDefesa * 0.9 + Math.min(4, aglomerados * 0.5);
   }
 
   /** Quantos atacantes passam de 4 e quantos defensores faltam para 3, no desenho atual (posições livres inclusive). */
-  private desenho(tm: 0 | 1): { excessoAtaque: number; faltaDefesa: number } {
+  private desenho(tm: 0 | 1): { excessoAtaque: number; faltaDefesa: number; aglomerados: number } {
     const T = this.teams[tm];
     let ata = 0;
     let def = 0;
+    let aglomerados = 0;
     T.slots.forEach((s, i) => {
       if (!T.campo[i]) return;
       if (s.pos === 'ATA' || s.pos === 'PD' || s.pos === 'PE' || s.pos === 'MEI') ata++;
       else if (s.pos === 'ZAG' || s.pos === 'LD' || s.pos === 'LE') def++;
+      // pares de jogadores de linha empilhados (menos de 6 m entre as âncoras)
+      if (s.pos === 'GOL') return;
+      for (let k = i + 1; k < T.slots.length; k++) {
+        const o = T.slots[k];
+        if (!T.campo[k] || o.pos === 'GOL') continue;
+        if ((s.x - o.x) * (s.x - o.x) + (s.y - o.y) * (s.y - o.y) < 36) aglomerados++;
+      }
     });
-    return { excessoAtaque: Math.max(0, ata - 4), faltaDefesa: Math.max(0, 3 - def) };
+    return { excessoAtaque: Math.max(0, ata - 4), faltaDefesa: Math.max(0, 3 - def), aglomerados };
   }
 
   private distTo(tm: 0 | 1, id: string, x: number, y: number): number {
@@ -526,11 +534,11 @@ export class MatchSim {
         const p = T.ps[id];
         const gk = T.slots[i].pos === 'GOL';
         const res = p.mp.a[A.RES];
-        // 90 minutos levam um jogador médio a ~70% (resistência e intensidade da tática mudam isso)
+        // 90 minutos levam um jogador médio a ~74% (resistência, idade e intensidade da tática mudam isso)
         // idade: a partir dos 30 o fôlego acaba antes; até os 23 sobra gás
         const idade = p.mp.idade ?? 26;
         const fIdade = 1 + Math.max(0, idade - 29) * 0.04 - Math.max(0, 23 - idade) * 0.025;
-        const drop = (dt / 60) * 0.4 * (1.55 - res / 100) * intens * fIdade * (gk ? 0.3 : 1);
+        const drop = (dt / 60) * 0.34 * (1.55 - res / 100) * intens * fIdade * (gk ? 0.3 : 1);
         p.cond = Math.max(5, p.cond - drop);
         // lesão
         const pl = (dt / 60) * 0.00009 * (1 + (100 - p.cond) / 35);
@@ -813,9 +821,11 @@ export class MatchSim {
     p = clamp(p, 0.3, 0.97);
 
     this.stats.passes[tm]++;
-    // impedimento em bolas longas para frente
-    if (longo && this.prog(tm, tx) > 0.7) {
-      const pImp = 0.07 + (opT.tatica.linha - 2) * 0.04;
+    // impedimento: bolas longas para frente e, em qualquer passe, recebedor plantado lá na frente
+    const ancoraRec = T.slots[T.ps[rec].slot]?.x ?? 0;
+    const plantado = Math.max(0, ancoraRec - 80) * 0.025;
+    if ((longo && this.prog(tm, tx) > 0.7) || (plantado > 0 && this.prog(tm, tx) > 0.75)) {
+      const pImp = (longo ? 0.07 : 0.02) + (opT.tatica.linha - 2) * 0.04 + plantado;
       if (this.rng.chance(pImp)) {
         this.stats.impedimentos[tm]++;
         this.emit('impedimento', tm, rec, this.bx, this.by, { x2: tx, y2: ty, r: rec });
@@ -1170,7 +1180,8 @@ export class MatchSim {
     const ang = 1 - clamp((dy - 5) / 30, 0, 0.75);
     let xg = 1.1 * dexp(-0.13 * dist) * ang;
     // área congestionada: mais de 4 atacantes se atrapalham
-    xg *= 1 - Math.min(0.3, this.desenho(tm).excessoAtaque * 0.09);
+    const dz = this.desenho(tm);
+    xg *= 1 - Math.min(0.45, dz.excessoAtaque * 0.09 + dz.aglomerados * 0.06);
     // quem já ganha com folga relaxa na finalização
     const folga = this.placar[tm] - this.placar[op];
     if (folga >= 2) xg *= Math.max(0.6, 1 - (folga - 1) * 0.13);

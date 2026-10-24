@@ -22,15 +22,19 @@ export function posDaZona(x: number, y: number): Pos {
 
 /** Âncoras do time: as posições livres da tática ou as da formação. */
 export function slotsDe(t: Pick<Tatica, 'formacao' | 'posicoes'>): Slot[] {
-  return t.posicoes && t.posicoes.length === FORMACOES[t.formacao].length ? t.posicoes : FORMACOES[t.formacao];
+  // normaliza também o que já estava salvo (limites de campo mudaram depois de algumas táticas serem gravadas)
+  return (t.posicoes && t.posicoes.length === FORMACOES[t.formacao].length && normalizarPosicoes(t.posicoes)) || FORMACOES[t.formacao];
 }
+
+/** Profundidade máxima das posições livres: a do centroavante das formações (ninguém mora na pequena área). */
+export const X_MAX_POSICAO = 86;
 
 /** Valida posições vindas da interface: 11 vagas, goleiro fixo no gol, dentro do campo e função pela zona. */
 export function normalizarPosicoes(lista: unknown): Slot[] | undefined {
   if (!Array.isArray(lista) || lista.length !== 11) return undefined;
   return lista.map((p, i) => {
     if (i === 0) return { pos: 'GOL' as Pos, x: 4, y: 34 };
-    const x = Math.min(98, Math.max(14, Number((p as Slot)?.x) || 50));
+    const x = Math.min(X_MAX_POSICAO, Math.max(14, Number((p as Slot)?.x) || 50));
     const y = Math.min(65, Math.max(3, Number((p as Slot)?.y) || 34));
     const xr = Math.round(x * 10) / 10;
     const yr = Math.round(y * 10) / 10;
@@ -43,7 +47,7 @@ export function normalizarSemBola(lista: unknown): { x: number; y: number }[] | 
   if (!Array.isArray(lista) || lista.length !== 11) return undefined;
   return lista.map((p, i) => {
     if (i === 0) return { x: 4, y: 34 };
-    const x = Math.min(98, Math.max(8, Number((p as Slot)?.x) || 30));
+    const x = Math.min(80, Math.max(8, Number((p as Slot)?.x) || 30));
     const y = Math.min(65, Math.max(3, Number((p as Slot)?.y) || 34));
     return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
   });

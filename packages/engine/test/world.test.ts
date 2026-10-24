@@ -85,6 +85,8 @@ describe('mundo', () => {
     expect(salvo[1].pos).toBe('PE');
     expect(salvo[9].pos).toBe('ATA');
     expect(slotsDe(w.clubs[clube].tatica)[1].x).toBe(60);
+    // ninguém fica plantado na pequena área: a profundidade tem limite (mesmo em táticas salvas antes)
+    expect(slotsDe({ formacao: t.formacao, posicoes: pos.map((p, i) => (i === 9 ? { ...p, x: 99 } : p)) })[9].x).toBe(86);
     const f = Object.values(w.fixtures).find((x) => !x.res && (x.casa === clube || x.fora === clube) && !w.comps[x.comp].base)!;
     const input = montarInput(w, f);
     const a = new MatchSim(structuredClone(input)).runToEnd();
@@ -96,7 +98,7 @@ describe('mundo', () => {
     expect(aplicarComando(w, { seq: 4, humano: 'u1', cmd: { tipo: 'tatica', alvo: 'clube', tatica: { ...w.clubs[clube].tatica, posicoesSem: sem } } }).ok).toBe(true);
     const ps = w.clubs[clube].tatica.posicoesSem!;
     expect(ps[0]).toEqual({ x: 4, y: 34 });
-    expect(ps[3]).toEqual({ x: 98, y: 3 });
+    expect(ps[3]).toEqual({ x: 80, y: 3 });
     const input2 = montarInput(w, f);
     const c1 = new MatchSim(structuredClone(input2)).runToEnd();
     const c2 = new MatchSim(structuredClone(input2)).runToEnd();
