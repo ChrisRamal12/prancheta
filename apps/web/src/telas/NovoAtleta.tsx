@@ -163,7 +163,7 @@ export function NovoAtleta() {
           <section className="grid gap-3 sm:grid-cols-2">
             <button onClick={() => setRaiz(false)} aria-pressed={!raiz} className={`cartao p-4 text-left transition ${!raiz ? 'border-canario bg-canario-suave ring-2 ring-canario' : 'opacity-70 hover:opacity-100'}`}>
               <span className="titulo-placar block text-2xl">Escolher o clube</span>
-              <span className="text-sm text-giz-2">Você decide onde começa. O overall inicial depende do nível do elenco.</span>
+              <span className="text-sm text-giz-2">Você decide onde começa. Todo mundo começa com overall 58: em clube grande é mais difícil ganhar espaço.</span>
             </button>
             <button onClick={() => setRaiz(true)} aria-pressed={raiz} className={`cartao p-4 text-left transition ${raiz ? 'border-canario bg-canario-suave ring-2 ring-canario' : 'opacity-70 hover:opacity-100'}`}>
               <span className="titulo-placar block text-2xl">🌱 Modo raiz</span>

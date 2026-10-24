@@ -162,7 +162,8 @@ export function linhaJogador(w: WorldState, p: Player, meuClube?: Club): LinhaJo
   if (proprio) {
     // o próprio clube vê uma estimativa do potencial conforme o scouting
     const margem = Math.max(2, 12 - (meuClube?.est.scout ?? 5));
-    pot = idade <= 25 ? [Math.round(Math.max(o, p.pot - margem)), Math.round(Math.min(99, p.pot + margem / 2))] : null;
+    // o atleta humano (carreira de jogador) não vê o próprio teto: descobre jogando
+    pot = idade <= 25 && p.confTec === undefined ? [Math.round(Math.max(o, p.pot - margem)), Math.round(Math.min(99, p.pot + margem / 2))] : null;
   } else if (meuClube) {
     const r = relatorio(w, meuClube, p);
     o = Math.round((r.overall[0] + r.overall[1]) / 2);

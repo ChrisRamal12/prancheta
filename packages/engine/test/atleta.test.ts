@@ -22,6 +22,8 @@ describe('carreira de jogador (beta)', () => {
     const clube = w.clubs[p.clube!];
     expect(clube.elenco).toContain(pid);
     expect(p.base).toBeUndefined();
+    // todo mundo começa com 58, qualquer que seja o clube
+    expect(Math.round(ratingAt(p.a, p.pos))).toBe(58);
     expect(p.pot).toBeGreaterThan(ratingAt(p.a, p.pos) + 15);
     expect(p.confTec).toBe(45);
     expect(w.humans.u1.coach).toBe('');

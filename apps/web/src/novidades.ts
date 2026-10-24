@@ -19,7 +19,8 @@ export const NOVIDADES: Atualizacao[] = [
       { area: 'Ao vivo', texto: 'Durante a partida aparece a sua nota em tempo real, seus gols e assistências.' },
       { area: 'Pós-jogo', texto: 'Depois de cada jogo, o painel mostra a sua nota, os minutos, quanto a confiança do técnico mudou e o que ele achou da sua atuação.' },
       { area: 'Metas', texto: 'No começo de cada temporada o técnico passa 3 metas (jogos, gols/assistências ou jogos sem sofrer gol, nota média). Cada meta cumprida paga bônus do clube e aumenta a confiança dele.' },
-      { area: 'Evolução', texto: 'A ficha do jogador ganhou o gráfico do overall mês a mês, com a faixa do seu potencial.' },
+      { area: 'Evolução', texto: 'A ficha do jogador ganhou o gráfico do overall mês a mês.' },
+      { area: 'Começo', texto: 'Todo mundo começa com overall 58, em qualquer clube (no modo raiz, 49). E o potencial não aparece mais: até onde o seu jogador chega, só jogando para descobrir.' },
     ],
   },
   {

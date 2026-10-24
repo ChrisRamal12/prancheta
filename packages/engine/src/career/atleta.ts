@@ -52,6 +52,7 @@ export interface NovoAtleta {
 }
 
 export const OVR_RAIZ = 49;
+export const OVR_INICIAL = 58;
 export const ALTURA_PADRAO = 180;
 
 type Res = { ok: boolean; msg: string };
@@ -98,7 +99,8 @@ export function planoAtleta(w: WorldState, humano: string, o: NovoAtleta): { clu
   const nac = w.nations[o.nac] ? o.nac : 'BRA';
   const rng = rngFor(w.seed, 'atleta', humano);
   // começa abaixo do nível do elenco: precisa crescer (ou buscar minutos) para virar titular
-  const ovr = o.raiz ? OVR_RAIZ : clamp(Math.round(nivelElenco(w, club.id) - 9 + (idade - 16)), 42, 60);
+  // todo mundo começa igual (o clube escolhido muda o desafio, não o jogador); no raiz, 49
+  const ovr = o.raiz ? OVR_RAIZ : OVR_INICIAL;
   const pot = clamp(Math.round(ovr + rng.range(20, 28)), 72, 90);
   const id = idAtleta(humano);
   const agente = Object.values(w.agentes).sort((a, b) => a.ganancia - b.ganancia)[0]?.id ?? 'ag0';

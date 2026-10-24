@@ -158,8 +158,6 @@ export function atleta(w: WorldState, h: string) {
     pe: p.pe,
     ovr: o,
     ovrInicial: at.ovrInicial,
-    // o próprio atleta sabe do seu teto só por alto (faixa de 6 pontos)
-    potencial: idade <= 27 ? ([Math.max(o, Math.round(p.pot) - 3), Math.min(99, Math.round(p.pot) + 3)] as [number, number]) : null,
     attrs: ATTR_NOMES.map((nome, i) => ({ nome, v: Math.round(p.a[i]) })),
     posicoes: (['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'] as Pos[]).map((pos) => ({ pos, v: Math.round(overallAt(p, pos)) })),
     confTec: Math.round(p.confTec ?? 50),

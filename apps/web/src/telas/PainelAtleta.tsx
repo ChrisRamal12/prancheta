@@ -79,14 +79,6 @@ function Cabecalho({ a }: { a: AtletaView }) {
           <Ovr v={a.ovr} grande />
           <div className={`num mt-1 text-xs font-semibold ${evol > 0 ? 'text-grama' : evol < 0 ? 'text-tijolo' : 'text-giz-3'}`}>{evol > 0 ? `+${evol}` : evol} desde o início</div>
         </div>
-        {a.potencial && (
-          <div className="text-center">
-            <div className="num text-2xl font-bold text-canario">
-              {a.potencial[0]}–{a.potencial[1]}
-            </div>
-            <div className="text-xs text-giz-3">potencial</div>
-          </div>
-        )}
       </div>
     </section>
   );
@@ -393,7 +385,7 @@ function Treino({ a }: { a: AtletaView }) {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-giz-3">A evolução sai todo mês: jogar bem e ter minutos aceleram o crescimento até o seu potencial.</p>
+      <p className="mt-2 text-xs text-giz-3">A evolução sai todo mês: jogar bem e ter minutos aceleram o crescimento. Até onde você chega? Só jogando para saber.</p>
     </Cartao>
   );
 }

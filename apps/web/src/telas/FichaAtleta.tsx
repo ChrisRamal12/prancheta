@@ -92,7 +92,7 @@ export default function FichaAtleta() {
           </Cartao>
         </div>
       </div>
-      {a.historicoOvr.length >= 2 && <Evolucao pontos={a.historicoOvr} pot={a.potencial} />}
+      {a.historicoOvr.length >= 2 && <Evolucao pontos={a.historicoOvr} />}
       <div className="grid gap-4 lg:grid-cols-2">
         <Cartao titulo="Carreira">
           <div className="mb-3 grid grid-cols-4 gap-2 text-center">
@@ -196,25 +196,19 @@ export default function FichaAtleta() {
   );
 }
 
-/** Overall mês a mês (com a faixa do potencial ao fundo). */
-function Evolucao({ pontos, pot }: { pontos: { ovr: number; data: string }[]; pot: [number, number] | null }) {
+/** Overall mês a mês. */
+function Evolucao({ pontos }: { pontos: { ovr: number; data: string }[] }) {
   const W = 600;
   const H = 160;
   const vals = pontos.map((p) => p.ovr);
   const min = Math.floor(Math.min(...vals) - 2);
-  const max = Math.ceil(Math.max(...vals, pot?.[1] ?? 0) + 1);
+  const max = Math.ceil(Math.max(...vals) + 2);
   const x = (i: number) => 30 + (i / Math.max(1, pontos.length - 1)) * (W - 50);
   const y = (v: number) => H - 20 - ((v - min) / Math.max(1, max - min)) * (H - 35);
   const linha = pontos.map((p, i) => `${x(i)},${y(p.ovr)}`).join(' ');
   return (
     <Cartao titulo="Evolução do overall">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label={`Overall de ${vals[0]} para ${vals[vals.length - 1]}`}>
-        {pot && <rect x={30} width={W - 50} y={y(pot[1])} height={Math.max(2, y(pot[0]) - y(pot[1]))} fill="rgba(255,212,0,.08)" />}
-        {pot && (
-          <text x={W - 22} y={y(pot[1]) + 12} textAnchor="end" fontSize="11" fill="rgba(255,212,0,.6)">
-            potencial
-          </text>
-        )}
         <polyline points={linha} fill="none" stroke="#2bd576" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         {pontos.map((p, i) => (
           <circle key={i} cx={x(i)} cy={y(p.ovr)} r={i === pontos.length - 1 ? 5 : 3} fill={i === pontos.length - 1 ? '#ffd400' : '#2bd576'} />
