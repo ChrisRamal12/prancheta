@@ -11,6 +11,7 @@ import { CartaoDoDia } from './CartaoDoDia';
 import { NoticiasPainel, TimeMini } from './Painel';
 import { AvisoNovidade } from './Novidades';
 import { AvisoNavegadorDeApp } from '../ui/Salvamento';
+import { ConviteComunidade } from '../ui/social';
 import { SairCarreira } from '../ui/SairCarreira';
 
 export function SeloBeta() {
@@ -448,6 +449,7 @@ export default function PainelAtleta() {
       </div>
       <AvisoNavegadorDeApp />
       <AvisoNovidade />
+      <ConviteComunidade texto="Troque ideia com quem também está na carreira de jogador, mostre seus gols e diga o que melhorar no modo beta." />
       <Cabecalho a={a} />
       <Escolha a={a} />
       <ProximoAtleta a={a} />

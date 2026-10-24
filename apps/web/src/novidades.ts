@@ -11,6 +11,14 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-24f',
+    data: '24/10/2026',
+    titulo: 'Comunidade no WhatsApp',
+    itens: [
+      { area: 'Comunidade', texto: 'O Prancheta agora tem comunidade oficial no WhatsApp: ache gente para a sua liga, troque dicas de tática, mostre seus títulos e mande sugestões direto para quem faz o jogo. O botão verde está na tela inicial, no menu e no painel.' },
+    ],
+  },
+  {
     id: '2026-10-24e',
     data: '24/10/2026',
     titulo: 'Atacar e defender de verdade',

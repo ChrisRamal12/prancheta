@@ -14,10 +14,11 @@ test('carreira solo: novo jogo, avanço e partida ao vivo até o fim', async ({ 
   // changelog: aviso de atualização e tela de novidades
   await expect(page.getByText(/^Atualização: /)).toBeVisible();
   await page.getByRole('button', { name: 'Novidades', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Atacar e defender de verdade' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comunidade no WhatsApp', exact: true })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/^Atualização: /)).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Instagram do Prancheta/ })).toHaveAttribute('href', 'https://www.instagram.com/fcprancheta');
+  await expect(page.getByRole('link', { name: /Entrar na comunidade do Prancheta no WhatsApp/ }).first()).toHaveAttribute('href', 'https://chat.whatsapp.com/IqiEXeeko0a6TNT3NuLADe');
   await page.getByText('Novo jogo solo').click();
   await page.getByPlaceholder('Ex.: Professor Pardal').fill('Professor Teste');
   await page.getByText('Flamengo', { exact: true }).first().click({ timeout: 120_000 });

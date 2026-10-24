@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ConviteComunidade } from '../ui/social';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { cadastrar, entrar, exigirSupabase, supabase, supabaseConfigurado } from '../liga/supabase';
@@ -266,6 +267,7 @@ export default function Ligas() {
               ))}
             </ul>
           </Cartao>
+          <ConviteComunidade destaque texto="Sem amigos para a liga? Na comunidade tem gente procurando liga todo dia: divulgue a sua ou entre numa." />
           <Lobby onEntrar={entrarPeloLobby} />
           <div className="grid gap-4 md:grid-cols-2">
             <Cartao titulo="Entrar com convite">

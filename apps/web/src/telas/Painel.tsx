@@ -12,6 +12,7 @@ import { DiaDeJogo } from './DiaDeJogo';
 import { CartaoDoDia } from './CartaoDoDia';
 import { AvisoNovidade } from './Novidades';
 import { AvisoNavegadorDeApp } from '../ui/Salvamento';
+import { ConviteComunidade } from '../ui/social';
 
 export function TimeMini({ t, tamanho = 28, nome = true }: { t: TimeRef; tamanho?: number; nome?: boolean }) {
   return (
@@ -337,6 +338,7 @@ export default function Painel() {
       </div>
       <AvisoNavegadorDeApp />
       <AvisoNovidade />
+      <ConviteComunidade />
       <ProximoJogo />
       <Indicadores />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

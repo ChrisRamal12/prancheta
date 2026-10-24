@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ConviteComunidade } from '../ui/social';
 import { Link, useNavigate } from 'react-router-dom';
 import { marcarVistas, NOVIDADES, temNovidade } from '../novidades';
 import { useJogo } from '../store';
@@ -15,6 +16,7 @@ export default function Novidades() {
       </button>
       <h1 className="titulo-placar text-4xl text-canario">Novidades</h1>
       <p className="text-sm text-giz-2">O que mudou em cada atualização do Prancheta.</p>
+      <ConviteComunidade destaque texto="Sugestões, bugs e ideias para as próximas atualizações: fale direto com quem faz o jogo." />
       {NOVIDADES.map((a, i) => (
         <section key={a.id} className="cartao p-5">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">

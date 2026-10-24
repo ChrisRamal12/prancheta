@@ -9,7 +9,7 @@ import { motor } from '../engine/client';
 import { AvisoNovidade } from './Novidades';
 import { SimboloLogo } from '../ui/Logo';
 import { AvisoNavegadorDeApp } from '../ui/Salvamento';
-import { LinkInstagram } from '../ui/social';
+import { ConviteComunidade, LinkComunidade, LinkInstagram } from '../ui/social';
 
 export function Inicio() {
   const nav = useNavigate();
@@ -108,6 +108,7 @@ export function Inicio() {
         </div>
         <AvisoNavegadorDeApp />
         <AvisoNovidade />
+        <ConviteComunidade destaque />
         {saves.length > 0 && (
           <section className="w-full space-y-2">
             <h2 className="etiqueta px-1">Seus jogos salvos</h2>
@@ -143,6 +144,7 @@ export function Inicio() {
           Novidades
         </button>
         <LinkInstagram className="btn btn-fantasma text-sm" />
+        <LinkComunidade className="btn btn-fantasma text-sm" />
         <input
           ref={arquivo}
           type="file"

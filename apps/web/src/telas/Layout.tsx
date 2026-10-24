@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SimboloLogo } from '../ui/Logo';
 import { IndicadorSalvamento } from '../ui/Salvamento';
-import { LinkInstagram } from '../ui/social';
+import { LinkComunidade, LinkInstagram } from '../ui/social';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
 import { Escudo, Bandeira } from '../ui/assets';
@@ -121,6 +121,7 @@ export function Layout() {
           ))}
         </nav>
         <div className="mt-auto space-y-0.5 pt-4">
+          <LinkComunidade className="w-full rounded-[10px] px-3 py-2 text-sm text-[#25d366] transition hover:bg-lousa-3" />
           <LinkInstagram className="w-full rounded-[10px] px-3 py-2 text-sm text-giz-3 transition hover:bg-lousa-3 hover:text-giz" />
           <SairCarreira className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-giz-3 transition hover:bg-lousa-3 hover:text-tijolo" rotulo="⏻  Sair da carreira" />
         </div>
@@ -195,6 +196,7 @@ export function Layout() {
             {secundarios.map((i) => (
               <LinkNav key={i.to} i={i} onClick={() => setMenu(false)} />
             ))}
+            <LinkComunidade className="min-h-11 w-full rounded-[10px] px-3 py-2 text-sm text-[#25d366]" />
             <LinkInstagram className="min-h-11 w-full rounded-[10px] px-3 py-2 text-sm text-giz-2" />
             <SairCarreira className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-tijolo" rotulo="⏻  Sair da carreira" onSair={() => setMenu(false)} />
           </div>
