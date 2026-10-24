@@ -11,6 +11,15 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-24e',
+    data: '24/10/2026',
+    titulo: 'Atacar e defender de verdade',
+    itens: [
+      { area: 'Tática', texto: 'Com a bola = atacando, sem a bola = defendendo. Quem fica no campo de ataque na hora de defender deixa o time mais aberto: com 4 atacantes lá na frente você faz mais gols, mas sofre bem mais. Se mandar eles recuarem para defender, o time se protege, mas eles cansam muito mais (correm o campo todo) e chegam atrasados no contra-ataque.' },
+      { area: 'Mando de campo', texto: 'O fator casa foi calibrado pelo Brasileirão real: o mandante vence perto de metade dos jogos.' },
+    ],
+  },
+  {
     id: '2026-10-24d',
     data: '24/10/2026',
     titulo: 'Disputa mais justa e cansaço de verdade',

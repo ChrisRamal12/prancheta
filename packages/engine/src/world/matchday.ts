@@ -102,7 +102,8 @@ export function montarInput(w: WorldState, f: Fixture, eventos = false, somenteL
   const casa = montarFicha(w, f, f.casa, true, f.fora, somenteLeitura);
   const fora = montarFicha(w, f, f.fora, false, f.casa, somenteLeitura);
   const clubCasa = w.clubs[f.casa];
-  const mando = f.neutro ? 0 : 0.01 + (clubCasa ? clamp(clubCasa.torcida / 40000, 0, 1) * 0.01 : 0.004);
+  // fator casa calibrado pelo Brasileirão real (mandante vence ~47%, visitante ~26%)
+  const mando = f.neutro ? 0 : 0.024 + (clubCasa ? clamp(clubCasa.torcida / 40000, 0, 1) * 0.012 : 0.006);
   // carreira de jogador: o atleta relacionado ganha momentos de decisão na partida
   const atleta = atletasAtivos(w).find(({ p }) => casa.jogadores[p.id] || fora.jogadores[p.id])?.p.id;
   return {

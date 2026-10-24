@@ -269,6 +269,9 @@ export class MatchSim {
     } else if (this.posse === tm) {
       const push = (T.tatica.mentalidade - 3) * 1.5 + (T.tatica.linha - 2) * 1;
       fx = s.x * 0.72 + ballF * 0.3 + push + 4;
+      // quem defende lá atrás chega atrasado no ataque
+      const sem = T.tatica.posicoesSem?.[slotIdx];
+      if (sem) fx -= Math.max(0, s.x - sem.x - 25) * 0.18;
       const larg = 0.7 + T.tatica.largura * 0.12;
       fy = 34 + (s.y - 34) * larg + (ballFy - 34) * 0.18;
       // papéis mudam o desenho com a bola (lateral de apoio sobe, ponta invertido fecha, falso 9 recua…)
@@ -409,21 +412,38 @@ export class MatchSim {
   /** Espaço que o time concede por atacar (mentalidade/linha/pressão altas); 0 quando joga retraído. */
   private exposicao(tm: 0 | 1): number {
     const t = this.teams[tm].tatica;
-    const { excessoAtaque, faltaDefesa, aglomerados } = this.desenho(tm);
-    // time desequilibrado (muitos atacantes, pouca defesa, gente amontoada) deixa buracos atrás
-    return Math.max(0, (t.mentalidade - 3) * 0.6 + (t.linha - 2) * 0.6 + (t.pressao - 2) * 0.3) + excessoAtaque * 0.7 + faltaDefesa * 0.9 + Math.min(4, aglomerados * 0.5);
+    const { altosDefendendo, linhaDeTras, aglomerados } = this.desenho(tm);
+    // defendendo: quem fica no campo de ataque deixa buracos (2 lá na frente é o normal de um 4-4-2),
+    // e menos de 4 na linha de trás também; gente amontoada abre espaço
+    return (
+      Math.max(0, (t.mentalidade - 3) * 0.6 + (t.linha - 2) * 0.6 + (t.pressao - 2) * 0.3) +
+      Math.max(0, altosDefendendo - 2) * 0.45 +
+      Math.max(0, 4 - linhaDeTras) * 0.5 +
+      Math.min(4, aglomerados * 0.5)
+    );
   }
 
   /** Quantos atacantes passam de 4 e quantos defensores faltam para 3, no desenho atual (posições livres inclusive). */
-  private desenho(tm: 0 | 1): { excessoAtaque: number; faltaDefesa: number; aglomerados: number } {
+  /**
+   * Desenho do time: com a bola (atacantes demais congestionam a área, gente amontoada) e sem a bola
+   * (quantos ficam no campo de ataque e quantos formam a linha de trás quando o time defende).
+   */
+  private desenho(tm: 0 | 1): { excessoAtaque: number; altosDefendendo: number; linhaDeTras: number; aglomerados: number } {
     const T = this.teams[tm];
     let ata = 0;
-    let def = 0;
+    let altosDefendendo = 0;
+    let linhaDeTras = 0;
     let aglomerados = 0;
+    const drop = (2 - T.tatica.linha) * 5 + (3 - T.tatica.mentalidade) * 2;
     T.slots.forEach((s, i) => {
       if (!T.campo[i]) return;
       if (s.pos === 'ATA' || s.pos === 'PD' || s.pos === 'PE' || s.pos === 'MEI') ata++;
-      else if (s.pos === 'ZAG' || s.pos === 'LD' || s.pos === 'LE') def++;
+      if (s.pos !== 'GOL') {
+        // onde a vaga fica defendendo: o desenho sem a bola ou, sem ele, o recuo padrão (como em calcPosDin)
+        const xDef = T.tatica.posicoesSem?.[i]?.x ?? s.x * 0.7 - 4 - drop;
+        if (xDef >= 48) altosDefendendo++;
+        if (xDef <= 26) linhaDeTras++;
+      }
       // pares de jogadores de linha empilhados (menos de 6 m entre as âncoras)
       if (s.pos === 'GOL') return;
       for (let k = i + 1; k < T.slots.length; k++) {
@@ -432,7 +452,7 @@ export class MatchSim {
         if ((s.x - o.x) * (s.x - o.x) + (s.y - o.y) * (s.y - o.y) < 36) aglomerados++;
       }
     });
-    return { excessoAtaque: Math.max(0, ata - 4), faltaDefesa: Math.max(0, 3 - def), aglomerados };
+    return { excessoAtaque: Math.max(0, ata - 4), altosDefendendo, linhaDeTras, aglomerados };
   }
 
   private distTo(tm: 0 | 1, id: string, x: number, y: number): number {
@@ -538,7 +558,10 @@ export class MatchSim {
         // idade: a partir dos 30 o fôlego acaba antes; até os 23 sobra gás
         const idade = p.mp.idade ?? 26;
         const fIdade = 1 + Math.max(0, idade - 29) * 0.04 - Math.max(0, 23 - idade) * 0.025;
-        const drop = (dt / 60) * 0.34 * (1.55 - res / 100) * intens * fIdade * (gk ? 0.3 : 1);
+        // quem ataca lá na frente e volta lá atrás para defender corre o campo todo: cansa bem mais
+        const sem = T.tatica.posicoesSem?.[i];
+        const fDesloc = sem ? 1 + Math.max(0, T.slots[i].x - sem.x - 25) / 45 : 1;
+        const drop = (dt / 60) * 0.34 * (1.55 - res / 100) * intens * fIdade * fDesloc * (gk ? 0.3 : 1);
         p.cond = Math.max(5, p.cond - drop);
         // lesão
         const pl = (dt / 60) * 0.00009 * (1 + (100 - p.cond) / 35);
