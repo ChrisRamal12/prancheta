@@ -133,8 +133,12 @@ export class MatchSim {
   private decisao: AcaoAtleta | null = null;
   private ultMomento = -9999;
   private nMomentos = 0;
+  /** pênalti marcado, cobrado no próximo passo */
+  private penaltiPendente: 0 | 1 | null = null;
   /** atleta que escolheu o lance: concentração extra nessa jogada */
   private bonusFoco: string | null = null;
+  /** para onde o goleiro pulou no último pênalti escolhido pelo atleta (narração) */
+  ultimoPulo: AcaoAtleta | null = null;
 
   constructor(input: MatchInput, comandos: TimedCommand[] = []) {
     this.input = input;
@@ -638,6 +642,19 @@ export class MatchSim {
   private acao(): number {
     this.bonusFoco = null;
     this.momento = null;
+    if (this.penaltiPendente !== null) {
+      const tp = this.penaltiPendente;
+      const cob = this.cobrador(tp, 'penalti');
+      // o atleta humano vai bater: ao vivo, escolhe o canto
+      if (cob && cob === this.input.ctx.atleta && this.interativo && !this.decisao) {
+        this.momento = { minuto: this.minuto(), zona: 'penalti', opcoes: ['canto_esq', 'meio', 'canto_dir'], pressao: 1 };
+        return -1;
+      }
+      this.penaltiPendente = null;
+      const escolha = cob === this.input.ctx.atleta ? this.decisao : null;
+      this.decisao = null;
+      return this.penalti(tp, (tp === 0 ? 1 : 0) as 0 | 1, escolha);
+    }
     const tm = this.posse;
     const op = (tm === 0 ? 1 : 0) as 0 | 1;
     const T = this.teams[tm];
@@ -956,7 +973,11 @@ export class MatchSim {
     }
     // pênalti?
     const naArea = z > 0.84 && Math.abs(this.by - 34) < 20;
-    if (naArea && this.rng.chance(0.55)) return this.penalti(tm, op);
+    if (naArea && this.rng.chance(0.55)) {
+      // a cobrança acontece no próximo lance (dá tempo de o atleta humano escolher o canto)
+      this.penaltiPendente = tm;
+      return 25;
+    }
     // tiro livre
     if (z > 0.7 && Math.abs(this.by - 34) < 24) {
       const T = this.teams[tm];
@@ -1287,7 +1308,7 @@ export class MatchSim {
     return this.rng.range(14, 26);
   }
 
-  private penalti(tm: 0 | 1, op: 0 | 1): number {
+  private penalti(tm: 0 | 1, op: 0 | 1, canto: AcaoAtleta | null = null): number {
     const cob = this.cobrador(tm, 'penalti');
     if (!cob) return 10;
     const gk = this.goleiro(op);
@@ -1297,7 +1318,15 @@ export class MatchSim {
     const fin = this.at(tm, cob, A.FIN);
     const cmp = this.at(tm, cob, A.CMP);
     const ref = gk ? gk.mp.a[A.REF] * gk.f : 30;
-    const p = clamp(0.77 + (fin + cmp - 130) / 400 - (ref - 70) / 400, 0.55, 0.92);
+    let p = clamp(0.77 + (fin + cmp - 130) / 400 - (ref - 70) / 400, 0.55, 0.92);
+    // o atleta escolheu o canto: o goleiro também escolhe (pula para um lado 80% das vezes)
+    if (canto === 'canto_esq' || canto === 'meio' || canto === 'canto_dir') {
+      const r = this.rng.next();
+      const pulo = r < 0.4 ? 'canto_esq' : r < 0.8 ? 'canto_dir' : 'meio';
+      if (canto === pulo) p = canto === 'meio' ? 0.3 : clamp(p - 0.42, 0.25, 0.6);
+      else p = canto === 'meio' ? 0.97 : clamp(p + 0.1, 0.7, 0.97);
+      this.ultimoPulo = pulo;
+    }
     this.stats.chutes[tm]++;
     this.stats.xg[tm] += 0.76;
     if (this.rng.chance(p)) {

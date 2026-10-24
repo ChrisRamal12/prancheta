@@ -27,6 +27,9 @@ const ACOES: Record<Exclude<AcaoAtleta, 'auto'>, [string, string]> = {
   driblar: ['🌀', 'Driblar'],
   conduzir: ['🏃', 'Conduzir'],
   cruzar: ['⤴️', 'Cruzar'],
+  canto_esq: ['↖️', 'Canto esquerdo'],
+  meio: ['⬆️', 'No meio'],
+  canto_dir: ['↗️', 'Canto direito'],
 };
 
 export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim, foco }: Props) {
@@ -57,6 +60,8 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   const pularComemoracao = useRef(false);
   // carreira de jogador: o lance espera a escolha do atleta
   const [momento, setMomento] = useState<MomentoAtleta | null>(null);
+  // carreira de jogador: a sua nota e os seus números enquanto a bola rola
+  const [eu, setEu] = useState<{ nota: number; g: number; a: number; emCampo: boolean } | null>(null);
   const ladoFoco: 0 | 1 = foco && input.fora.jogadores[foco] ? 1 : 0;
   useEffect(() => {
     if (sim && modo === 'aovivo' && foco) sim.interativo = true;
@@ -116,6 +121,18 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           if (guard && agora - ultimoStats.current > 1000) {
             ultimoStats.current = agora;
             setStatsVivo({ ...sim.stats });
+            if (foco) {
+              const evs = c.eventos;
+              let g = 0;
+              let a = 0;
+              for (const e of evs) {
+                if (e.k !== 'gol') continue;
+                if (e.p === foco) g++;
+                else if (e.r === foco) a++;
+              }
+              const emCampo = sim.teams[ladoFoco].campo.includes(foco);
+              setEu({ nota: sim.notaDe(ladoFoco, foco), g, a, emCampo });
+            }
           }
         }
         if (melhores) {
@@ -381,6 +398,19 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           </div>
         </div>
       </div>
+      {eu && (
+        <div className="cartao flex flex-wrap items-center gap-x-4 gap-y-1 border-canario/40 px-4 py-2.5 text-sm" aria-live="polite">
+          <span className="font-semibold text-canario">⚽ Você</span>
+          <span className="text-giz-2">{eu.emCampo ? 'em campo' : 'no banco'}</span>
+          {eu.emCampo && (
+            <span>
+              nota <b className={`num rounded px-1.5 py-0.5 ${eu.nota >= 7.5 ? 'bg-grama text-black' : eu.nota >= 6.8 ? 'bg-grama-suave text-grama' : eu.nota >= 6 ? 'bg-lousa-4 text-giz' : 'bg-tijolo-suave text-tijolo'}`}>{eu.nota.toFixed(1)}</b>
+            </span>
+          )}
+          {eu.g > 0 && <span>⚽ {eu.g}</span>}
+          {eu.a > 0 && <span>🅰️ {eu.a}</span>}
+        </div>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         <div className="cartao p-3">
           <h3 className="titulo-placar mb-2 text-lg">Narração</h3>
@@ -425,10 +455,16 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
       )}
       {momento && sim && (
         <Modal aberto onFechar={() => decidir('auto')} titulo={`⚡ Momento de decisão · ${momento.minuto}'`}>
-          <p className="mb-3 text-sm text-giz-2">
-            A bola está com você {momento.zona === 'ataque' ? 'perto da área' : momento.zona === 'meio' ? 'no meio-campo' : 'no seu campo'}
-            {momento.pressao >= 0.6 ? ', com o marcador colado' : momento.pressao >= 0.3 ? ', com marcação por perto' : ', livre'}. O que você faz?
-          </p>
+          {momento.zona === 'penalti' ? (
+            <p className="mb-3 text-sm text-giz-2">
+              <b className="text-canario">Pênalti!</b> Você pega a bola e vai para a marca. O goleiro também vai escolher um lado: onde você bate?
+            </p>
+          ) : (
+            <p className="mb-3 text-sm text-giz-2">
+              A bola está com você {momento.zona === 'ataque' ? 'perto da área' : momento.zona === 'meio' ? 'no meio-campo' : 'no seu campo'}
+              {momento.pressao >= 0.6 ? ', com o marcador colado' : momento.pressao >= 0.3 ? ', com marcação por perto' : ', livre'}. O que você faz?
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-2">
             {momento.opcoes.map((o) => (
               <button key={o} className="btn btn-primario flex-col py-3" onClick={() => decidir(o)}>

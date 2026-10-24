@@ -116,12 +116,12 @@ export interface MatchEvent {
 }
 
 /** Escolha do atleta humano num momento de decisão ('auto' = deixa o lance seguir como a IA faria). */
-export type AcaoAtleta = 'chutar' | 'passar' | 'lancar' | 'driblar' | 'conduzir' | 'cruzar' | 'auto';
+export type AcaoAtleta = 'chutar' | 'passar' | 'lancar' | 'driblar' | 'conduzir' | 'cruzar' | 'canto_esq' | 'meio' | 'canto_dir' | 'auto';
 
 /** Momento de decisão do atleta (a partida ao vivo espera a escolha). */
 export interface MomentoAtleta {
   minuto: number;
-  zona: 'ataque' | 'meio' | 'defesa';
+  zona: 'ataque' | 'meio' | 'defesa' | 'penalti';
   opcoes: Exclude<AcaoAtleta, 'auto'>[];
   /** marcador por perto (0 livre … 1 colado) */
   pressao: number;

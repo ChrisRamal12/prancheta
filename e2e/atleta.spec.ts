@@ -27,6 +27,9 @@ test('carreira de jogador (beta): cria o atleta, treina, conversa com o técnico
   await expect(page.getByRole('link', { name: 'Tática', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Mercado', exact: true })).toHaveCount(0);
 
+  // metas da temporada passadas pelo técnico
+  await page.getByRole('button', { name: '+1 dia' }).first().click();
+  await expect(page.getByText('Metas da temporada')).toBeVisible({ timeout: 30_000 });
   // treino e conversa
   await page.getByRole('button', { name: 'Físico', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Físico', exact: true })).toHaveAttribute('aria-pressed', 'true');

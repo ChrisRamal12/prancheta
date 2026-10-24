@@ -271,6 +271,66 @@ function Escolha({ a }: { a: AtletaView }) {
   );
 }
 
+/** Resumo do jogo de ontem: nota, números e o que o técnico achou. */
+function UltimoJogo({ a }: { a: AtletaView }) {
+  const j = a.ultimoJogo;
+  if (!j) return null;
+  return (
+    <section className="cartao flex flex-wrap items-center gap-4 p-4" aria-label="Seu último jogo">
+      <div className="text-center">
+        {j.nota !== undefined ? <div className={`num rounded-xl px-3 py-2 text-3xl font-extrabold ${corNota(j.nota)}`}>{j.nota.toFixed(1)}</div> : <div className="rounded-xl bg-lousa-4 px-3 py-2 text-sm text-giz-3">banco</div>}
+        <div className="mt-1 text-[11px] text-giz-3">sua nota</div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="etiqueta">
+          Último jogo · {j.comp} · {j.data}
+        </div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-2 font-semibold">
+          <span className={`num inline-flex h-6 w-6 items-center justify-center rounded text-xs ${j.resultado === 'V' ? 'bg-grama-suave text-grama' : j.resultado === 'E' ? 'bg-lousa-4 text-giz-2' : 'bg-tijolo-suave text-tijolo'}`}>{j.resultado}</span>
+          {j.placar} contra o {j.adv.nome}
+          {j.mvp && <span title="Craque do jogo">⭐ craque do jogo</span>}
+        </div>
+        <div className="text-sm text-giz-2">
+          {j.min ? `${j.min} min${j.titular ? ' (titular)' : ' (entrou)'}` : 'não entrou'}
+          {j.g ? ` · ⚽ ${j.g}` : ''}
+          {j.a ? ` · 🅰️ ${j.a}` : ''}
+          {j.conf !== undefined && j.conf !== 0 && <span className={j.conf > 0 ? 'text-grama' : 'text-tijolo'}> · confiança do técnico {j.conf > 0 ? '+' : ''}{j.conf.toFixed(0)}</span>}
+        </div>
+        <p className="mt-1 text-sm italic text-giz-2">{j.comentario}</p>
+      </div>
+    </section>
+  );
+}
+
+/** Metas da temporada passadas pelo técnico (cumpridas valem bônus e confiança). */
+function Metas({ a }: { a: AtletaView }) {
+  if (!a.metas.length) return null;
+  return (
+    <Cartao titulo="Metas da temporada" recolhivel="atleta-metas">
+      <ul className="space-y-3">
+        {a.metas.map((m) => {
+          const pct = m.tipo === 'nota' ? (m.atual ? Math.min(100, (m.atual / m.alvo) * 100) : 0) : Math.min(100, (m.atual / m.alvo) * 100);
+          return (
+            <li key={m.tipo}>
+              <div className="mb-1 flex items-center justify-between gap-2 text-sm">
+                <span className={m.cumprida ? 'font-semibold text-grama' : ''}>
+                  {m.cumprida ? '✅ ' : ''}
+                  {m.nome}
+                </span>
+                <span className="num shrink-0 text-xs text-giz-3">
+                  {m.tipo === 'nota' ? (m.atual ? m.atual.toFixed(2) : '—') : `${m.atual}/${m.alvo}`} · bônus {dinheiro(m.premio)}
+                </span>
+              </div>
+              <Barra v={pct} cor={m.cumprida ? '#2bd576' : undefined} />
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-giz-3">Cada meta cumprida aumenta a confiança do técnico e a moral, e o clube paga o bônus.</p>
+    </Cartao>
+  );
+}
+
 function Temporada({ a }: { a: AtletaView }) {
   const t = a.temporada;
   return (
@@ -452,12 +512,14 @@ export default function PainelAtleta() {
       <ConviteComunidade texto="Troque ideia com quem também está na carreira de jogador, mostre seus gols e diga o que melhorar no modo beta." />
       <Cabecalho a={a} />
       <Escolha a={a} />
+      <UltimoJogo a={a} />
       <ProximoAtleta a={a} />
       <Indicadores a={a} />
       <Decisoes a={a} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <Temporada a={a} />
+          <Metas a={a} />
           <UltimosJogos a={a} />
           <Disputa a={a} />
         </div>

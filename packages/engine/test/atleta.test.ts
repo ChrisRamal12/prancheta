@@ -177,4 +177,60 @@ describe('carreira de jogador (beta)', () => {
     expect(mes.gastos).toBeGreaterThanOrEqual(4000 + 300 + 250);
     expect(evento, 'nenhuma escolha em ~3 meses').toBe(true);
   });
+
+  it('pênalti: o atleta cobrador escolhe o canto ao vivo e o replay com a escolha dá o mesmo jogo', () => {
+    const { w, pid } = novoAtleta(29, 'serieD');
+    const p = w.players[pid];
+    p.a = p.a.map((v, i) => (i <= 13 ? 95 : Math.max(v, 70)));
+    const clube = p.clube!;
+    let f;
+    for (let i = 0; i < 30 && !f; i++) {
+      processarTurno(w, [], { maxDias: 7 });
+      f = (w.agenda['d' + w.dia] ?? []).map((id) => w.fixtures[id]).find((x) => x && !x.res && !w.comps[x.comp].base && (x.casa === clube || x.fora === clube));
+    }
+    delete p.lesao;
+    p.cond = 100;
+    p.susp = {};
+    const input = montarInput(w, f!, true);
+    const lado: 0 | 1 = input.casa.jogadores[pid] ? 0 : 1;
+    let achou = false;
+    for (let k = 0; k < 120 && !achou; k++) {
+      const inp = structuredClone(input);
+      inp.ctx.seed = 'pen' + k;
+      const sim = new MatchSim(structuredClone(inp));
+      sim.interativo = true;
+      const cmds: TimedCommand[] = [];
+      for (let guard = 0; !sim.terminado && guard < 30000; guard++) {
+        sim.step();
+        if (sim.momento) {
+          if (sim.momento.zona === 'penalti') achou = true;
+          cmds.push(sim.comando({ tipo: 'decisao', time: lado, acao: sim.momento.zona === 'penalti' ? 'canto_dir' : 'auto' }));
+          sim.momento = null;
+        }
+      }
+      if (!achou) continue;
+      const ao = sim.output();
+      const rep = new MatchSim(structuredClone(inp), cmds).runToEnd();
+      expect([rep.res.gc, rep.res.gf, rep.eventos.length]).toEqual([ao.res.gc, ao.res.gf, ao.eventos.length]);
+    }
+    expect(achou, 'nenhum pênalti do atleta em 120 jogos').toBe(true);
+  });
+
+  it('metas da temporada: o técnico passa 3 metas e a cumprida paga bônus', () => {
+    const { w, pid } = novoAtleta(30);
+    processarTurno(w, [], { maxDias: 1 });
+    const at = w.humans.u1.atleta!;
+    expect(at.metas?.ano).toBe(w.ano);
+    expect(at.metas!.lista.length).toBe(3);
+    const meta = at.metas!.lista[0];
+    expect(meta.tipo).toBe('jogos');
+    // simula a temporada cheia de jogos
+    const comp = Object.keys(w.comps).find((c) => !w.comps[c].selecoes && !w.comps[c].base)!;
+    w.players[pid].temp[comp] = { j: meta.alvo, g: 0, a: 0, ca: 0, cv: 0, nota: meta.alvo * 6.5, min: meta.alvo * 90 };
+    const saldo = at.saldo!;
+    processarTurno(w, [], { maxDias: 1 });
+    expect(at.metas!.lista[0].cumprida).toBe(true);
+    expect(at.saldo!).toBeGreaterThanOrEqual(saldo + meta.premio - 20_000);
+    expect((at.historicoOvr ?? []).length).toBeGreaterThan(0);
+  });
 });

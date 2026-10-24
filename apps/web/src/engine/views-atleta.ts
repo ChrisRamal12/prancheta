@@ -1,4 +1,6 @@
 import {
+  NOMES_META,
+  progressoMeta,
   ATTR_NOMES,
   DESCONTO_SALARIO,
   LOJA,
@@ -195,7 +197,30 @@ export function atleta(w: WorldState, h: string) {
     fama: Math.round(at.fama ?? 5),
     evento: at.evento ? { titulo: at.evento.titulo, texto: at.evento.texto, opcoes: at.evento.opcoes, prazo: Math.max(0, at.evento.prazo - w.dia) } : null,
     vida: vidaDe(w, p, at),
+    metas: (at.metas?.ano === w.ano ? at.metas.lista : []).map((m) => ({ ...m, nome: NOMES_META[m.tipo](m.alvo), atual: progressoMeta(w, p, m) })),
+    historicoOvr: (at.historicoOvr ?? []).map((x) => ({ ovr: x.ovr, data: fmtDate(x.dia, { ano: true }) })),
+    ultimoJogo: ultimoJogo(w, at),
   };
+}
+
+/** Resumo do jogo de ontem (ou de hoje) com o comentário do técnico. */
+function ultimoJogo(w: WorldState, at: NonNullable<WorldState['humans'][string]['atleta']>) {
+  const j = at.jogos[at.jogos.length - 1];
+  if (!j || w.dia - j.dia > 1) return null;
+  const n = j.nota;
+  const comentario =
+    n === undefined
+      ? 'Ficou no banco. “Treine forte que a chance vem.”'
+      : j.mvp
+        ? '“Craque do jogo. É isso que eu quero ver toda semana.”'
+        : n >= 7.5
+          ? '“Grande atuação. Você está ganhando espaço.”'
+          : n >= 6.8
+            ? '“Bom jogo, cumpriu o que pedi.”'
+            : n >= 6.2
+              ? '“Jogo regular. Dá para render mais.”'
+              : '“Abaixo do esperado. Precisa reagir no próximo.”';
+  return { ...j, adv: timeRef(w, j.adv), data: fmtDate(j.dia), comentario };
 }
 
 function vidaDe(w: WorldState, p: Player, at: NonNullable<WorldState['humans'][string]['atleta']>) {

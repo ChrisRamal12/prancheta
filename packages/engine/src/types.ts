@@ -415,6 +415,8 @@ export interface JogoAtleta {
   g: number;
   a: number;
   mvp?: boolean;
+  /** quanto a confiança do técnico mudou com este jogo */
+  conf?: number;
 }
 
 export interface CarreiraAtleta {
@@ -447,6 +449,10 @@ export interface CarreiraAtleta {
   extrasMes?: number;
   /** escolha pendente (dilema da vida de jogador) */
   evento?: EventoAtleta;
+  /** metas da temporada passadas pelo técnico */
+  metas?: { ano: number; lista: { tipo: 'jogos' | 'gols' | 'assist' | 'sg' | 'nota'; alvo: number; premio: number; cumprida?: boolean }[] };
+  /** overall mês a mês (gráfico de evolução) */
+  historicoOvr?: { dia: Day; ovr: number }[];
   ultimoEvento?: Day;
 }
 

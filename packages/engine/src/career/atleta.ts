@@ -1,6 +1,7 @@
 import type { CarreiraAtleta, Club, Fixture, Human, JogoAtleta, Pe, Player, Pos, TreinoIndividual, WorldState } from '../types';
 import { A, ATTR_NOMES, POSICOES } from '../types';
 import { comprar, contratarStaff, diarioVida, escolher, mensalAtleta, talvezEvento, temStaff } from './atleta-vida';
+import { diarioMetas } from './atleta-metas';
 import type { MatchInput, MatchOutput } from '../match/types';
 import { clamp } from '../core/math';
 import { ageAt, yearOf } from '../core/date';
@@ -224,6 +225,7 @@ export function aposPartidaAtleta(w: WorldState, f: Fixture, input: MatchInput, 
       const atual = p.confTec ?? 50;
       const delta = nota !== undefined ? (nota - 6.6) * 4.5 + (j.mvp ? 3 : 0) : -0.6;
       p.confTec = Math.round(clamp(atual + delta, 5, 95) * 10) / 10;
+      j.conf = Math.round((p.confTec - atual) * 10) / 10;
     }
     marcos(w, h, at, p, j, !!comp?.selecoes);
   }
@@ -285,6 +287,7 @@ export function diarioAtleta(w: WorldState): void {
       noticia(w, 'mercado', 'Proposta de renovação retirada', `Sem resposta, o ${c?.curto ?? 'clube'} retirou a proposta de renovação. O contrato termina em ${yearOf(p.contrato.fim)}.`, { humanos: [h.id] });
     }
     diarioVida(at, p, rng);
+    diarioMetas(w, h, at, p);
     talvezEvento(w, h, at, p);
     if (w.dia % 7 === 0) gerarInteresse(w, h, p);
   }

@@ -11,6 +11,18 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-24g',
+    data: '24/10/2026',
+    titulo: 'Carreira de jogador: pênaltis, metas e evolução',
+    itens: [
+      { area: 'Pênalti', texto: 'Se o seu jogador for o cobrador, o jogo ao vivo para e você escolhe o canto: esquerdo, meio ou direito. O goleiro também escolhe; acertar o lado dele é sofrer, deslocar é gol quase certo.' },
+      { area: 'Ao vivo', texto: 'Durante a partida aparece a sua nota em tempo real, seus gols e assistências.' },
+      { area: 'Pós-jogo', texto: 'Depois de cada jogo, o painel mostra a sua nota, os minutos, quanto a confiança do técnico mudou e o que ele achou da sua atuação.' },
+      { area: 'Metas', texto: 'No começo de cada temporada o técnico passa 3 metas (jogos, gols/assistências ou jogos sem sofrer gol, nota média). Cada meta cumprida paga bônus do clube e aumenta a confiança dele.' },
+      { area: 'Evolução', texto: 'A ficha do jogador ganhou o gráfico do overall mês a mês, com a faixa do seu potencial.' },
+    ],
+  },
+  {
     id: '2026-10-24f',
     data: '24/10/2026',
     titulo: 'Comunidade no WhatsApp',
