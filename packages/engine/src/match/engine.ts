@@ -182,7 +182,8 @@ export class MatchSim {
       janelasSub: 0,
       ultimaJanelaSeg: -999,
       mando,
-      dia: 1 + this.rng.gauss(0, 0.065),
+      // forma do dia (um time inteiro mais inspirado): pouca variação, senão vira goleada em cadeia
+      dia: 1 + this.rng.gauss(0, 0.05),
     };
   }
 
@@ -408,7 +409,22 @@ export class MatchSim {
   /** Espaço que o time concede por atacar (mentalidade/linha/pressão altas); 0 quando joga retraído. */
   private exposicao(tm: 0 | 1): number {
     const t = this.teams[tm].tatica;
-    return Math.max(0, (t.mentalidade - 3) * 0.6 + (t.linha - 2) * 0.6 + (t.pressao - 2) * 0.3);
+    const { excessoAtaque, faltaDefesa } = this.desenho(tm);
+    // time desequilibrado (muitos atacantes, pouca defesa) deixa buracos atrás
+    return Math.max(0, (t.mentalidade - 3) * 0.6 + (t.linha - 2) * 0.6 + (t.pressao - 2) * 0.3) + excessoAtaque * 0.7 + faltaDefesa * 0.9;
+  }
+
+  /** Quantos atacantes passam de 4 e quantos defensores faltam para 3, no desenho atual (posições livres inclusive). */
+  private desenho(tm: 0 | 1): { excessoAtaque: number; faltaDefesa: number } {
+    const T = this.teams[tm];
+    let ata = 0;
+    let def = 0;
+    T.slots.forEach((s, i) => {
+      if (!T.campo[i]) return;
+      if (s.pos === 'ATA' || s.pos === 'PD' || s.pos === 'PE' || s.pos === 'MEI') ata++;
+      else if (s.pos === 'ZAG' || s.pos === 'LD' || s.pos === 'LE') def++;
+    });
+    return { excessoAtaque: Math.max(0, ata - 4), faltaDefesa: Math.max(0, 3 - def) };
   }
 
   private distTo(tm: 0 | 1, id: string, x: number, y: number): number {
@@ -510,7 +526,8 @@ export class MatchSim {
         const p = T.ps[id];
         const gk = T.slots[i].pos === 'GOL';
         const res = p.mp.a[A.RES];
-        const drop = (dt / 60) * 0.3 * (1.55 - res / 100) * intens * (gk ? 0.3 : 1);
+        // 90 minutos levam um jogador médio a ~70% (resistência e intensidade da tática mudam isso)
+        const drop = (dt / 60) * 0.4 * (1.55 - res / 100) * intens * (gk ? 0.3 : 1);
         p.cond = Math.max(5, p.cond - drop);
         // lesão
         const pl = (dt / 60) * 0.00009 * (1 + (100 - p.cond) / 35);
@@ -662,6 +679,14 @@ export class MatchSim {
     if (z > 0.8) wCond *= 0.4;
     const wAfast = z < 0.2 && pressao > 0.55 ? 1.6 * (1 - this.at(tm, car, A.CMP) / 140) : 0;
 
+    // gerenciar o placar: com 2+ gols de vantagem o time toca a bola e arrisca menos
+    const vantagem = this.placar[tm] - this.placar[op];
+    if (vantagem >= 2) {
+      const k = Math.max(0.45, 1 - (vantagem - 1) * 0.22);
+      wChute *= k;
+      wDri *= k;
+      wCurto *= 1.15;
+    }
     // mentalidade
     const ment = tat.mentalidade;
     wChute *= 0.8 + ment * 0.07;
@@ -1140,7 +1165,12 @@ export class MatchSim {
     const dy = Math.abs(this.by - 34);
     const dist = Math.sqrt(dx * dx + dy * dy);
     const ang = 1 - clamp((dy - 5) / 30, 0, 0.75);
-    let xg = 1.17 * dexp(-0.13 * dist) * ang;
+    let xg = 1.1 * dexp(-0.13 * dist) * ang;
+    // área congestionada: mais de 4 atacantes se atrapalham
+    xg *= 1 - Math.min(0.3, this.desenho(tm).excessoAtaque * 0.09);
+    // quem já ganha com folga relaxa na finalização
+    const folga = this.placar[tm] - this.placar[op];
+    if (folga >= 2) xg *= Math.max(0.6, 1 - (folga - 1) * 0.13);
     if (tipo === 'cabeca') xg *= 0.55;
     if (tipo === 'falta') xg = 0.05 + (dist < 22 ? 0.03 : 0);
     xg *= 1 - pressao * 0.3;
@@ -1154,7 +1184,8 @@ export class MatchSim {
     const gk = this.goleiro(op);
     const gkQ = gk ? gk.mp.a[A.REF] * 0.5 * gk.f + gk.mp.a[A.POS] * 0.25 * gk.f + gk.mp.a[A.AGI] * 0.25 * gk.f : 20;
     const skill = 0.8 + (fin * 0.75 + cmp * 0.25 - 60) / 100;
-    const gkF = 1.25 - (gkQ - 50) / 100;
+    // goleiro comprimido como os outros atributos: o fraco ainda defende, o craque não fecha o gol
+    const gkF = 1.12 - (gkQ - 60) / 230;
     const pGol = clamp(xg * skill * gkF, 0.005, 0.92);
     let pAlvo = clamp(0.3 + (fin + cmp - 120) / 300 + xg * 0.5, 0.15, 0.85);
     if (pAlvo < pGol + 0.05) pAlvo = pGol + 0.05;

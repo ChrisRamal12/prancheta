@@ -248,6 +248,19 @@ export function Campo({
               {fora && <span className="absolute -left-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#ff8a3d] text-[10px] font-black text-black">!</span>}
             </span>
             <span className={`mt-1.5 max-w-full truncate rounded px-1 text-[10px] font-semibold leading-tight ${arrastando ? 'bg-canario text-black' : fora ? 'bg-[#ff8a3d] text-black' : 'bg-black/55 text-white'}`}>{`${pos} · ${j?.apelido ?? ''}`}</span>
+            {j && (
+              // energia: cansado rende menos e se machuca mais
+              <span className="mt-0.5 flex items-center gap-1" title={`Condição física ${j.cond}%`}>
+                <span className="h-1 w-9 overflow-hidden rounded-full bg-black/55">
+                  <span className="block h-full rounded-full" style={{ width: `${j.cond}%`, background: corCond(j.cond) }} />
+                </span>
+                {j.cond < 90 && (
+                  <span className="num text-[9px] font-bold leading-none" style={{ color: corCond(j.cond) }}>
+                    {j.cond}%
+                  </span>
+                )}
+              </span>
+            )}
           </button>
         );
       })}
@@ -537,6 +550,14 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
               )}
             </div>
           )}
+          {(() => {
+            const cansados = esc.titulares.map((id) => porId[id]).filter((j) => j && j.cond < 80);
+            return cansados.length ? (
+              <p className="mt-1 rounded-lg bg-tijolo/15 px-3 py-1.5 text-center text-xs text-[#ffb37a]">
+                🔋 Cansados: {cansados.map((j) => `${j!.apelido} (${j!.cond}%)`).join(', ')}. Cansado rende menos e se machuca mais: pense em poupar.
+              </p>
+            ) : null;
+          })()}
           {(() => {
             const fora = slots.map((s, i) => ({ j: porId[esc.titulares[i]], pos: s.pos })).filter((x) => foraDePosicao(x.j, x.pos));
             return fora.length ? (

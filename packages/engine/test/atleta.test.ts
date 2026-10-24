@@ -104,6 +104,10 @@ describe('carreira de jogador (beta)', () => {
       f = (w.agenda['d' + w.dia] ?? []).map((id) => w.fixtures[id]).find((x) => x && !x.res && !w.comps[x.comp].base && (x.casa === clube || x.fora === clube));
     }
     expect(f).toBeDefined();
+    // inteiro para o jogo (o cansaço e as lesões do calendário não são o assunto deste teste)
+    delete w.players[pid].lesao;
+    w.players[pid].cond = 100;
+    w.players[pid].susp = {};
     const input = montarInput(w, f!, true);
     expect(input.ctx.atleta).toBe(pid);
     const lado: 0 | 1 = input.casa.jogadores[pid] ? 0 : 1;

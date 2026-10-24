@@ -136,7 +136,8 @@ export function atualizacaoDiaria(w: WorldState, rng: Rng): void {
       }
       continue;
     }
-    const recup = 7 + med * 0.4 + (club?.treino === 'recuperacao' ? 3 : 0) + (club ? club.est.ct * 0.2 : 0);
+    // ~5 a 6 por dia num clube médio: quem joga 90 minutos (≈ 70) leva 4 a 5 dias para voltar inteiro
+    const recup = 2.8 + med * 0.25 + (club?.treino === 'recuperacao' ? 2.5 : 0) + (club ? club.est.ct * 0.12 : 0);
     p.cond = Math.min(100, p.cond + recup);
     if (p.ritmo > 35) p.ritmo -= 0.35;
     p.moral += (62 - p.moral) * 0.01;
