@@ -7,7 +7,7 @@ await page.goto(URL + '/#/novo');
 await page.getByRole('button', { name: 'Exterior' }).waitFor({ timeout: 180000 });
 const contar = () =>
   page.$$eval('img', (imgs) => {
-    const api = imgs.filter((i) => i.currentSrc.includes('api-sports.io/football/teams'));
+    const api = imgs.filter((i) => /api-sports\.io\/football\/teams|\/img\/af\/teams/.test(i.currentSrc));
     return { api: api.length, carregadas: api.filter((i) => i.complete && i.naturalWidth > 0).length, wiki: imgs.filter((i) => i.currentSrc.includes('wikimedia')).length, svg: imgs.filter((i) => i.currentSrc.startsWith('data:')).length };
   });
 for (const aba of ['Série A', 'Série D', 'Exterior']) {

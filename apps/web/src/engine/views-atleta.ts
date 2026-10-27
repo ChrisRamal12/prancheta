@@ -12,6 +12,7 @@ import {
   INTERVALO_CONVERSA,
   NOMES_FOCO,
   ageAt,
+  yearOf,
   elencoProfissional,
   fmtDate,
   montarInput,
@@ -186,7 +187,12 @@ export function atleta(w: WorldState, h: string) {
     ultimasNotas: notas.map((j) => j.nota!),
     jogos,
     carreira: { ...p.car, selecao: p.sel, inicio: fmtDate(at.inicio), anos: Math.max(0, Math.floor((w.dia - at.inicio) / 365)) },
-    hist: p.hist.slice(-15).map((x) => ({ ...x, clubeNome: x.clube ? nomeTime(w, x.clube) : '—' })),
+    // o histórico só é somado no fim da temporada: no ano corrente, conta os jogos já disputados por clube
+    hist: p.hist.slice(-15).map((x) => {
+      if (x.ano !== w.ano) return { ...x, clubeNome: x.clube ? nomeTime(w, x.clube) : '—' };
+      const doAno = at.jogos.filter((j) => j.time === x.clube && j.min > 0 && yearOf(j.dia) === w.ano);
+      return { ...x, j: Math.max(x.j, doAno.length), g: Math.max(x.g, doAno.reduce((s, j) => s + j.g, 0)), clubeNome: x.clube ? nomeTime(w, x.clube) : '—' };
+    }),
     premios: (p.premios ?? []).slice().reverse(),
     conquistas: hu.conquistas.slice().reverse().map((c) => ({ ...c, data: fmtDate(c.dia) })),
     aposentado: !!at.aposentado || !!p.aposentado,

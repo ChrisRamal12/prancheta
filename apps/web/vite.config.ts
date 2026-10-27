@@ -49,6 +49,7 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 6000,
   },
-  // imagens da API-Football pelo próprio domínio (em produção: rewrites do vercel.json)
-  server: { port: 5173, proxy: { '/img/af': { target: 'https://media.api-sports.io', changeOrigin: true, rewrite: (p) => p.replace(/^\/img\/af/, '/football') } } },
+  // imagens da API-Football pelo próprio domínio (em produção: rewrites do vercel.json); no dev, pelo site publicado,
+  // que funciona mesmo em redes cujo DNS não resolve media.api-sports.io
+  server: { port: 5173, proxy: { '/img/af': { target: 'https://pranchetafc.vercel.app', changeOrigin: true } } },
 });
