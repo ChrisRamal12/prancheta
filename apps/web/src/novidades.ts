@@ -15,7 +15,7 @@ export const NOVIDADES: Atualizacao[] = [
     data: '27/10/2026',
     titulo: 'X1 online, ranking por jogo e carreira na sua conta',
     itens: [
-      { area: 'X1 online', texto: 'Novo modo na página inicial: crie uma sala, mande o código para um amigo e enfrentem-se ao vivo, cada um no seu aparelho. Cada técnico escolhe clube, formação e postura e mexe no time durante o jogo; as mudanças entram nos dois aparelhos ao mesmo tempo. Empate vai para os pênaltis.' },
+      { area: 'X1 online', texto: 'Novo modo na página inicial: crie uma sala, mande o código para um amigo e enfrentem-se ao vivo, cada um no seu aparelho. Escolham entre Clube (cada um com um clube real) ou Draft Mundial e Draft Brasileirão: vocês abrem pacotes de figurinhas e escolhem um jogador de cada vez até fechar 11 titulares e 3 reservas. Durante o jogo dá para mexer no time; empate vai para os pênaltis.' },
       { area: 'Ranking', texto: 'Agora cada jogo do seu clube vale pontos: vitória 3, empate 1, com bônus por vencer time mais forte, goleada, jogo de Libertadores/Sul-Americana e títulos. O ranking tem as abas Semana, Temporada e Carreira.' },
       { area: 'Conta', texto: 'Com uma conta, sua carreira fica salva nela (toque em ☁ no save) e continua em qualquer aparelho: no outro celular ou computador, é só entrar e tocar em "Baixar e continuar".' },
       { area: 'Verba', texto: 'Contratações saem da verba que a diretoria libera, não do caixa inteiro. Ela é definida no começo da temporada, cresce com a confiança da diretoria em você e com metade do que você vende. Aparece no topo da tela e em Clube → Finanças.' },

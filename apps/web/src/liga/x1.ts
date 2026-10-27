@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import type { MatchInput, MsgTrecho, TeamSheet } from '@prancheta/engine';
+import type { EstadoDraft, Formacao, MatchInput, MsgTrecho, Tatica, TeamSheet } from '@prancheta/engine';
 
 /**
  * Transporte do X1: um canal de broadcast do Supabase Realtime por sala (nada fica gravado no banco).
@@ -9,6 +9,9 @@ export const x1Disponivel = !!import.meta.env.VITE_SUPABASE_URL && !!import.meta
 
 export type Papel = 'anfitriao' | 'convidado';
 
+/** Clube: cada um escolhe um clube. Mundial/Brasileirão: draft de jogadores, um de cada vez. */
+export type ModoX1 = 'clube' | 'mundial' | 'brasileirao';
+
 export interface EstadoLado {
   papel: Papel;
   nome: string;
@@ -17,6 +20,11 @@ export interface EstadoLado {
   pronto: boolean;
   /** só quando pronto: a ficha montada no aparelho de quem escolheu */
   ficha?: TeamSheet;
+  /** modo da sala (quem manda é o anfitrião) */
+  modo?: ModoX1;
+  /** draft: formação e postura de cada um */
+  formacao?: Formacao;
+  mentalidade?: Tatica['mentalidade'];
 }
 
 export type MsgX1 =
@@ -25,6 +33,9 @@ export type MsgX1 =
   | { t: 'comecei'; id: string }
   | { t: 'trecho'; m: MsgTrecho }
   | { t: 'fim'; id: string }
+  /** draft: estado (o anfitrião conduz); `restam` = ms até acabar o tempo da escolha */
+  | { t: 'draft'; e: EstadoDraft; restam: number }
+  | { t: 'escolha'; rodada: number; id: string }
   | { t: 'revanche' };
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

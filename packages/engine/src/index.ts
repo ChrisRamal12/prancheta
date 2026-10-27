@@ -12,6 +12,7 @@ export * from './match/types';
 export * from './match/formations';
 export { MatchSim, simularPartida } from './match/engine';
 export * from './match/x1';
+export * from './match/draft';
 export * from './competition/schedule';
 export * from './competition/standings';
 export * from './competition/progress';

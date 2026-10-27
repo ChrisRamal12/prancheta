@@ -3,12 +3,14 @@ import {
   aplicarComando,
   createWorld,
   fichaX1,
+  poolDraft,
   hashValue,
   montarInput,
   processarTurno,
   type ComandoEnviado,
   type Comando,
   type Formacao,
+  type ModoDraft,
   type Tatica,
   type WorldState,
 } from '@prancheta/engine';
@@ -103,6 +105,11 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
   fichaX1(a: { clube: string; formacao?: Formacao; mentalidade?: Tatica['mentalidade'] }) {
     if (!base) throw new Error('Mundo não carregado.');
     return fichaX1(base, a.clube, { formacao: a.formacao, mentalidade: a.mentalidade });
+  },
+  /** X1 draft: banco de cartas do modo (Mundial ou Brasileirão), lido do mundo aberto. */
+  poolDraft(a: { modo: ModoDraft }) {
+    if (!base) throw new Error('Mundo não carregado.');
+    return poolDraft(base, a.modo);
   },
   /**
    * Save/cache comprimido gerado aqui no worker: converter ~25 MB de estado em texto na tela principal

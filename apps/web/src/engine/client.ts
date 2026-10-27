@@ -1,4 +1,4 @@
-import type { Comando, ComandoEnviado, Formacao, MatchInput, ResultadoTurno, Tatica, TeamSheet, WorldState } from '@prancheta/engine';
+import type { CartaDraft, Comando, ComandoEnviado, Formacao, MatchInput, ModoDraft, ResultadoTurno, Tatica, TeamSheet, WorldState } from '@prancheta/engine';
 import type { NomeView, ViewData } from './views';
 
 type Pendente = { resolve: (v: any) => void; reject: (e: Error) => void };
@@ -49,6 +49,11 @@ class MotorClient {
   /** X1: ficha do clube (escalação da IA na formação escolhida). */
   fichaX1(a: { clube: string; formacao?: Formacao; mentalidade?: Tatica['mentalidade'] }) {
     return this.call<TeamSheet>('fichaX1', a);
+  }
+
+  /** X1 draft: banco de cartas do modo. */
+  poolDraft(modo: ModoDraft) {
+    return this.call<CartaDraft[]>('poolDraft', { modo });
   }
 
   /** Baixa os dados e monta um mundo de 2026 em segundo plano (para o "Novo jogo solo" abrir rápido). */

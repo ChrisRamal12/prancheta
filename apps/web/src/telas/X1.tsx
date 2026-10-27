@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FORMACOES, NOMES_FORMACAO, LockstepX1, MatchSim, inputX1, type Formacao, type MatchInput, type MatchOutput, type MsgTrecho, type Tatica, type TeamSheet } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, DraftX1, LockstepX1, MatchSim, fichaDraft, inputX1, type EstadoDraft, type Formacao, type MatchInput, type MatchOutput, type MsgTrecho, type Tatica, type TeamSheet } from '@prancheta/engine';
 import { motor } from '../engine/client';
-import { codigoValido, entrarSala, novoCodigo, x1Disponivel, type EstadoLado, type MsgX1, type Papel, type SalaX1 } from '../liga/x1';
+import { codigoValido, entrarSala, novoCodigo, x1Disponivel, type EstadoLado, type ModoX1, type MsgX1, type Papel, type SalaX1 } from '../liga/x1';
+import { ABERTURA_MS, TelaDraft } from './X1Draft';
 import { PlayerPartida } from '../match/PlayerPartida';
 import { Carregando, Seletor } from '../ui/comp';
 import { Escudo } from '../ui/assets';
@@ -18,6 +19,19 @@ const MENTALIDADES: { v: Tatica['mentalidade']; nome: string }[] = [
   { v: 4, nome: 'Ofensiva' },
   { v: 5, nome: 'Tudo ao ataque' },
 ];
+
+const MODOS: { v: ModoX1; nome: string }[] = [
+  { v: 'clube', nome: 'Clube' },
+  { v: 'mundial', nome: 'Draft Mundial' },
+  { v: 'brasileirao', nome: 'Draft Brasileirão' },
+];
+const DESC_MODO: Record<ModoX1, string> = {
+  clube: 'Cada um escolhe um clube real com o elenco dele.',
+  mundial: 'Draft com os melhores jogadores do mundo: vocês abrem pacotes e escolhem um jogador de cada vez.',
+  brasileirao: 'Draft só com jogadores dos 20 clubes da Série A: vocês abrem pacotes e escolhem um de cada vez.',
+};
+/** tempo de cada escolha do draft, depois que o pacote abre */
+const PRAZO_ESCOLHA_MS = 25_000;
 
 function lerNome(): string {
   try {
@@ -59,18 +73,37 @@ export default function X1() {
   const [outroTerminou, setOutroTerminou] = useState(false);
   const [semAdversario, setSemAdversario] = useState(false);
   const [caiuHa, setCaiuHa] = useState<number | null>(null);
+  const [modo, setModo] = useState<ModoX1>('clube');
+  const [prontoDraft, setProntoDraft] = useState(false);
+  const [draft, setDraft] = useState<{ e: EstadoDraft; prazoAte: number } | null>(null);
+  // anfitrião: conduz o draft (pacotes, tempo e escolhas dos dois)
+  const conducao = useRef<{ d: DraftX1; prazo: number; nomes: [string, string]; mentalidades: [Tatica['mentalidade'], Tatica['mentalidade']] } | null>(null);
+  const escolhaPendente = useRef<{ rodada: number; id: string } | null>(null);
+  const timerInicio = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const sala = useRef<SalaX1 | null>(null);
   // o tratamento das mensagens lê sempre o estado mais novo
-  const atual = useRef({ papel, codigo, clube, ficha, outro, partida, nome, clubes });
-  atual.current = { papel, codigo, clube, ficha, outro, partida, nome, clubes };
+  const modoSala: ModoX1 = papel === 'convidado' ? (outro?.modo ?? 'clube') : modo;
+  const atual = useRef({ papel, codigo, clube, ficha, outro, partida, nome, clubes, modoSala, prontoDraft, formacao, mentalidade, draft });
+  atual.current = { papel, codigo, clube, ficha, outro, partida, nome, clubes, modoSala, prontoDraft, formacao, mentalidade, draft };
   const trechosAntes = useRef<MsgTrecho[]>([]);
   const inicioConfirmado = useRef<string | null>(null);
 
   const meuEstado = useCallback((): EstadoLado => {
     const a = atual.current;
     const c = a.clube ? a.clubes?.find((x) => x.id === a.clube) : undefined;
-    return { papel: a.papel!, nome: a.nome.trim() || 'Técnico', clube: a.clube, clubeNome: c?.curto ?? null, pronto: !!a.ficha, ...(a.ficha ? { ficha: a.ficha } : {}) };
+    const draftado = a.modoSala !== 'clube';
+    return {
+      papel: a.papel!,
+      nome: a.nome.trim() || 'Técnico',
+      clube: draftado ? null : a.clube,
+      clubeNome: draftado ? null : (c?.curto ?? null),
+      pronto: draftado ? a.prontoDraft : !!a.ficha,
+      ...(!draftado && a.ficha ? { ficha: a.ficha } : {}),
+      ...(a.papel === 'anfitriao' ? { modo: a.modoSala } : {}),
+      formacao: a.formacao,
+      mentalidade: a.mentalidade,
+    };
   }, []);
   const anunciar = useCallback(() => sala.current?.enviar({ t: 'estado', e: meuEstado() }), [meuEstado]);
 
@@ -85,6 +118,15 @@ export default function X1() {
     setOutroTerminou(false);
     setSemAdversario(false);
     setPartida({ id, input, sim, ls });
+  }, []);
+
+  const publicarDraft = useCallback((novaRodada: boolean) => {
+    const c = conducao.current;
+    if (!c) return;
+    if (novaRodada) c.prazo = Date.now() + ABERTURA_MS + PRAZO_ESCOLHA_MS;
+    const e = JSON.parse(JSON.stringify(c.d.estado)) as EstadoDraft;
+    setDraft({ e, prazoAte: c.prazo });
+    sala.current?.enviar({ t: 'draft', e, restam: c.prazo - Date.now() });
   }, []);
 
   const receber = useCallback(
@@ -103,9 +145,16 @@ export default function X1() {
         if (a.partida) a.partida.ls.receber(m.m);
         else trechosAntes.current.push(m.m);
       } else if (m.t === 'fim') setOutroTerminou(true);
+      else if (m.t === 'draft' && a.papel === 'convidado') {
+        // só avança (mensagens velhas chegam fora de ordem)
+        if (!a.draft || m.e.rodada >= a.draft.e.rodada) setDraft({ e: m.e, prazoAte: Date.now() + m.restam });
+      } else if (m.t === 'escolha' && a.papel === 'anfitriao') {
+        const c = conducao.current;
+        if (c && m.rodada === c.d.estado.rodada && c.d.escolher(1, m.id)) publicarDraft(true);
+      }
       else if (m.t === 'revanche') voltarParaSala(false);
     },
-    [iniciar, meuEstado],
+    [iniciar, meuEstado, publicarDraft],
   );
 
   async function entrar(cod: string, p: Papel) {
@@ -154,25 +203,117 @@ export default function X1() {
     anunciar();
     const t = setInterval(anunciar, 3000);
     return () => clearInterval(t);
-  }, [codigo, partida, clube, ficha, anunciar]);
+  }, [codigo, partida, clube, ficha, prontoDraft, modo, formacao, mentalidade, anunciar]);
 
-  // anfitrião: os dois prontos → monta a partida e manda para o convidado até ele confirmar
+  /** Anfitrião: monta a partida e manda para o convidado até ele confirmar. */
+  const comecarPartida = useCallback(
+    (casa: TeamSheet, fora: TeamSheet) => {
+      const id = `${atual.current.codigo}-${Date.now().toString(36)}`;
+      // a mesma entrada (já passada por JSON) nos dois aparelhos
+      const input = JSON.parse(JSON.stringify(inputX1(casa, fora, id))) as MatchInput;
+      iniciar(input, id);
+      const inicio = Date.now();
+      const mandar = () => {
+        if (inicioConfirmado.current === id || Date.now() - inicio > 60_000) {
+          if (timerInicio.current) clearInterval(timerInicio.current);
+          return;
+        }
+        sala.current?.enviar({ t: 'inicio', id, input });
+      };
+      if (timerInicio.current) clearInterval(timerInicio.current);
+      mandar();
+      timerInicio.current = setInterval(mandar, 2000);
+    },
+    [iniciar],
+  );
+  useEffect(() => () => void (timerInicio.current && clearInterval(timerInicio.current)), []);
+
+  // modo clube: os dois prontos → começa
   useEffect(() => {
-    if (papel !== 'anfitriao' || partida || !ficha || !outro?.pronto || !outro.ficha) return;
+    if (papel !== 'anfitriao' || modoSala !== 'clube' || partida || !ficha || !outro?.pronto || !outro.ficha) return;
     if (outro.clube === clube) return;
-    const id = `${codigo}-${Date.now().toString(36)}`;
-    // a mesma entrada (já passada por JSON) nos dois aparelhos
-    const input = JSON.parse(JSON.stringify(inputX1(ficha, outro.ficha, id))) as MatchInput;
-    iniciar(input, id);
-    const mandar = () => inicioConfirmado.current !== id && sala.current?.enviar({ t: 'inicio', id, input });
-    mandar();
-    const t = setInterval(mandar, 2000);
-    const fimT = setTimeout(() => clearInterval(t), 60_000);
+    comecarPartida(ficha, outro.ficha);
+  }, [papel, modoSala, partida, ficha, outro, clube, comecarPartida]);
+
+  // draft: os dois prontos → o anfitrião monta o banco e abre o primeiro pacote
+  useEffect(() => {
+    if (papel !== 'anfitriao' || modoSala === 'clube' || partida || draft || conducao.current || !prontoDraft || !outro?.pronto) return;
+    const modoDraft = modoSala;
+    const nomes: [string, string] = [nome.trim() || 'Anfitrião', outro.nome];
+    const formacoes: [Formacao, Formacao] = [formacao, outro.formacao ?? '4-3-3'];
+    const mentalidades: [Tatica['mentalidade'], Tatica['mentalidade']] = [mentalidade, outro.mentalidade ?? 3];
+    let vivo = true;
+    void motor.poolDraft(modoDraft).then((pool) => {
+      if (!vivo || conducao.current) return;
+      conducao.current = { d: new DraftX1(pool, modoDraft, formacoes, `${codigo}:${Date.now()}`), prazo: 0, nomes, mentalidades };
+      publicarDraft(true);
+    });
     return () => {
-      clearInterval(t);
-      clearTimeout(fimT);
+      vivo = false;
     };
-  }, [papel, partida, ficha, outro, clube, codigo, iniciar]);
+  }, [papel, modoSala, partida, draft, prontoDraft, outro, nome, formacao, mentalidade, codigo, publicarDraft]);
+
+  // draft (anfitrião): tempo esgotado = melhor carta; repete o estado; no fim, monta os times e começa
+  useEffect(() => {
+    if (papel !== 'anfitriao' || !draft || partida) return;
+    let ultimoEnvio = Date.now();
+    const t = setInterval(() => {
+      const c = conducao.current;
+      if (!c) return;
+      if (!c.d.estado.fim && Date.now() > c.prazo) {
+        c.d.automatico();
+        publicarDraft(true);
+        ultimoEnvio = Date.now();
+      } else if (Date.now() - ultimoEnvio > 2000) {
+        publicarDraft(false);
+        ultimoEnvio = Date.now();
+      }
+    }, 400);
+    return () => clearInterval(t);
+  }, [papel, draft, partida, publicarDraft]);
+  const draftFechado = !!draft?.e.fim;
+  useEffect(() => {
+    if (papel !== 'anfitriao' || !draftFechado || partida) return;
+    const c = conducao.current;
+    if (!c) return;
+    // alguns segundos para os dois verem os times prontos
+    const t = setTimeout(() => {
+      const e = c.d.estado;
+      comecarPartida(fichaDraft(0, c.nomes[0], e.formacoes[0], c.mentalidades[0], e.escolhas[0]), fichaDraft(1, c.nomes[1], e.formacoes[1], c.mentalidades[1], e.escolhas[1]));
+    }, 3500);
+    return () => clearTimeout(t);
+  }, [papel, draftFechado, partida, comecarPartida]);
+
+  // draft (convidado): a escolha vai de novo até o anfitrião confirmar (a rodada mudar)
+  useEffect(() => {
+    if (papel !== 'convidado' || !draft) return;
+    const t = setInterval(() => {
+      const p = escolhaPendente.current;
+      if (!p) return;
+      if (atual.current.draft && atual.current.draft.e.rodada !== p.rodada) escolhaPendente.current = null;
+      else sala.current?.enviar({ t: 'escolha', ...p });
+    }, 1500);
+    return () => clearInterval(t);
+  }, [papel, draft]);
+
+  // convidado: o anfitrião mudou o modo da sala → a escolha anterior não vale mais
+  useEffect(() => {
+    if (papel !== 'convidado') return;
+    setFicha(null);
+    setProntoDraft(false);
+  }, [papel, outro?.modo]);
+
+  function escolherCarta(id: string) {
+    const d = draft?.e;
+    if (!d || d.fim) return;
+    if (papel === 'anfitriao') {
+      const c = conducao.current;
+      if (c && c.d.escolher(0, id)) publicarDraft(true);
+    } else {
+      escolhaPendente.current = { rodada: d.rodada, id };
+      sala.current?.enviar({ t: 'escolha', rodada: d.rodada, id });
+    }
+  }
 
   // durante e depois do jogo: reenvia o que o adversário pode ter perdido até ele terminar também
   useEffect(() => {
@@ -213,6 +354,10 @@ export default function X1() {
 
   function voltarParaSala(avisar: boolean) {
     setPartida(null);
+    setDraft(null);
+    setProntoDraft(false);
+    conducao.current = null;
+    escolhaPendente.current = null;
     setResultado(null);
     setFicha(null);
     setOutroTerminou(false);
@@ -366,8 +511,21 @@ export default function X1() {
     );
   }
 
+  // ───────────── draft ─────────────
+  if (draft) {
+    const nomes: [string, string] = papel === 'anfitriao' ? [eu.nome, outro?.nome ?? 'Adversário'] : [outro?.nome ?? 'Adversário', eu.nome];
+    return (
+      <Moldura>
+        <TelaDraft estado={draft.e} meuLado={papel === 'anfitriao' ? 0 : 1} nomes={nomes} prazoAte={draft.prazoAte} onEscolher={escolherCarta} />
+        {!outroPresente && <p className="mt-3 rounded-xl border border-ouro/50 bg-black/40 p-3 text-sm">{outro?.nome ?? 'O adversário'} saiu da sala. Nas vezes dele, a melhor carta vai sozinha.</p>}
+      </Moldura>
+    );
+  }
+
   // ───────────── sala ─────────────
   const link = `${location.origin}${location.pathname}#/x1/${codigo}`;
+  const draftado = modoSala !== 'clube';
+  const euPronto = draftado ? prontoDraft : !!ficha;
   return (
     <Moldura>
       <section className="cartao mb-4 flex flex-wrap items-center gap-4 p-4">
@@ -375,7 +533,7 @@ export default function X1() {
           <p className="etiqueta">Código da sala</p>
           <p className="num text-4xl font-black tracking-[0.3em] text-canario">{codigo}</p>
         </div>
-        <p className="min-w-0 flex-1 text-sm text-giz-2">{papel === 'anfitriao' ? 'Mande o código ou o link para o seu adversário.' : 'Você entrou na sala. Escolha seu clube.'}</p>
+        <p className="min-w-0 flex-1 text-sm text-giz-2">{papel === 'anfitriao' ? 'Mande o código ou o link para o seu adversário.' : draftado ? 'Você entrou na sala. Escolha a formação e a postura.' : 'Você entrou na sala. Escolha seu clube.'}</p>
         <button
           className="btn btn-sec"
           onClick={() => {
@@ -392,7 +550,45 @@ export default function X1() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className="cartao space-y-3 p-4">
           <h2 className="titulo-placar text-xl">Você · {eu.nome}</h2>
-          {ficha ? (
+          <div>
+            {papel === 'anfitriao' ? (
+              <Seletor
+                rotulo="Modo"
+                valor={modo}
+                onChange={(m) => {
+                  setModo(m);
+                  setFicha(null);
+                  setProntoDraft(false);
+                }}
+                opcoes={MODOS}
+              />
+            ) : (
+              <p className="font-placar text-lg font-extrabold uppercase text-canario">Modo: {MODOS.find((m) => m.v === modoSala)?.nome}</p>
+            )}
+            <p className="mt-1 text-xs text-giz-3">{DESC_MODO[modoSala]}{papel === 'convidado' ? ' (quem escolhe o modo é quem criou a sala)' : ''}</p>
+          </div>
+          {draftado ? (
+            prontoDraft ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-placar text-lg font-extrabold uppercase">
+                  {NOMES_FORMACAO[formacao]} · {MENTALIDADES.find((m) => m.v === mentalidade)?.nome}
+                </span>
+                <span className="rounded-full bg-canario px-3 py-1 font-placar text-sm font-bold uppercase text-lousa">Pronto</span>
+                <button className="btn btn-fantasma ml-auto text-sm" onClick={() => setProntoDraft(false)}>
+                  Mudar
+                </button>
+              </div>
+            ) : (
+              <>
+                <Seletor rotulo="Formação" valor={formacao} onChange={setFormacao} opcoes={(Object.keys(FORMACOES) as Formacao[]).map((f) => ({ v: f, nome: NOMES_FORMACAO[f] }))} />
+                <Seletor rotulo="Postura" valor={mentalidade} onChange={setMentalidade} opcoes={MENTALIDADES} />
+                <p className="text-xs text-giz-3">No draft vocês escolhem 11 titulares (um para cada posição da formação) e 3 reservas, um de cada vez, com 25 segundos por escolha.</p>
+                <button className="btn btn-primario btn-grande w-full" onClick={() => setProntoDraft(true)}>
+                  Pronto para o draft
+                </button>
+              </>
+            )
+          ) : ficha ? (
             <div className="flex flex-wrap items-center gap-3">
               <TimeX1 s={ficha} tecnico={`${NOMES_FORMACAO[formacao]} · ${MENTALIDADES.find((m) => m.v === mentalidade)?.nome}`} />
               <span className="rounded-full bg-canario px-3 py-1 font-placar text-sm font-bold uppercase text-lousa">Pronto</span>
@@ -423,11 +619,11 @@ export default function X1() {
           ) : (
             <div className="space-y-2">
               <p className="font-semibold">{outro.nome}</p>
-              <p className="text-sm text-giz-2">{outro.clubeNome ? `Escolheu o ${outro.clubeNome}` : 'Escolhendo o clube…'}</p>
+              <p className="text-sm text-giz-2">{draftado ? (outro.pronto ? `${NOMES_FORMACAO[outro.formacao ?? '4-3-3']} · ${MENTALIDADES.find((m) => m.v === outro.mentalidade)?.nome ?? ''}` : 'Escolhendo a formação…') : outro.clubeNome ? `Escolheu o ${outro.clubeNome}` : 'Escolhendo o clube…'}</p>
               <span className={`inline-block rounded-full px-3 py-1 font-placar text-sm font-bold uppercase ${outro.pronto ? 'bg-canario text-lousa' : 'bg-white/10 text-giz-2'}`}>{outro.pronto ? 'Pronto' : 'Ainda não está pronto'}</span>
             </div>
           )}
-          {ficha && outro?.pronto && <p className="text-sm text-canario">Os dois estão prontos: começando…</p>}
+          {euPronto && outro?.pronto && outroPresente && <p className="text-sm text-canario">Os dois estão prontos: {draftado ? 'abrindo o primeiro pacote…' : 'começando…'}</p>}
           <button className="btn btn-fantasma w-full text-sm" onClick={() => void sair()}>
             Sair da sala
           </button>
