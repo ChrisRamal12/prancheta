@@ -45,7 +45,7 @@ export function AvisoNovidade() {
   if (!temNovidade()) return null;
   const a = NOVIDADES[0];
   return (
-    <Link to="/novidades" className="flex items-center gap-3 rounded-2xl border border-canario/40 bg-canario-suave px-4 py-3 text-sm transition hover:border-canario">
+    <Link to="/novidades" className="flex w-full max-w-3xl items-center gap-3 rounded-2xl border border-canario/40 bg-canario-suave px-4 py-3 text-sm transition hover:border-canario">
       <span className="rounded-full bg-canario px-2 py-0.5 text-xs font-bold text-[#1a1600]">NOVO</span>
       <span className="min-w-0 flex-1">
         <b className="block text-canario">Atualização: {a.titulo}</b>

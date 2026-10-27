@@ -136,6 +136,10 @@ export function Inicio() {
             ))}
           </section>
         )}
+        {/* quem troca de navegador/aparelho não acha a carreira: o save é local */}
+        <p className="max-w-2xl px-2 text-center text-xs leading-relaxed text-giz-3">
+          {saves.length ? 'Seus jogos ficam salvos neste navegador, neste aparelho.' : 'Nenhum jogo salvo neste navegador.'} Os saves não passam sozinhos para outro navegador, aparelho ou aba anônima: baixe o backup (⤓) e use <strong className="text-giz-2">Importar save</strong> lá.
+        </p>
       <div className="text-center">
         <button className="btn btn-fantasma text-sm" onClick={() => arquivo.current?.click()}>
           Importar save (.json.gz)

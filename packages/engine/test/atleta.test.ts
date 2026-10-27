@@ -78,13 +78,15 @@ describe('carreira de jogador (beta)', () => {
     expect(hashValue(a)).toBe(hashValue(c));
   });
 
-  it('propostas de clubes esperam a resposta do atleta (e dá para aceitar)', () => {
+  it('propostas de clubes esperam a resposta do atleta (e dá para aceitar)', async () => {
     const { w, pid } = novoAtleta(25);
     aplicarComando(w, { seq: 2, humano: 'u1', cmd: { tipo: 'atleta_conversa', opcao: 'negociar' } });
     expect(w.players[pid].listado).toBe('venda');
     let proposta: string | undefined;
     for (let i = 0; i < 260 && !proposta; i++) {
       processarTurno(w, [], { maxDias: 7 });
+      // devolve o controle ao vitest de tempos em tempos (teste longo, CPU-bound)
+      if (i % 5 === 0) await new Promise((r) => setTimeout(r, 0));
       proposta = Object.values(w.ofertas).find((o) => o.jogador === pid && o.aguardaHumano === 'jogador' && o.status === 'negociando')?.id;
     }
     expect(proposta, 'nenhum clube fez proposta em ~meio ano listado').toBeDefined();

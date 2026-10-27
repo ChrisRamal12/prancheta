@@ -1,6 +1,6 @@
 # Prancheta — Registro de progresso
 
-Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em https://prancheta-kappa.vercel.app (Vercel + Supabase).**
+Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em https://pranchetafc.vercel.app (Vercel + Supabase).**
 
 ## Resumo por fase
 
@@ -101,7 +101,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - **Bug corrigido** (achado nas 20 temporadas com outra seed, `SEED=7 npm run sim:20`): um clube classificado para duas fases da Libertadores ficava nas duas listas; ao passar da fase prévia, sobrava uma vaga vazia nos grupos (31/32) e a competição só terminava encerrada à força na virada do ano. Agora cada clube entra numa só fase e a vaga é completada. O `sim:20` passou a acusar como "presa" qualquer competição ainda aberta em 31/12.
 - **20 temporadas depois das correções** (seed padrão e seed 7): nenhuma competição presa, Libertadores com campeão todos os anos; ~32 mil jogadores ativos, top-100 86–88, caixa mediano da Série A R$ 197–407 mi, dívida média ~R$ 1 mi, folha/receita 0,25–0,66, 2,3–2,6 gols por jogo; campeões brasileiros variados (8–10 clubes diferentes em 20 anos).
 
-- **Temporada completa no site publicado** (`URL=https://prancheta-kappa.vercel.app TEMPORADA=1 npx playwright test e2e/temporada-liga.spec.ts`): 2 contas novas criadas pelo cadastro, mesma liga por código de convite, Flamengo e Palmeiras, os dois marcando "Pronto" a cada turno. 100 turnos (8,6 min) de 01/01/2026 a 03/01/2027, os dois navegadores sempre no mesmo dia, sem alerta de divergência, e a temporada 2026 registrada igual na História dos dois.
+- **Temporada completa no site publicado** (`URL=https://pranchetafc.vercel.app TEMPORADA=1 npx playwright test e2e/temporada-liga.spec.ts`): 2 contas novas criadas pelo cadastro, mesma liga por código de convite, Flamengo e Palmeiras, os dois marcando "Pronto" a cada turno. 100 turnos (8,6 min) de 01/01/2026 a 03/01/2027, os dois navegadores sempre no mesmo dia, sem alerta de divergência, e a temporada 2026 registrada igual na História dos dois.
 
 ## Lobby, senha e avanço automático (21/10/2026)
 - **Lobby** na tela "Jogar com amigos": lista as ligas públicas (nome, admin, vagas, turno, data do jogo, agenda de avanço), busca, cadeado nas com senha. Senha errada é recusada no servidor; quem tem o código de convite entra sem senha.
@@ -169,7 +169,7 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - Publicado em https://pranchetafc.vercel.app (deploy automático pelo push na `main`).
 
 ## Como jogar com os amigos
-1. Acesse https://prancheta-kappa.vercel.app → **Jogar com amigos** → crie a conta.
+1. Acesse https://pranchetafc.vercel.app → **Jogar com amigos** → crie a conta.
 2. **Nova liga** → escolha o clube → na sala, copie o link de convite e mande aos amigos (seleções chegam por convite durante o jogo).
 3. Cada um entra pelo link, cria a conta e escolhe um clube livre. Marquem **Pronto**: com mais da metade pronta o turno avança; o admin pode travar/forçar.
 
