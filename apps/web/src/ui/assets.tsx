@@ -26,8 +26,9 @@ function carregarManifest(): Promise<Manifest> {
     .then((m) => {
       const r = m.default as { clubes: Record<string, string>; jogadores: Record<string, string> };
       // t:/u: = miniaturas do Wikimedia · a:<id> = foto da API-Football (scripts/import/fotos-apifootball.ts)
+      // e:<id> = escudo da API-Football (scripts/import/escudos-apifootball.ts)
       const host = (v: string) =>
-        v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('a:') ? `https://media.api-sports.io/football/players/${v.slice(2)}.png` : v;
+        v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('a:') ? `https://media.api-sports.io/football/players/${v.slice(2)}.png` : v.startsWith('e:') ? `https://media.api-sports.io/football/teams/${v.slice(2)}.png` : v;
       // várias fontes separadas por "|" (ex.: API-Football e Wikimedia): o rosto tenta na ordem
       const abs = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.split('|').map(host).join('|')]));
       return { clubes: abs(r.clubes), jogadores: abs(r.jogadores) };
@@ -53,17 +54,18 @@ const cacheEscudo = new Map<string, string>();
 
 export function Escudo({ id, cores, sigla, tamanho = 32, className = '' }: { id: string; cores: string[]; sigla: string; tamanho?: number; className?: string }) {
   const m = useManifest();
-  const real = m?.clubes[id];
-  // guarda a URL que falhou (e não um booleano) para não herdar a falha quando o mesmo componente recebe outro id
-  const [falhou, setFalhou] = useState<string | null>(null);
+  // várias fontes separadas por "|" (API-Football, Wikimedia): tenta na ordem; guarda as URLs que falharam
+  // (e não um booleano) para não herdar a falha quando o mesmo componente recebe outro id
+  const [falhas, setFalhas] = useState<string[]>([]);
+  const real = (m?.clubes[id] ?? '').split('|').find((u) => u && !falhas.includes(u));
   let src: string;
-  if (real && falhou !== real) src = real;
+  if (real) src = real;
   else {
     const k = id + cores.join('') + sigla;
     src = cacheEscudo.get(k) ?? svgDataUri(escudoSVG(id, cores, sigla));
     cacheEscudo.set(k, src);
   }
-  return <img src={src} alt="" width={tamanho} height={tamanho} referrerPolicy="no-referrer" className={`shrink-0 object-contain ${className}`} style={{ width: tamanho, height: tamanho }} onError={() => setFalhou(real ?? null)} loading="lazy" />;
+  return <img src={src} alt="" width={tamanho} height={tamanho} referrerPolicy="no-referrer" className={`shrink-0 object-contain ${className}`} style={{ width: tamanho, height: tamanho }} onError={() => real && setFalhas((f) => [...f, real])} loading="lazy" />;
 }
 
 export function Rosto({ id, cores = ['#1d6b3a', '#ffffff'], nac = 'BRA', tamanho = 40, className = '' }: { id: string; cores?: string[]; nac?: string; tamanho?: number; className?: string }) {

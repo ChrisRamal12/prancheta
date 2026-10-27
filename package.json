@@ -19,6 +19,7 @@
     "sim:20": "tsx scripts/simulate-seasons.ts 20",
     "import:enriquecer": "tsx scripts/import/enriquecer.ts && tsx scripts/import/assets-remotos.ts",
     "import:fotos": "tsx scripts/import/fotos-apifootball.ts",
+    "import:escudos": "tsx scripts/import/escudos-apifootball.ts",
     "import:desempenho": "tsx scripts/import/desempenho.ts",
     "temporada:humanos": "tsx scripts/temporada-humanos.ts",
     "icones": "tsx scripts/gerar-icones.ts"
