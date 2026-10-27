@@ -11,6 +11,15 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-27b',
+    data: '27/10/2026',
+    titulo: 'Ranking de técnicos',
+    itens: [
+      { area: 'Ranking', texto: 'A página inicial agora tem o ranking dos técnicos: a melhor carreira de cada um, pela reputação (títulos e aproveitamento desempatam). Mostra o top 10 e abre até o top 50.' },
+      { area: 'Conta', texto: 'Para aparecer com o seu nome, crie uma conta grátis (é a mesma das ligas com amigos). Sem conta, o ranking mostra em que lugar a sua carreira ficaria. Suas carreiras neste navegador passam a contar assim que você entra.' },
+    ],
+  },
+  {
     id: '2026-10-27a',
     data: '27/10/2026',
     titulo: 'Ligas estrangeiras jogáveis e retorno das suas decisões',

@@ -1,0 +1,121 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/** Resposta simulada do Supabase (o teste não depende do banco nem cria contas de verdade). */
+const RANKING = {
+  top: Array.from({ length: 14 }, (_, i) => ({
+    pos: i + 1,
+    nome: `Técnico ${i + 1}`,
+    clube: ['flamengo', 'palmeiras', 'liverpool', 'corinthians', 'botafogo'][i % 5],
+    clube_nome: ['Flamengo', 'Palmeiras', 'Liverpool', 'Corinthians', 'Botafogo'][i % 5],
+    divisao: 'A',
+    selecao: i === 0 ? 'Brasil' : null,
+    rep: 90 - i * 3,
+    titulos: 5 - Math.min(5, i),
+    jogos: 120 - i * 5,
+    aproveitamento: 70 - i,
+    ano: 2028,
+    eu: false,
+  })),
+  total: 14,
+  jogando: 37,
+  minha: null,
+  possivel: { pos: 4, clube_nome: 'Grêmio', rep: 80, titulos: 2, tecnico: 'Teste' },
+};
+
+async function prepararPagina(page: Page) {
+  const erros: string[] = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && erros.push(m.text()));
+  await page.route('**/rest/v1/rpc/ranking_tecnicos', (r) => r.fulfill({ json: RANKING }));
+  await page.route('**/rest/v1/rpc/ping', (r) => r.fulfill({ json: null }));
+  await page.route('**/rest/v1/rpc/reportar_solo', (r) => r.fulfill({ json: null }));
+  // o convite automático fica desligado em navegador de teste, salvo com esta chave
+  await page.addInitScript(() => localStorage.setItem('prancheta-e2e-convite', '1'));
+  return erros;
+}
+
+test('tela inicial: ranking de técnicos e convite para criar conta', async ({ page }) => {
+  const erros = await prepararPagina(page);
+  await page.goto('/');
+  const secao = page.getByRole('region', { name: /Ranking de técnicos/ });
+  await expect(secao).toBeVisible({ timeout: 30_000 });
+  await expect(secao.getByText('Técnico 1', { exact: true })).toBeVisible();
+  await expect(secao.getByText('37 técnicos jogando', { exact: false })).toBeVisible();
+  await expect(secao.locator('li')).toHaveCount(10);
+  await secao.getByRole('button', { name: 'Ver o top 14' }).click();
+  await expect(secao.locator('li')).toHaveCount(14);
+  await expect(secao.getByText(/ficaria em/)).toContainText('4º lugar');
+
+  // popup automático depois de alguns segundos
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toBeVisible({ timeout: 15_000 });
+  await expect(dialogo).toContainText('Apareça no ranking de técnicos');
+  await expect(dialogo).toContainText('4º lugar');
+  await expect(dialogo.getByLabel('Nome no ranking')).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Já tenho conta' }).click();
+  await expect(dialogo.getByLabel('Nome no ranking')).toHaveCount(0);
+  await page.screenshot({ path: 'e2e/capturas/ranking-popup.png' });
+  await dialogo.getByRole('button', { name: 'Agora não' }).click();
+  await expect(dialogo).toHaveCount(0);
+
+  // não volta no mesmo dia
+  await page.reload();
+  await expect(secao).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(6000);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await secao.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'e2e/capturas/ranking-inicio.png', fullPage: true });
+
+  // o botão do ranking abre a mesma janela
+  await secao.getByRole('button', { name: 'Criar conta e entrar no ranking' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Apareça no ranking');
+  expect(erros, erros.join('\n')).toEqual([]);
+});
+
+test('ranking no celular (390px): sem rolagem horizontal', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await prepararPagina(page);
+  await page.addInitScript(() => localStorage.setItem('prancheta-convite-conta', String(Date.now())));
+  await page.goto('/');
+  const secao = page.getByRole('region', { name: /Ranking de técnicos/ });
+  await expect(secao).toBeVisible({ timeout: 30_000 });
+  await secao.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'e2e/capturas/ranking-celular.png' });
+  const larg = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(larg).toBeLessThanOrEqual(391);
+  await ctx.close();
+});
+
+test('dentro do jogo: técnico sem conta recebe o convite depois de um mês de temporada', async ({ page }) => {
+  const erros = await prepararPagina(page);
+  await page.goto('/');
+  // o convite da tela inicial já foi visto hoje: só o do jogo pode aparecer
+  await page.evaluate(() => localStorage.setItem('prancheta-convite-conta', '0'));
+  await page.getByRole('button', { name: /Novo jogo solo/ }).click();
+  await page.getByPlaceholder('Ex.: Professor Pardal').fill('Teste Ranking');
+  await page.getByText('Flamengo', { exact: true }).first().click({ timeout: 120_000 });
+  await page.getByRole('button', { name: /Começar carreira/ }).click();
+  await page.waitForURL(/#\/jogo/, { timeout: 120_000 });
+  // fecha o convite que a tela inicial possa ter aberto antes de sair dela
+  if (await page.getByRole('dialog').isVisible().catch(() => false)) await page.getByRole('dialog').getByRole('button', { name: 'Agora não' }).click();
+  await page.evaluate(() => localStorage.setItem('prancheta-convite-conta', '0'));
+  const dialogo = page.getByRole('dialog').filter({ hasText: 'Apareça no ranking' });
+  const simular = page.getByRole('button', { name: 'Simular rápido' });
+  for (let i = 0; i < 40 && !(await dialogo.isVisible().catch(() => false)); i++) {
+    await expect(page.getByRole('button', { name: /Parar/ })).toHaveCount(0, { timeout: 120_000 });
+    if (await dialogo.isVisible().catch(() => false)) break;
+    if (await simular.isVisible().catch(() => false)) {
+      await simular.click();
+      await expect(page.getByRole('dialog').getByText('Fim de jogo')).toBeVisible({ timeout: 120_000 });
+      await page.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
+    } else {
+      await page.locator('header button:enabled', { hasText: 'Próxima partida' }).click({ timeout: 60_000 });
+    }
+    await page.waitForTimeout(500);
+  }
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo).toContainText('4º lugar');
+  await page.screenshot({ path: 'e2e/capturas/ranking-jogo.png' });
+  expect(erros, erros.join('\n')).toEqual([]);
+});

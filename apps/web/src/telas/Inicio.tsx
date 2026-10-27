@@ -10,6 +10,7 @@ import { AvisoNovidade } from './Novidades';
 import { SimboloLogo } from '../ui/Logo';
 import { AvisoNavegadorDeApp } from '../ui/Salvamento';
 import { ConviteComunidade, LinkComunidade, LinkInstagram } from '../ui/social';
+import { RankingTecnicos } from '../ui/RankingTecnicos';
 
 export function Inicio() {
   const nav = useNavigate();
@@ -106,6 +107,7 @@ export function Inicio() {
             <span className="btn btn-sec mt-1 sm:mt-0">Criar jogador</span>
           </button>
         </div>
+        <RankingTecnicos />
         <AvisoNavegadorDeApp />
         <AvisoNovidade />
         <ConviteComunidade destaque />

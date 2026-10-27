@@ -10,6 +10,7 @@ import { BarraAvanco } from './BarraAvanco';
 import { ResultadoAguardado } from './ResultadoJogo';
 import { Icone, type NomeIcone } from '../ui/icones';
 import { SairCarreira } from '../ui/SairCarreira';
+import { ConviteContaNoJogo } from '../ui/RankingTecnicos';
 
 interface ItemNav {
   to: string;
@@ -174,6 +175,8 @@ export function Layout() {
         <main className={`mx-auto w-full max-w-[1180px] flex-1 px-4 sm:px-6 lg:pb-10 ${foco ? 'pb-6 pt-3' : 'pb-28 pt-5'}`}>
           <Outlet />
         </main>
+        {/* convite para criar conta e entrar no ranking (fora da partida ao vivo) */}
+        {!foco && <ConviteContaNoJogo />}
       </div>
       {/* barra inferior (mobile) */}
       <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-borda bg-lousa-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden ${foco ? 'hidden' : ''}`} aria-label="Navegação principal">
