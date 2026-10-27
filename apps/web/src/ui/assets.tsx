@@ -27,8 +27,10 @@ function carregarManifest(): Promise<Manifest> {
       const r = m.default as { clubes: Record<string, string>; jogadores: Record<string, string> };
       // t:/u: = miniaturas do Wikimedia · a:<id> = foto da API-Football (scripts/import/fotos-apifootball.ts)
       // e:<id> = escudo da API-Football (scripts/import/escudos-apifootball.ts)
+      // as da API passam pelo próprio domínio do jogo (/img/af → media.api-sports.io, vercel.json e vite.config.ts):
+      // redes cujo DNS não resolve media.api-sports.io continuam vendo as imagens
       const host = (v: string) =>
-        v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('a:') ? `https://media.api-sports.io/football/players/${v.slice(2)}.png` : v.startsWith('e:') ? `https://media.api-sports.io/football/teams/${v.slice(2)}.png` : v;
+        v.startsWith('t:') ? 'https://thumb.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('u:') ? 'https://upload.wikimedia.org/wikipedia/' + v.slice(2) : v.startsWith('a:') ? `/img/af/players/${v.slice(2)}.png` : v.startsWith('e:') ? `/img/af/teams/${v.slice(2)}.png` : v;
       // várias fontes separadas por "|" (ex.: API-Football e Wikimedia): o rosto tenta na ordem
       const abs = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.split('|').map(host).join('|')]));
       return { clubes: abs(r.clubes), jogadores: abs(r.jogadores) };
