@@ -254,6 +254,12 @@ export interface Financas {
   orcSalarial: number;
   /** orçamento de transferências da temporada */
   orcTransf: number;
+  /** verba de contratação separada pela diretoria no início da temporada (técnico humano; ver verbaTransferencias) */
+  verbaBase?: number;
+  /** gasto em compras na temporada (zera no planejamento) */
+  gastoTransf?: number;
+  /** vendas na temporada (metade volta para a verba) */
+  vendasTransf?: number;
   socios: number;
   precoSocio: number;
   ingresso: number;

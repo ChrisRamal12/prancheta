@@ -7,9 +7,24 @@ import { dinheiro } from '../ui/format';
 import type { LinhaJogador } from '../engine/views';
 import { TimeMini } from './Painel';
 
-type Ord = 'pos' | 'ovr' | 'idade' | 'cond' | 'salario' | 'valor' | 'jogos';
+type Ord = 'pos' | 'ovr' | 'rend' | 'idade' | 'cond' | 'salario' | 'valor' | 'jogos';
 
-const NOMES_ORD: Record<Ord, string> = { pos: 'Posição', ovr: 'Overall', idade: 'Idade (mais novos)', cond: 'Condição física', salario: 'Salário', valor: 'Valor de mercado', jogos: 'Jogos na temporada' };
+const NOMES_ORD: Record<Ord, string> = { pos: 'Posição', ovr: 'Overall', rend: 'Rendimento atual', idade: 'Idade (mais novos)', cond: 'Condição física', salario: 'Salário', valor: 'Valor de mercado', jogos: 'Jogos na temporada' };
+
+/** Rendimento atual: overall na posição descontando cansaço, moral e forma (só do próprio clube). */
+export const rendimento = (j: LinhaJogador, ovrNaPos = j.ovr) => (j.fator === undefined ? ovrNaPos : Math.round(ovrNaPos * j.fator));
+
+export function Rend({ j, ovrNaPos = j.ovr }: { j: LinhaJogador; ovrNaPos?: number }) {
+  const r = rendimento(j, ovrNaPos);
+  const d = r - ovrNaPos;
+  return (
+    <span className="num inline-flex items-baseline gap-0.5 font-bold" title={j.lesao ? 'Lesionado: não joga' : `Rende ${r} hoje (overall ${ovrNaPos}): condição ${j.cond}%, moral ${j.moral}, forma ${j.forma}`}>
+      <span className={`text-base ${j.lesao || d <= -6 ? 'text-tijolo' : d <= -2 ? 'text-ouro' : d >= 2 ? 'text-canario' : 'text-giz'}`}>{j.lesao ? '—' : r}</span>
+      {/* ±1 é oscilação normal de moral/forma: só mostra a diferença que pesa */}
+      {!j.lesao && Math.abs(d) >= 2 && <span className={`text-[10px] ${d < 0 ? 'text-tijolo' : 'text-canario'}`}>{d > 0 ? `+${d}` : d}</span>}
+    </span>
+  );
+}
 
 export function Status({ j }: { j: LinhaJogador }) {
   return (
@@ -27,11 +42,13 @@ export function Status({ j }: { j: LinhaJogador }) {
 /** `semOrdenacao`: a lista já vem ordenada de fora (ex.: busca do mercado) e o seletor do celular some. */
 export function TabelaJogadores({ jogadores, onClick, mostrarClube = false, semOrdenacao = false }: { jogadores: LinhaJogador[]; onClick: (id: string) => void; mostrarClube?: boolean; semOrdenacao?: boolean }) {
   const [ord, setOrd] = useState<Ord>('pos');
+  const comRend = jogadores.some((j) => j.fator !== undefined);
   const lista = useMemo(() => {
     const l = [...jogadores];
     const f: Record<Ord, (a: LinhaJogador, b: LinhaJogador) => number> = {
       pos: () => 0,
       ovr: (a, b) => b.ovr - a.ovr,
+      rend: (a, b) => (b.lesao ? -1 : rendimento(b)) - (a.lesao ? -1 : rendimento(a)),
       idade: (a, b) => a.idade - b.idade,
       cond: (a, b) => b.cond - a.cond,
       salario: (a, b) => b.salario - a.salario,
@@ -52,7 +69,7 @@ export function TabelaJogadores({ jogadores, onClick, mostrarClube = false, semO
       <label className={`mb-2 flex items-center gap-2 sm:hidden ${semOrdenacao ? 'hidden' : ''}`}>
         <span className="etiqueta shrink-0">Ordenar por</span>
         <select className="campo-input py-1.5" value={ord} onChange={(e) => setOrd(e.target.value as Ord)}>
-          {(Object.keys(NOMES_ORD) as Ord[]).map((o) => (
+          {(Object.keys(NOMES_ORD) as Ord[]).filter((o) => o !== 'rend' || comRend).map((o) => (
             <option key={o} value={o}>
               {NOMES_ORD[o]}
             </option>
@@ -66,6 +83,7 @@ export function TabelaJogadores({ jogadores, onClick, mostrarClube = false, semO
               {th('pos', 'Pos')}
               <th>Jogador</th>
               {th('ovr', 'Ovr', 'text-center')}
+              {comRend && th('rend', 'Rend.', 'text-center')}
               {th('idade', 'Id', 'text-center')}
               {th('cond', 'Físico', 'hidden sm:table-cell')}
               <th className="hidden md:table-cell">Moral</th>
@@ -106,6 +124,11 @@ export function TabelaJogadores({ jogadores, onClick, mostrarClube = false, semO
                 <td className="text-center">
                   <Ovr v={j.ovr} />
                 </td>
+                {comRend && (
+                  <td className="text-center">
+                    <Rend j={j} />
+                  </td>
+                )}
                 <td className="num text-center">{j.idade}</td>
                 <td className="hidden w-24 sm:table-cell">
                   <Barra v={j.cond} />
@@ -124,7 +147,7 @@ export function TabelaJogadores({ jogadores, onClick, mostrarClube = false, semO
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-giz-3">✚ lesionado (dias) · SUSP suspenso · sigla azul = convocado · EMP emprestado · $ negociável · 😠 insatisfeito</p>
+      <p className="mt-2 text-xs text-giz-3">{comRend && 'Rend. = quanto rende hoje (overall menos cansaço, moral e forma) · '}✚ lesionado (dias) · SUSP suspenso · sigla azul = convocado · EMP emprestado · $ negociável · 😠 insatisfeito</p>
     </div>
   );
 }

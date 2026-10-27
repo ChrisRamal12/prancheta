@@ -5,7 +5,8 @@ import type { ViewData } from '../engine/views';
 import { useJogo } from '../store';
 import { salvarJogo } from '../persist';
 import { Escudo, Bandeira } from '../ui/assets';
-import { Carregando, Seletor } from '../ui/comp';
+import { Carregando, Ovr, PosBadge, Seletor } from '../ui/comp';
+import { Rosto } from '../ui/assets';
 import { dinheiro, NOME_DIV } from '../ui/format';
 import { Icone } from '../ui/icones';
 
@@ -53,6 +54,68 @@ export function EscolhaClube({ clubes, valor, onChange, ocupados = [] }: { clube
         })}
       </div>
     </div>
+  );
+}
+
+type Elenco = NonNullable<ViewData<'elenco'>>;
+
+/** Prévia do elenco antes de assumir: titulares prováveis, média, folha e destaques. */
+export function PreviaElenco({ clube }: { clube: string }) {
+  const [dados, setDados] = useState<Elenco | null>(null);
+  const [todos, setTodos] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    setDados(null);
+    setTodos(false);
+    void motor.view('elenco', { clube }).then((d) => vivo && setDados(d as Elenco));
+    return () => {
+      vivo = false;
+    };
+  }, [clube]);
+  if (!dados) return <Carregando texto="Abrindo o vestiário…" />;
+  const porOvr = [...dados.jogadores].sort((a, b) => b.ovr - a.ovr);
+  const top11 = porOvr.slice(0, 11);
+  const media = top11.length ? Math.round(top11.reduce((s, j) => s + j.ovr, 0) / top11.length) : 0;
+  const idadeMedia = dados.jogadores.length ? (dados.jogadores.reduce((s, j) => s + j.idade, 0) / dados.jogadores.length).toFixed(1) : '-';
+  const jovens = dados.jogadores.filter((j) => j.idade <= 21 && j.pot && j.pot[1] >= j.ovr + 8).length;
+  const lista = todos ? dados.jogadores : porOvr.slice(0, 8);
+  return (
+    <section className="cartao cartao-neon p-4" aria-label={`Elenco do ${dados.clube.nome}`}>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Escudo id={dados.clube.id} cores={dados.clube.cores} sigla={dados.clube.sigla} tamanho={44} />
+        <div className="min-w-0 flex-1">
+          <p className="etiqueta">Vestiário</p>
+          <h2 className="titulo-placar truncate text-2xl">Elenco do {dados.clube.nome}</h2>
+        </div>
+      </div>
+      <ul className="mb-3 flex flex-wrap gap-2 text-sm">
+        {[
+          [String(media), 'média do time titular'],
+          [String(dados.jogadores.length), 'jogadores'],
+          [idadeMedia, 'idade média'],
+          [dinheiro(dados.folha), 'folha/mês'],
+          ...(jovens ? [[String(jovens), jovens === 1 ? 'promessa' : 'promessas']] : []),
+        ].map(([n, t]) => (
+          <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/[.07] px-3 py-1.5 ring-1 ring-white/10">
+            <b className="font-semibold text-white">{n}</b> <span className="text-giz-2">{t}</span>
+          </li>
+        ))}
+      </ul>
+      <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {lista.map((j) => (
+          <li key={j.id} className={`linha-lista flex items-center gap-2 px-2 py-1.5 text-sm ${top11.includes(j) ? '' : 'opacity-75'}`}>
+            <Rosto id={j.asset} nac={j.nac} tamanho={30} />
+            <PosBadge pos={j.pos} />
+            <span className="min-w-0 flex-1 truncate font-medium">{j.apelido}</span>
+            <span className="num text-xs text-giz-3">{j.idade}a</span>
+            <Ovr v={j.ovr} />
+          </li>
+        ))}
+      </ul>
+      <button className="btn btn-fantasma mt-2 text-sm" onClick={() => setTodos((t) => !t)}>
+        {todos ? 'Ver só os destaques' : `Ver o elenco todo (${dados.jogadores.length})`}
+      </button>
+    </section>
   );
 }
 
@@ -141,6 +204,7 @@ export function NovoJogo() {
             <h2 className="titulo-placar mb-2 text-xl">Clube</h2>
             <EscolhaClube clubes={clubes} valor={clube} onChange={setClube} />
           </section>
+          {clube && <PreviaElenco clube={clube} />}
           <section className="cartao flex gap-3 p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ceu-suave text-ceu">
               <Icone nome="selecao" />

@@ -71,6 +71,31 @@ function Financas() {
         <Stat rotulo="Folha mensal" valor={dinheiro(dados.folha)} sub={`teto da diretoria ${dinheiro(dados.orcSalarial)}`} />
         <Stat rotulo="Receita anual est." valor={dinheiro(dados.receitaAnualEstimada)} />
       </div>
+      <Cartao titulo="Verba de contratação">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="num text-4xl font-black text-canario">{dinheiro(dados.verba.disponivel)}</div>
+            <div className="text-xs text-giz-3">disponível para compras nesta temporada</div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 text-right text-sm">
+            <div>
+              <div className="etiqueta">Liberada</div>
+              <div className="num font-bold">{dinheiro(dados.verba.liberada)}</div>
+            </div>
+            <div>
+              <div className="etiqueta">Gasto</div>
+              <div className="num font-bold text-tijolo">{dinheiro(dados.verba.gasto)}</div>
+            </div>
+            <div>
+              <div className="etiqueta">Vendas</div>
+              <div className="num font-bold text-grama">{dinheiro(dados.verba.vendas)}</div>
+            </div>
+          </div>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-giz-3">
+          A diretoria separa a verba no começo da temporada e a ajusta pela confiança no seu trabalho ({dados.confianca}% → ×{dados.verba.fator.toFixed(2)}). Metade do que você vende volta para a verba. Nunca passa do caixa.
+        </p>
+      </Cartao>
       <Cartao titulo="Receitas × despesas (12 meses)" recolhivel="clube-grafico">
         <Grafico meses={dados.meses} />
         <div className="mt-2 flex gap-4 text-xs text-giz-3">

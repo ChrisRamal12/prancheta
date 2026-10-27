@@ -81,15 +81,39 @@ const ultimoEnvio = new Map<string, number>();
  * Resumo da carreira solo para o admin geral (o save continua só no aparelho).
  * No máximo um envio a cada 5 minutos por carreira; erros são ignorados (não atrapalham o jogo).
  */
-export function reportarSolo(slot: string, dados: ResumoSolo, forcar = false): void {
+export function reportarSolo(slot: string, dados: ResumoSolo, forcar = false, depois?: () => Promise<void>): void {
   if (!configurado || robo()) return;
   const agora = Date.now();
   if (!forcar && agora - (ultimoEnvio.get(slot) ?? 0) < 5 * 60_000) return;
   ultimoEnvio.set(slot, agora);
   void cliente()
     .then((sb) => sb?.rpc('reportar_solo', { p_visitante: visitante(), p_slot: slot, p_dados: dados }))
+    // o ranking por jogo só aceita lançamentos de carreira já registrada: vai depois do resumo
+    .then(() => depois?.())
     .then(
       () => {},
       () => {},
     );
+}
+
+/** Lançamentos do ranking por jogo (migração 0010). Só os novos desde o último envio desta carreira; o servidor ignora repetidos. */
+export async function reportarJogos(slot: string, jogos: { id: string; dia: number }[]): Promise<void> {
+  const chave = `prancheta-ranking-enviado-${slot}`;
+  let desde = -1;
+  try {
+    desde = Number(localStorage.getItem(chave) ?? -1);
+  } catch {
+    /* sem armazenamento: manda tudo (o servidor deduplica) */
+  }
+  // títulos são lançados com o dia do último jogo da competição: reenvia uma folga de 7 dias
+  const novos = jogos.filter((j) => j.dia >= desde - 7).slice(-120);
+  if (!novos.length) return;
+  const sb = await cliente();
+  const { error } = (await sb?.rpc('reportar_jogos', { p_visitante: visitante(), p_slot: slot, p_jogos: novos })) ?? { error: null };
+  if (error) return; // migração ainda não aplicada ou sem rede: tenta de novo no próximo envio
+  try {
+    localStorage.setItem(chave, String(Math.max(...novos.map((j) => j.dia))));
+  } catch {
+    /* idem */
+  }
 }

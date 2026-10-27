@@ -25,6 +25,9 @@ import {
   NOMES_DESPESA,
   NOMES_RECEITA,
   overallAt,
+  fatorRendimento,
+  verbaTransferencias,
+  lancamentosRanking,
   precoMinimo,
   ratingAt,
   regiaoJogador,
@@ -119,6 +122,8 @@ export interface LinhaJogador {
   cond: number;
   moral: number;
   forma: number;
+  /** só do próprio clube: fator do dia (condição × moral × forma); rendimento = overall na posição × fator */
+  fator?: number;
   lesao?: { tipo: string; dias: number };
   suspenso: boolean;
   convocado?: string;
@@ -184,6 +189,7 @@ export function linhaJogador(w: WorldState, p: Player, meuClube?: Club): LinhaJo
     cond: Math.round(p.cond),
     moral: Math.round(p.moral),
     forma: Math.round(p.forma),
+    fator: proprio ? Math.round(fatorRendimento(p) * 1000) / 1000 : undefined,
     lesao: p.lesao ? { ...p.lesao } : undefined,
     suspenso: Object.values(p.susp).some((x) => x > 0),
     convocado: p.convocado,
@@ -317,6 +323,8 @@ function resumo(w: WorldState, h: string) {
           divisao: club.divisao,
           caixa: club.fin.caixa,
           divida: club.fin.divida,
+          /** verba de contratação liberada pela diretoria (o que ainda dá para gastar em compras) */
+          verba: verbaTransferencias(club).disponivel,
           confianca: Math.round(club.diretoria.confianca),
           humorTorcida: Math.round(club.organizada.humor),
           moral: Math.round(mediaMoralClube(w, club)),
@@ -851,6 +859,8 @@ function financas(w: WorldState, h: string) {
     divida: club.fin.divida,
     orcSalarial: club.fin.orcSalarial,
     orcTransf: club.fin.orcTransf,
+    verba: verbaTransferencias(club),
+    confianca: Math.round(club.diretoria.confianca),
     folha: folhaMensal(w, club),
     socios: club.fin.socios,
     alvoSocios: alvoSocios(club),
@@ -902,6 +912,13 @@ function rankingFifa(w: WorldState) {
   return Object.values(w.nations)
     .sort((a, b) => b.pontos - a.pontos)
     .map((n, i) => ({ pos: i + 1, id: n.id, nome: n.nome, pontos: Math.round(n.pontos), confed: n.confed, cores: n.cores, humano: isNationHuman(w, n.id) }));
+}
+
+/** Lançamentos do ranking por jogo (jogos e títulos do técnico humano), enviados ao servidor junto com o resumo. */
+function rankingJogos(w: WorldState, h: string) {
+  const coach = meuCoach(w, h);
+  if (!coach || w.humans[h]?.atleta) return [];
+  return lancamentosRanking(w, coach);
 }
 
 function carreira(w: WorldState, h: string) {
@@ -1099,6 +1116,7 @@ void faseAlcancada;
 
 export const VIEWS = {
   resumo,
+  rankingJogos,
   atleta,
   novoAtletaInfo,
   resumoDias,

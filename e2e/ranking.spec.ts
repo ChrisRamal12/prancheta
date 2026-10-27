@@ -27,6 +27,8 @@ async function prepararPagina(page: Page) {
   page.on('pageerror', (e) => erros.push(e.message));
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && erros.push(m.text()));
   await page.route('**/rest/v1/rpc/ranking_tecnicos', (r) => r.fulfill({ json: RANKING }));
+  // sem a migração 0010 no servidor: a tela mostra o ranking por reputação
+  await page.route('**/rest/v1/rpc/ranking_pontos', (r) => r.fulfill({ status: 404, json: { code: 'PGRST202', message: 'função inexistente' } }));
   await page.route('**/rest/v1/rpc/ping', (r) => r.fulfill({ json: null }));
   await page.route('**/rest/v1/rpc/reportar_solo', (r) => r.fulfill({ json: null }));
   // o convite automático fica desligado em navegador de teste, salvo com esta chave
@@ -117,5 +119,57 @@ test('dentro do jogo: técnico sem conta recebe o convite depois de um mês de t
   await expect(dialogo).toBeVisible();
   await expect(dialogo).toContainText('4º lugar');
   await page.screenshot({ path: 'e2e/capturas/ranking-jogo.png' });
+  expect(erros, erros.join('\n')).toEqual([]);
+});
+
+/** Ranking por jogo (migração 0010): abas Semana / Temporada / Carreira. */
+const pontosDe = (recorte: string) => ({
+  recorte,
+  top: Array.from({ length: 12 }, (_, i) => ({
+    pos: i + 1,
+    nome: `${recorte} ${i + 1}`,
+    pontos: (recorte === 'carreira' ? 900 : recorte === 'temporada' ? 200 : 40) - i * 3,
+    jogos: 30 - i,
+    v: 20 - i,
+    e: 5,
+    d: 5,
+    titulos: i === 0 ? 2 : 0,
+    clube: 'flamengo',
+    clube_nome: 'Flamengo',
+    divisao: 'A',
+    ano: 2027,
+    eu: false,
+  })),
+  total: 12,
+  jogando: 37,
+  minha: null,
+  possivel: { pos: 7, pontos: 25 },
+});
+
+test('ranking por pontos: abas de semana, temporada e carreira', async ({ page }) => {
+  const erros = await prepararPagina(page);
+  const pedidos: string[] = [];
+  await page.route('**/rest/v1/rpc/ranking_pontos', async (r) => {
+    const recorte = (r.request().postDataJSON() as { p_recorte: string }).p_recorte;
+    pedidos.push(recorte);
+    await r.fulfill({ json: pontosDe(recorte) });
+  });
+  await page.addInitScript(() => localStorage.setItem('prancheta-convite-conta', String(Date.now())));
+  await page.goto('/');
+  const secao = page.getByRole('region', { name: /Ranking de técnicos/ });
+  await expect(secao.getByText('semana 1', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(secao.getByText('40', { exact: true })).toBeVisible();
+  await expect(secao.getByText(/ficaria em/)).toContainText('7º lugar');
+  await secao.getByRole('tab', { name: 'Temporada' }).click();
+  await expect(secao.getByText('temporada 1', { exact: true })).toBeVisible();
+  await secao.getByRole('tab', { name: 'Carreira' }).click();
+  await expect(secao.getByText('carreira 1', { exact: true })).toBeVisible();
+  await expect(secao.getByText('900', { exact: true })).toBeVisible();
+  await expect(secao.locator('li')).toHaveCount(10);
+  await secao.getByRole('button', { name: 'Ver o top 12' }).click();
+  await expect(secao.locator('li')).toHaveCount(12);
+  expect(pedidos).toEqual(expect.arrayContaining(['semana', 'temporada', 'carreira']));
+  await secao.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'e2e/capturas/ranking-pontos.png' });
   expect(erros, erros.join('\n')).toEqual([]);
 });

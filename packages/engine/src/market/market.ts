@@ -8,6 +8,7 @@ import { clamp } from '../core/math';
 import { rngFor, type Rng } from '../core/rng';
 import { nextId } from '../competition/progress';
 import { despesa, folhaMensal, receita } from '../finance/ledger';
+import { verbaTransferencias } from '../finance/finance';
 import { fmtDinheiro, humanosDoTime, noticia } from '../news/news';
 import { elencoProfissional, forcaElenco } from '../ai/lineup';
 import { isClubHuman } from '../career/career';
@@ -127,8 +128,15 @@ export function criarOferta(w: WorldState, n: NovaOferta): { ok: boolean; msg: s
   if (w.ofertas && Object.values(w.ofertas).some((o) => o.jogador === p.id && o.de === n.de && ['pendente', 'contraproposta', 'aceita_clube', 'negociando', 'agendada'].includes(o.status)))
     return { ok: false, msg: 'Já existe uma negociação em andamento por este jogador.' };
   const livre = !p.clube;
-  if (!livre && n.tipo !== 'emprestimo' && n.valor > comprador.fin.caixa + Math.max(0, comprador.fin.orcTransf * 0.2))
-    return { ok: false, msg: `Caixa insuficiente (${fmtDinheiro(comprador.fin.caixa)}).` };
+  const humano = isClubHuman(w, n.de);
+  if (!livre && n.tipo !== 'emprestimo') {
+    // o técnico humano gasta a verba que a diretoria libera; a IA, o caixa
+    const pedido = n.tipo === 'multa' ? p.contrato.multa : n.valor;
+    if (humano) {
+      const verba = verbaTransferencias(comprador).disponivel;
+      if (pedido > verba) return { ok: false, msg: `Acima da verba liberada pela diretoria (${fmtDinheiro(verba)}).` };
+    } else if (n.valor > comprador.fin.caixa + Math.max(0, comprador.fin.orcTransf * 0.2)) return { ok: false, msg: `Caixa insuficiente (${fmtDinheiro(comprador.fin.caixa)}).` };
+  }
   if (n.tipo === 'troca') {
     const t = n.trocaJogador ? w.players[n.trocaJogador] : undefined;
     if (!t || t.clube !== n.de) return { ok: false, msg: 'Jogador de troca inválido.' };
@@ -227,7 +235,8 @@ export function responderContraproposta(w: WorldState, ofertaId: string, aceitar
     return { ok: true, msg: 'Negociação encerrada.' };
   }
   const comprador = w.clubs[o.de];
-  if (o.contra.valor > comprador.fin.caixa + comprador.fin.orcTransf * 0.2) return { ok: false, msg: 'Caixa insuficiente para a contraproposta.' };
+  if (isClubHuman(w, comprador.id) ? o.contra.valor > verbaTransferencias(comprador).disponivel : o.contra.valor > comprador.fin.caixa + comprador.fin.orcTransf * 0.2)
+    return { ok: false, msg: `A contraproposta passa da verba liberada pela diretoria (${fmtDinheiro(verbaTransferencias(comprador).disponivel)}).` };
   o.valor = o.contra.valor;
   o.status = 'aceita_clube';
   o.aguardaHumano = undefined;
@@ -372,6 +381,7 @@ export function executarTransferencia(w: WorldState, o: Oferta): void {
   if (valor > 0) {
     despesa(w, comprador, 'compras', valor);
     despesa(w, comprador, 'comissoes', valor * 0.05);
+    comprador.fin.gastoTransf = (comprador.fin.gastoTransf ?? 0) + valor;
     if (vendedor) {
       let liquido = valor;
       const rv = p.contrato.revenda;
@@ -381,6 +391,7 @@ export function executarTransferencia(w: WorldState, o: Oferta): void {
         liquido -= parte;
       }
       receita(w, vendedor, 'vendas', liquido);
+      vendedor.fin.vendasTransf = (vendedor.fin.vendasTransf ?? 0) + liquido;
     }
   }
   if (o.luvas) despesa(w, comprador, 'luvas', o.luvas);
@@ -434,6 +445,8 @@ export function executarEmprestimo(w: WorldState, o: Oferta): void {
   if (o.valor > 0) {
     despesa(w, comprador, 'compras', o.valor);
     receita(w, dono, 'vendas', o.valor);
+    comprador.fin.gastoTransf = (comprador.fin.gastoTransf ?? 0) + o.valor;
+    dono.fin.vendasTransf = (dono.fin.vendasTransf ?? 0) + o.valor;
   }
   removerDoClube(w, p);
   adicionarAoClube(w, p, comprador);
@@ -453,8 +466,13 @@ export function exercerOpcao(w: WorldState, clubId: string, pid: string): { ok: 
   const c = w.clubs[clubId];
   const dono = w.clubs[p.emp.de];
   if (c.fin.caixa < p.emp.opcao) return { ok: false, msg: 'Caixa insuficiente.' };
+  if (isClubHuman(w, clubId) && p.emp.opcao > verbaTransferencias(c).disponivel) return { ok: false, msg: `A opção de compra passa da verba liberada pela diretoria (${fmtDinheiro(verbaTransferencias(c).disponivel)}).` };
   despesa(w, c, 'compras', p.emp.opcao);
-  if (dono) receita(w, dono, 'vendas', p.emp.opcao);
+  c.fin.gastoTransf = (c.fin.gastoTransf ?? 0) + p.emp.opcao;
+  if (dono) {
+    receita(w, dono, 'vendas', p.emp.opcao);
+    dono.fin.vendasTransf = (dono.fin.vendasTransf ?? 0) + p.emp.opcao;
+  }
   registrarTransferencia(w, { dia: w.dia, jogador: p.id, nome: p.apelido, de: p.emp.de, para: clubId, valor: p.emp.opcao, tipo: 'compra' });
   delete p.emp;
   p.contrato.fim = fimContrato(w.dia, 3);

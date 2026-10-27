@@ -7,6 +7,7 @@ import { Abas, Cartao, Carregando, Ovr, PosBadge, Seletor, Vazio } from '../ui/c
 import { corOvr } from '../ui/format';
 import { Rosto } from '../ui/assets';
 import type { LinhaJogador } from '../engine/views';
+import { rendimento } from './Elenco';
 
 type JogTat = LinhaJogador & { porPos: Record<string, number> };
 
@@ -215,7 +216,8 @@ export function Campo({
         const fora = foraDePosicao(j, pos);
         const left = (q.y / 68) * 100;
         const top = 100 - (q.x / 105) * 92 - 4;
-        const v = j ? (j.porPos[pos] ?? j.ovr) : 0;
+        // rendimento de hoje na posição: cansado, sem moral ou fora de posição rende menos
+        const v = j ? rendimento(j, j.porPos[pos] ?? j.ovr) : 0;
         const arrastavel = podeArrastar && i > 0;
         return (
           <button
@@ -235,7 +237,7 @@ export function Campo({
             className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center transition ${selecionado === i ? 'scale-110' : ''} ${arrastavel ? 'cursor-grab touch-none active:cursor-grabbing' : ''} ${arrastando ? 'z-20 scale-110' : ''}`}
             style={{ left: `${left}%`, top: `${top}%`, transition: arrastando ? 'none' : 'left .45s ease, top .45s ease, transform .15s' }}
             aria-label={`${pos}: ${j?.apelido ?? 'vazio'}${fora ? ' (fora de posição)' : ''}${arrastavel ? ' (arraste para mudar a posição)' : ''}`}
-            title={fora && j ? `${j.apelido} é ${j.pos} e está jogando de ${pos}: rende ${j.porPos[pos] ?? j.ovr} em vez de ${j.porPos[j.pos] ?? j.ovr}` : undefined}
+            title={j ? (fora ? `${j.apelido} é ${j.pos} e está jogando de ${pos}: rende ${v} em vez de ${rendimento(j, j.porPos[j.pos] ?? j.ovr)}` : `${j.apelido}: rende ${v} hoje (overall ${j.porPos[pos] ?? j.ovr}, condição ${j.cond}%)`) : undefined}
           >
             <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#a3e635' : fora ? '#ff8a3d' : cores[1], boxShadow: fora ? '0 0 0 2px rgba(255,138,61,.55)' : undefined }}>
               {j ? <Rosto id={j.asset ?? j.id} nac={j.nac} cores={cores} tamanho={38} /> : <span className="num text-sm font-bold" style={{ color: cores[1] }}>?</span>}
@@ -320,7 +322,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
   if (!dados) return alvo === 'selecao' ? <Cartao titulo="Tática da seleção"><Vazio>Você não comanda uma seleção.</Vazio></Cartao> : <Carregando />;
   if (!t || !esc) return <Carregando />;
   const slots = slotsDe(t);
-  const naPos = (j: JogTat, i: number) => j.porPos[slots[i].pos] ?? j.ovr;
+  const naPos = (j: JogTat, i: number) => rendimento(j, j.porPos[slots[i].pos] ?? j.ovr);
   const bancoBase = dados.jogadores.filter((j) => !esc.titulares.includes(j.id)) as JogTat[];
   const reservasLista = esc.reservas.map((id) => porId[id]).filter(Boolean) as JogTat[];
   const ordenarParaSel = (xs: JogTat[]) => (sel !== null ? [...xs].sort((a, b) => Number(indisponivel(a, alvo)) - Number(indisponivel(b, alvo)) || naPos(b, sel) - naPos(a, sel)) : xs);
@@ -389,7 +391,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
     setMudou(true);
   };
   const linhaJog = (j: JogTat, ativo: boolean, onClick: () => void, extra?: React.ReactNode) => {
-    const v = sel !== null ? naPos(j, sel) : j.ovr;
+    const v = sel !== null ? naPos(j, sel) : rendimento(j);
     return (
       <li key={j.id}>
         <div className={`linha-lista flex items-center gap-2 px-2 py-2 text-sm transition sm:py-1.5 ${ativo ? 'ring-1 ring-canario' : ''} ${indisponivel(j, alvo) ? 'opacity-50' : ''}`}>
@@ -566,7 +568,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
               </p>
             ) : null;
           })()}
-          <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque numa sugestão, em outra posição para trocar ou no elenco abaixo.` : 'Toque num jogador para ver substitutos da mesma posição.'}</p>
+          <p className="mt-2 text-center text-xs text-giz-3">{sel !== null ? `Escolha quem joga de ${slots[sel].pos}: toque numa sugestão, em outra posição para trocar ou no elenco abaixo.` : 'O número é o rendimento de hoje (cansaço, moral, forma e posição). Toque num jogador para ver substitutos.'}</p>
           {sel !== null && (
             <div className="surgir rolagem-fina fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 max-h-[40dvh] overflow-y-auto rounded-xl border border-canario/40 bg-[#1f1d0a] p-3 shadow-2xl lg:static lg:z-auto lg:mt-3 lg:max-h-none lg:bg-canario-suave lg:shadow-none">
               <div className="mb-2 flex items-center justify-between gap-2 text-sm">
@@ -720,7 +722,7 @@ export default function Tatica({ alvo }: { alvo: 'clube' | 'selecao' }) {
                   {j && <Rosto id={j.asset ?? j.id} nac={j.nac} tamanho={26} />}
                   <PosBadge pos={slots[i]?.pos ?? '?'} />
                   <span className="flex-1 truncate">{j?.apelido ?? '—'}</span>
-                  {j && <Ovr v={j.porPos[slots[i].pos] ?? j.ovr} />}
+                  {j && <Ovr v={naPos(j, i)} />}
                 </li>
               );
             })}

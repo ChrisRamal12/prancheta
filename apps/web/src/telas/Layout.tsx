@@ -164,6 +164,11 @@ export function Layout() {
                   Caixa {dinheiro(r.clube.caixa)}
                 </Link>
               )}
+              {r?.clube && !atleta && (
+                <Link to="/clube" className="chip [@media(hover:hover)]:hover:border-linha" title="Verba de contratação liberada pela diretoria">
+                  Verba <span className="font-semibold text-canario">{dinheiro(r.clube.verba)}</span>
+                </Link>
+              )}
               {r?.janelaAberta && (
                 <span className="chip border-transparent bg-grama-suave text-grama">
                   <span className="h-1.5 w-1.5 rounded-full bg-grama" /> Janela aberta

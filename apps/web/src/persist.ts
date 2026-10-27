@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { useJogo } from './store';
 import { motor } from './engine/client';
 import type { ViewData } from './engine/views';
-import { reportarSolo } from './liga/telemetria';
+import { reportarJogos, reportarSolo } from './liga/telemetria';
 
 export interface SlotInfo {
   id: string;
@@ -114,20 +114,25 @@ async function enviarResumoSolo(slot: string, resumo: ViewData<'resumo'>): Promi
     const c = await motor.view('carreira');
     const jogos = c?.hist.reduce((a, s) => a + s.j, 0) ?? 0;
     const pts = c?.hist.reduce((a, s) => a + s.v * 3 + s.e, 0) ?? 0;
-    reportarSolo(slot, {
-      tecnico: resumo.coach?.nome,
-      clube: resumo.clube?.id,
-      clube_nome: resumo.clube?.curto,
-      divisao: resumo.clube?.divisao ?? null,
-      selecao: resumo.selecao?.nome ?? null,
-      dia: resumo.dia,
-      ano: resumo.ano,
-      rep: resumo.coach?.rep,
-      titulos: c?.conquistasTitulos.length ?? 0,
-      jogos,
-      aproveitamento: jogos ? Math.round((pts / (jogos * 3)) * 100) : 0,
-      caixa: resumo.clube ? Math.round(resumo.clube.caixa) : undefined,
-    });
+    reportarSolo(
+      slot,
+      {
+        tecnico: resumo.coach?.nome,
+        clube: resumo.clube?.id,
+        clube_nome: resumo.clube?.curto,
+        divisao: resumo.clube?.divisao ?? null,
+        selecao: resumo.selecao?.nome ?? null,
+        dia: resumo.dia,
+        ano: resumo.ano,
+        rep: resumo.coach?.rep,
+        titulos: c?.conquistasTitulos.length ?? 0,
+        jogos,
+        aproveitamento: jogos ? Math.round((pts / (jogos * 3)) * 100) : 0,
+        caixa: resumo.clube ? Math.round(resumo.clube.caixa) : undefined,
+      },
+      false,
+      async () => reportarJogos(slot, await motor.view('rankingJogos')),
+    );
   } catch {
     /* sem rede ou sem Supabase: o jogo segue normal */
   }

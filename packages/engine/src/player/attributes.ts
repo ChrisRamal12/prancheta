@@ -59,6 +59,24 @@ export function overallAt(p: Player, pos: Pos): number {
   return base * 0.75;
 }
 
+/**
+ * Fator de rendimento do dia: condição física, moral e forma, com os mesmos pesos da partida
+ * (match/engine.ts, refreshF), normalizado para 1 com o jogador descansado, moral e forma normais.
+ * Lesionado não joga (0).
+ */
+export function fatorRendimento(p: Player): number {
+  if (p.lesao) return 0;
+  const c = 0.72 + 0.28 * (p.cond / 100);
+  const m = 0.95 + 0.1 * (p.moral / 100);
+  const fo = 0.97 + 0.06 * (p.forma / 100);
+  return c * m * fo;
+}
+
+/** Rendimento atual na posição: overall na posição × fator do dia. */
+export function rendimentoAt(p: Player, pos: Pos = p.pos): number {
+  return Math.round(overallAt(p, pos) * fatorRendimento(p));
+}
+
 export function overall(p: Player): number {
   return Math.round(ratingAt(p.a, p.pos));
 }

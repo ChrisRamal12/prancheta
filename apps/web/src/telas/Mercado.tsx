@@ -38,7 +38,8 @@ export function PropostaModal({ jogadorId, onFechar }: { jogadorId: string; onFe
   const [salario, setSalario] = useState(0);
   const [luvas, setLuvas] = useState(0);
   const [anos, setAnos] = useState(3);
-  const caixa = useJogo((s) => s.resumo?.clube?.caixa ?? 0);
+  // compras saem da verba que a diretoria libera (confiança no técnico), não do caixa inteiro
+  const verba = useJogo((s) => s.resumo?.clube?.verba ?? s.resumo?.clube?.caixa ?? 0);
   useEffect(() => {
     if (dados) {
       setValor(dados.linha.clube ? Math.round((dados.precoPedido || dados.valorAtual) / 50_000) * 50_000 : 0);
@@ -108,12 +109,12 @@ export function PropostaModal({ jogadorId, onFechar }: { jogadorId: string; onFe
         const marcasValor = [
           { v: dados.valorAtual, rotulo: 'valor', cor: 'var(--color-giz-2)' },
           ...(dados.precoPedido ? [{ v: dados.precoPedido, rotulo: 'pedida', cor: 'var(--color-canario)' }] : []),
-          ...(caixa > 0 && caixa < maxValor ? [{ v: caixa, rotulo: 'seu caixa', cor: 'var(--color-tijolo)' }] : []),
+          ...(verba > 0 && verba < maxValor ? [{ v: verba, rotulo: 'sua verba', cor: 'var(--color-tijolo)' }] : []),
         ];
         const salAtual = dados.linha.salario || 5_000;
         const maxSal = Math.max(salAtual * 3, 20_000);
         const maxLuvas = Math.max(salAtual * 24, 100_000);
-        const acimaDoCaixa = !livre && tipo !== 'emprestimo' && valor > caixa;
+        const acimaDaVerba = !livre && tipo !== 'emprestimo' && (tipo === 'multa' ? (dados.multa ?? 0) : valor) > verba;
         return (
           <div className="mt-3 space-y-3">
             {!livre && tipo !== 'multa' && (
@@ -126,7 +127,7 @@ export function PropostaModal({ jogadorId, onFechar }: { jogadorId: string; onFe
                 passo={tipo === 'emprestimo' ? passoDinheiro(Math.max(ref * 0.5, 100_000)) : pv}
                 formatar={dinheiro}
                 marcas={tipo === 'emprestimo' ? [] : marcasValor}
-                dica={acimaDoCaixa ? <span className="text-tijolo">Acima do seu caixa ({dinheiro(caixa)}).</span> : dados.precoPedido && valor < dados.precoPedido * 0.85 ? 'Bem abaixo da pedida: o clube deve recusar ou contrapropor.' : undefined}
+                dica={acimaDaVerba ? <span className="text-tijolo">Acima da verba liberada pela diretoria ({dinheiro(verba)}).</span> : dados.precoPedido && valor < dados.precoPedido * 0.85 ? 'Bem abaixo da pedida: o clube deve recusar ou contrapropor.' : undefined}
               />
             )}
             {!livre && (tipo === 'compra' || tipo === 'troca') && (

@@ -235,7 +235,29 @@ export function planejarTemporada(w: WorldState, c: Club): void {
   c.fin.orcSalarial = Math.round((anual / 12) * fator + sobra / 24);
   const folga = c.fin.caixa - c.fin.divida * 0.2;
   c.fin.orcTransf = Math.max(0, Math.round(folga * 0.5));
+  c.fin.verbaBase = Math.round(Math.max(c.fin.orcTransf, Math.max(0, c.fin.caixa) * 0.5));
+  c.fin.gastoTransf = 0;
+  c.fin.vendasTransf = 0;
   void w;
+}
+
+/** Quanto a diretoria multiplica a verba conforme a confiança no técnico (60 → 1×, 100 → 1,4×, 0 → 0,4×). */
+export function fatorVerba(confianca: number): number {
+  return 0.4 + clamp(confianca, 0, 100) / 100;
+}
+
+/**
+ * Verba de contratação do técnico humano: a base da temporada × confiança da diretoria,
+ * mais metade das vendas, menos o já gasto; nunca acima do caixa.
+ */
+export function verbaTransferencias(c: Club): { disponivel: number; liberada: number; gasto: number; vendas: number; fator: number } {
+  const base = c.fin.verbaBase ?? Math.max(c.fin.orcTransf, Math.max(0, c.fin.caixa) * 0.5);
+  const fator = fatorVerba(c.diretoria.confianca);
+  const vendas = c.fin.vendasTransf ?? 0;
+  const gasto = c.fin.gastoTransf ?? 0;
+  const liberada = Math.round(base * fator + vendas * 0.5);
+  const disponivel = Math.max(0, Math.min(Math.max(0, c.fin.caixa), liberada - gasto));
+  return { disponivel, liberada, gasto, vendas, fator };
 }
 
 /** Premiação por posição nas ligas (fim de temporada). */

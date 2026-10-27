@@ -44,6 +44,44 @@ export async function buscarRanking(): Promise<Ranking | null> {
   return data as Ranking;
 }
 
+// ───────────── ranking por jogo (migração 0010) ─────────────
+
+export type Recorte = 'semana' | 'temporada' | 'carreira';
+
+export interface LinhaPontos {
+  pos: number;
+  nome: string;
+  pontos: number;
+  jogos: number;
+  v: number;
+  e: number;
+  d: number;
+  titulos: number;
+  clube: string | null;
+  clube_nome: string | null;
+  divisao: string | null;
+  ano: number | null;
+  eu: boolean;
+}
+export interface RankingPontos {
+  recorte: Recorte;
+  top: LinhaPontos[];
+  total: number;
+  jogando: number;
+  minha: { pos: number; pontos: number } | null;
+  possivel?: { pos: number; pontos: number } | null;
+}
+
+/** Ranking por pontos de jogo; null se a migração 0010 ainda não estiver no servidor (a tela usa o ranking por reputação). */
+export async function buscarRankingPontos(recorte: Recorte): Promise<RankingPontos | null> {
+  if (!configurado) return null;
+  const sb = await cliente();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('ranking_pontos', { p_recorte: recorte, p_visitante: visitante() });
+  if (error) return null;
+  return data as RankingPontos;
+}
+
 /** Sessão atual (null sem conta ou sem Supabase). */
 export async function sessaoAtual(): Promise<{ id: string; nome: string } | null> {
   if (!configurado) return null;

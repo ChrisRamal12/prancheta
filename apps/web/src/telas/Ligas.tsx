@@ -7,7 +7,7 @@ import { abrirLiga, configurarLiga, entrarLigaPublica, listarLobby, textoAgenda,
 import { motor } from '../engine/client';
 import { Cartao, Carregando, Confirmar, Modal, Vazio } from '../ui/comp';
 import { fmtDate } from '@prancheta/engine';
-import { EscolhaClube, type ListaClubes } from './NovoJogo';
+import { EscolhaClube, PreviaElenco, type ListaClubes } from './NovoJogo';
 import { useJogo } from '../store';
 import { Escudo } from '../ui/assets';
 import { apagarLiga, souSuperadmin } from '../liga/admin';
@@ -368,6 +368,7 @@ function EscolhaTime({ liga, onPronto }: { liga: LigaInfo; onPronto: () => void 
       <Cartao titulo={`Escolha seu clube — ${info?.nome ?? ''}`}>
         <EscolhaClube clubes={clubes} valor={clube} onChange={setClube} ocupados={ocupados.clubes} />
       </Cartao>
+      {clube && <PreviaElenco clube={clube} />}
       <p className="rounded-xl border border-borda bg-lousa-2 p-3 text-sm text-giz-2">Seleções não são escolhidas: as federações convidam os treinadores pelo desempenho no clube. Os convites chegam na caixa de entrada.</p>
       <div className="flex justify-end">
         <button className="btn btn-primario px-6 py-3" onClick={confirmar} disabled={!clube}>
