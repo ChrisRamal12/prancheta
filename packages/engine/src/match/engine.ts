@@ -4,7 +4,9 @@ import { A, type MatchResult, type MatchStats, type Pos, type Tatica } from '../
 import { FORMACOES, normalizarPosicoes, normalizarSemBola, slotsDe, type Slot } from './formations';
 import type {
   AcaoAtleta,
+  LanceAtleta,
   MomentoAtleta,
+  OpcaoAvaliada,
   EstJogo,
   EventKind,
   MatchCommand,
@@ -98,6 +100,18 @@ function emptyStats(): MatchStats {
 /** Ação escolhida pelo atleta → índice dos pesos em acao() ('auto' segue o sorteio normal). */
 const INDICE_ACAO: Partial<Record<AcaoAtleta, number>> = { passar: 0, lancar: 1, driblar: 2, conduzir: 3, cruzar: 4, chutar: 5 };
 
+const NOME_ACAO: Record<Exclude<AcaoAtleta, 'auto'>, string> = {
+  chutar: 'Chutar',
+  passar: 'Passar',
+  lancar: 'Lançar',
+  driblar: 'Driblar',
+  conduzir: 'Conduzir',
+  cruzar: 'Cruzar',
+  canto_esq: 'Bater no canto esquerdo',
+  meio: 'Bater no meio',
+  canto_dir: 'Bater no canto direito',
+};
+
 export class MatchSim {
   readonly input: MatchInput;
   private rng: Rng;
@@ -139,6 +153,9 @@ export class MatchSim {
   private bonusFoco: string | null = null;
   /** para onde o goleiro pulou no último pênalti escolhido pelo atleta (narração) */
   ultimoPulo: AcaoAtleta | null = null;
+  /** decisões do atleta nesta partida, avaliadas e com o desfecho (não afetam o sorteio do jogo) */
+  lances: LanceAtleta[] = [];
+  private lanceAberto: { l: LanceAtleta; tm: 0 | 1; notaAntes: number; passos: number } | null = null;
 
   constructor(input: MatchInput, comandos: TimedCommand[] = []) {
     this.input = input;
@@ -517,6 +534,7 @@ export class MatchSim {
     const dt = this.acao();
     // aguardando a decisão do atleta (só ao vivo): nada andou, o mesmo passo roda de novo depois do comando
     if (dt < 0) return this.buf;
+    this.acompanharLance();
     this.avancarTempo(dt);
     this.passo++;
     return this.buf;
@@ -652,6 +670,7 @@ export class MatchSim {
       }
       this.penaltiPendente = null;
       const escolha = cob === this.input.ctx.atleta ? this.decisao : null;
+      if (escolha && escolha !== 'auto') this.abrirLancePenalti(tp, (tp === 0 ? 1 : 0) as 0 | 1, cob as string, escolha);
       this.decisao = null;
       return this.penalti(tp, (tp === 0 ? 1 : 0) as 0 | 1, escolha);
     }
@@ -687,6 +706,13 @@ export class MatchSim {
     const defensor = slotPos === 'ZAG' || slotPos === 'LD' || slotPos === 'LE' || slotPos === 'VOL';
     if (atl && car === atl && this.periodo <= 4 && this.nMomentos < 9 && this.tAbs() - this.ultMomento >= 300 && z >= (defensor ? 0.25 : 0.42)) {
       if (this.decisao) {
+        if (this.decisao !== 'auto') {
+          const zona = z > 0.72 ? 'ataque' : z >= 0.42 ? 'meio' : 'defesa';
+          const opcoes: MomentoAtleta['opcoes'] = zona === 'ataque' ? ['chutar', 'passar', 'driblar'] : zona === 'meio' ? ['passar', 'lancar', 'driblar', 'conduzir'] : ['passar', 'lancar', 'conduzir'];
+          if (lat > 15 && z > 0.62) opcoes.push('cruzar');
+          if (!opcoes.includes(this.decisao as Exclude<AcaoAtleta, 'auto'>)) opcoes.push(this.decisao as Exclude<AcaoAtleta, 'auto'>);
+          this.abrirLance(tm, op, car, this.decisao, zona, opcoes, z, pressao, def, dDef);
+        }
         forcada = INDICE_ACAO[this.decisao] ?? null;
         this.decisao = null;
       } else if (this.interativo) {
@@ -807,6 +833,216 @@ export class MatchSim {
     return ids.length ? ids[this.rng.weightedIndex(ws)] : car;
   }
 
+  // ───────────── avaliação das decisões do atleta (sem consumir o sorteio) ─────────────
+
+  /** quanto vale ter a bola numa zona, em gols esperados até o fim da jogada */
+  private valorPosse(z: number): number {
+    const t = clamp((z - 0.3) / 0.7, 0, 1);
+    return 0.008 + 0.3 * t * t * Math.sqrt(t);
+  }
+
+  /** quanto custa perder a bola numa zona (contra-ataque do adversário) */
+  private custoPerda(z: number): number {
+    const t = clamp((0.45 - z) / 0.45, 0, 1);
+    return 0.015 + 0.1 * t * t;
+  }
+
+  private chancePasse(tm: 0 | 1, op: 0 | 1, car: string, longo: boolean, z: number, pressao: number, def: string | null, dDef: number): number {
+    const opT = this.teams[op];
+    const pas = this.at(tm, car, A.PAS);
+    const dec = this.at(tm, car, A.DEC);
+    const vis = this.at(tm, car, A.VIS);
+    const interQ = def ? (this.at(op, def, A.POS) + this.at(op, def, A.DES)) / 2 : 55;
+    const alvo = Math.min(1, z + (longo ? 0.22 : 0.05));
+    let p = longo ? 0.78 : 0.99;
+    p += ((pas + dec * 0.5 + (longo ? vis * 0.5 : 0)) / (longo ? 2 : 1.5) - 62) / 160;
+    p -= pressao * 0.1;
+    p -= (interQ - 60) / 300;
+    p -= clamp((6 - Math.max(dDef, 3)) / 30, 0, 0.18);
+    p -= (opT.tatica.pressao - 2) * 0.025;
+    if (alvo > 0.82) p -= longo ? 0.12 : 0.08;
+    if (alvo > 0.64) p -= (3 - opT.tatica.mentalidade) * 0.03 + (2 - opT.tatica.linha) * 0.025;
+    p -= (longo ? 30 : 13) / 260;
+    if (longo && alvo > 0.7) p -= 0.07 + (opT.tatica.linha - 2) * 0.04;
+    return clamp(p, 0.2, 0.97);
+  }
+
+  private chanceDrible(tm: 0 | 1, op: 0 | 1, car: string, pressao: number, def: string | null): number {
+    if (!def) return 0.95;
+    const opT = this.teams[op];
+    const att = this.at(tm, car, A.DRI) * 0.42 + this.at(tm, car, A.AGI) * 0.28 + this.at(tm, car, A.VEL) * 0.3;
+    const dfn =
+      this.at(op, def, A.DES) * (opT.tatica.marcacao === 'individual' ? 0.55 : 0.45) +
+      this.at(op, def, A.POS) * (opT.tatica.marcacao === 'zona' ? 0.35 : 0.25) +
+      this.at(op, def, A.VEL) * 0.2;
+    const diff = att - (dfn + (opT.tatica.pressao - 2) * 2 + pressao * 3 + 4 - this.exposicao(op) * 4);
+    // diferença de duas normais com desvio 13: desvio total ~18,4
+    return clamp(1 / (1 + dexp((-1.7 * diff) / 18.4)), 0.05, 0.95);
+  }
+
+  private chanceConducao(tm: 0 | 1, car: string, dDef: number): number {
+    return 1 - this.riscoConducao(tm, car, dDef);
+  }
+
+  private riscoConducao(tm: 0 | 1, car: string, dDef: number): number {
+    return clamp((7 - dDef) / 7, 0, 1) * 0.4 * (1.25 - this.at(tm, car, A.DRI) / 160);
+  }
+
+  private chanceGolChute(tm: 0 | 1, op: 0 | 1, car: string, pressao: number, def: string | null): number {
+    const opT = this.teams[op];
+    const gx = tm === 0 ? W : 0;
+    const dx = Math.abs(gx - this.bx);
+    const dy = Math.abs(this.by - 34);
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const ang = 1 - clamp((dy - 5) / 30, 0, 0.75);
+    let xg = 1.1 * dexp(-0.13 * dist) * ang;
+    const dz = this.desenho(tm);
+    xg *= 1 - Math.min(0.45, dz.excessoAtaque * 0.09 + dz.aglomerados * 0.06);
+    xg *= 1 - pressao * 0.3;
+    xg *= 1 - (3 - opT.tatica.mentalidade) * 0.07 - (2 - opT.tatica.linha) * 0.04 + this.exposicao(op) * 0.06;
+    xg = clamp(xg, 0.01, 0.8);
+    const fin = this.at(tm, car, A.FIN);
+    const cmp = this.at(tm, car, A.CMP);
+    const gk = this.goleiro(op);
+    const gkQ = gk ? gk.mp.a[A.REF] * 0.5 * gk.f + gk.mp.a[A.POS] * 0.25 * gk.f + gk.mp.a[A.AGI] * 0.25 * gk.f : 20;
+    const skill = 0.8 + (fin * 0.75 + cmp * 0.25 - 60) / 100;
+    const pGol = clamp(xg * skill * (1.12 - (gkQ - 60) / 230), 0.005, 0.92);
+    const pBloq = def && dist > 9 ? clamp(0.16 + (this.at(op, def, A.POS) - 60) / 300 + pressao * 0.1, 0.05, 0.35) : 0;
+    return pGol * (1 - pBloq);
+  }
+
+  private abrirLance(tm: 0 | 1, op: 0 | 1, car: string, acao: AcaoAtleta, zona: MomentoAtleta['zona'], opcoes: Exclude<AcaoAtleta, 'auto'>[], z: number, pressao: number, def: string | null, dDef: number): void {
+    const perda = this.custoPerda(z);
+    const avaliadas: OpcaoAvaliada[] = opcoes.map((o) => {
+      let chance: number;
+      let valor: number;
+      switch (o) {
+        case 'chutar':
+          chance = this.chanceGolChute(tm, op, car, pressao, def);
+          valor = chance + 0.01;
+          break;
+        case 'passar':
+          chance = this.chancePasse(tm, op, car, false, z, pressao, def, dDef);
+          valor = chance * this.valorPosse(Math.min(1, z + 0.05)) - (1 - chance) * perda;
+          break;
+        case 'lancar':
+          chance = this.chancePasse(tm, op, car, true, z, pressao, def, dDef);
+          valor = chance * this.valorPosse(Math.min(1, z + 0.22)) - (1 - chance) * perda;
+          break;
+        case 'driblar':
+          chance = this.chanceDrible(tm, op, car, pressao, def);
+          valor = chance * this.valorPosse(Math.min(1, z + 0.1)) - (1 - chance) * perda * 1.1;
+          break;
+        case 'conduzir':
+          chance = this.chanceConducao(tm, car, dDef);
+          valor = chance * this.valorPosse(Math.min(1, z + 0.06)) - (1 - chance) * perda;
+          break;
+        case 'cruzar': {
+          chance = clamp(0.32 + (this.at(tm, car, A.CRU) - 60) / 140, 0.12, 0.7);
+          valor = chance * 0.45 * 0.11 - (1 - chance) * 0.004;
+          break;
+        }
+        default:
+          chance = 0;
+          valor = 0;
+      }
+      return { acao: o, chance: Math.round(chance * 100) / 100, valor: Math.round(valor * 1000) / 1000 };
+    });
+    const ord = [...avaliadas].sort((a, b) => b.valor - a.valor);
+    const melhor = ord[0];
+    const pior = ord[ord.length - 1];
+    const minha = avaliadas.find((o) => o.acao === acao)!;
+    const faixa = melhor.valor - pior.valor;
+    const razao = faixa > 0.0005 ? (minha.valor - pior.valor) / faixa : 1;
+    let avaliacao: LanceAtleta['avaliacao'];
+    if (minha.acao === melhor.acao || melhor.valor - minha.valor < 0.004) avaliacao = 'otima';
+    else if (razao >= 0.6) avaliacao = 'boa';
+    else if (razao >= 0.3) avaliacao = 'arriscada';
+    else avaliacao = 'ruim';
+    const pct = (x: number) => `${Math.round(x * 100)}%`;
+    const desc = (o: OpcaoAvaliada) => (o.acao === 'chutar' ? `${pct(o.chance)} de chance de gol` : `${pct(o.chance)} de dar certo`);
+    let motivo: string;
+    if (avaliacao === 'otima') motivo = `${NOME_ACAO[minha.acao]} era a melhor opção (${desc(minha)}).`;
+    else {
+      motivo = `${NOME_ACAO[minha.acao]}: ${desc(minha)}. ${NOME_ACAO[melhor.acao]} rendia mais (${desc(melhor)}).`;
+      if (minha.chance < 0.5 && z < 0.4) motivo += ' Perder a bola no seu campo expõe a defesa.';
+    }
+    const l: LanceAtleta = { minuto: this.minuto(), acao, zona, opcoes: avaliadas, melhor: melhor.acao, avaliacao, motivo, encerrado: false };
+    this.lances.push(l);
+    this.lanceAberto = { l, tm, notaAntes: this.notaDe(tm, car), passos: 0 };
+  }
+
+  private abrirLancePenalti(tm: 0 | 1, op: 0 | 1, cob: string, canto: AcaoAtleta): void {
+    const gk = this.goleiro(op);
+    const fin = this.at(tm, cob, A.FIN);
+    const cmp = this.at(tm, cob, A.CMP);
+    const ref = gk ? gk.mp.a[A.REF] * gk.f : 30;
+    const p = clamp(0.77 + (fin + cmp - 130) / 400 - (ref - 70) / 400, 0.55, 0.92);
+    const canto2 = 0.4 * clamp(p - 0.42, 0.25, 0.6) + 0.6 * clamp(p + 0.1, 0.7, 0.97);
+    const meio = 0.2 * 0.3 + 0.8 * 0.97;
+    const opcoes: OpcaoAvaliada[] = [
+      { acao: 'canto_esq', chance: Math.round(canto2 * 100) / 100, valor: canto2 },
+      { acao: 'meio', chance: Math.round(meio * 100) / 100, valor: meio },
+      { acao: 'canto_dir', chance: Math.round(canto2 * 100) / 100, valor: canto2 },
+    ];
+    const minha = opcoes.find((o) => o.acao === canto) ?? opcoes[0];
+    const melhor = [...opcoes].sort((a, b) => b.valor - a.valor)[0];
+    const l: LanceAtleta = {
+      minuto: this.minuto(),
+      acao: canto,
+      zona: 'penalti',
+      opcoes,
+      melhor: melhor.acao,
+      avaliacao: 'neutra',
+      motivo: `Pênalti é adivinhação com o goleiro: ${NOME_ACAO[minha.acao as Exclude<AcaoAtleta, 'auto'>]} tinha ~${Math.round(minha.chance * 100)}% de chance (goleiros pulam para um canto 80% das vezes).`,
+      encerrado: false,
+    };
+    this.lances.push(l);
+    this.lanceAberto = { l, tm, notaAntes: this.notaDe(tm, cob), passos: 0 };
+  }
+
+  /** Acompanha a jogada após a decisão até um desfecho claro. */
+  private acompanharLance(): void {
+    const la = this.lanceAberto;
+    if (!la) return;
+    la.passos++;
+    const tm = la.tm;
+    const atl = this.input.ctx.atleta;
+    const evs = this.buf;
+    const fechar = (resultado: string, efeito: LanceAtleta['efeito']) => {
+      la.l.resultado = resultado;
+      la.l.efeito = efeito;
+      la.l.deltaNota = atl ? Math.round((this.notaDe(tm, atl) - la.notaAntes) * 10) / 10 : 0;
+      la.l.encerrado = true;
+      this.lanceAberto = null;
+    };
+    const gol = evs.find((e) => e.k === 'gol' && e.tm === tm);
+    if (gol) {
+      if (gol.p === atl) return fechar('GOL! Você marcou.', 'gol');
+      if (gol.r === atl) return fechar(`Gol! Você deu a assistência para ${this.nomeJ(tm, gol.p)}.`, 'gol');
+      return fechar('A jogada terminou em gol do seu time.', 'gol');
+    }
+    if (la.l.zona === 'penalti') {
+      const pulo = this.ultimoPulo === 'canto_esq' ? 'canto esquerdo' : this.ultimoPulo === 'canto_dir' ? 'canto direito' : 'meio';
+      if (evs.some((e) => e.k === 'defesa')) return fechar(`O goleiro pulou no ${pulo} e defendeu.`, 'perda');
+      if (evs.some((e) => e.k === 'fora' || e.k === 'chute')) return fechar(`Cobrança perdida (o goleiro foi no ${pulo}).`, 'perda');
+    }
+    if (evs.some((e) => e.k === 'penalti' && e.tm === tm)) return fechar('Você sofreu pênalti!', 'chance');
+    if (evs.some((e) => e.k === 'defesa' && e.tm !== tm)) return fechar('Finalização no gol, o goleiro defendeu.', 'chance');
+    if (evs.some((e) => e.k === 'bloqueio' && e.tm !== tm)) return fechar('A defesa bloqueou a finalização.', 'chance');
+    if (evs.some((e) => e.k === 'fora' && e.tm === tm)) return fechar('Finalização para fora.', 'chance');
+    if (evs.some((e) => e.k === 'falta' && e.tm !== tm)) return fechar('Sofreu falta: bola parada para o seu time.', 'positivo');
+    if (evs.some((e) => e.k === 'escanteio' && e.tm === tm)) return fechar('Ganhou escanteio.', 'positivo');
+    if (evs.some((e) => e.k === 'impedimento' && e.tm === tm)) return fechar('Impedimento: a bola ficou com o adversário.', 'perda');
+    if (this.posse !== tm) return fechar(la.passos === 1 ? 'Você perdeu a bola.' : 'Deu certo, mas o time perdeu a bola logo depois.', la.passos === 1 ? 'perda' : 'neutro');
+    if (la.passos >= 6) fechar('Jogada bem-sucedida: o time segue com a bola no ataque.', 'positivo');
+  }
+
+  private nomeJ(tm: 0 | 1, id?: string): string {
+    if (!id) return 'um companheiro';
+    return this.teams[tm].sheet.jogadores[id]?.nome ?? 'um companheiro';
+  }
+
   private dir(tm: 0 | 1): number {
     return tm === 0 ? 1 : -1;
   }
@@ -908,6 +1144,20 @@ export class MatchSim {
   }
 
   private conducao(tm: 0 | 1, car: string): number {
+    // conduzir com o marcador colado tem risco de desarme
+    const op = (tm === 0 ? 1 : 0) as 0 | 1;
+    const marc = this.nearest(op, this.bx, this.by, undefined, false);
+    if (marc) {
+      const dM = this.distTo(op, marc, this.bx, this.by);
+      if (dM < 7 && this.rng.chance(this.riscoConducao(tm, car, dM))) {
+        this.stats.desarmes[op]++;
+        this.emit('desarme', op, marc, this.bx, this.by, { r: car });
+        this.teams[op].ps[marc].e.dg++;
+        this.teams[tm].ps[car].e.dp++;
+        this.trocaPosse(op, this.bx, this.by, 'recuperacao', marc);
+        return this.rng.range(2, 4);
+      }
+    }
     const d = this.dir(tm);
     const vel = this.at(tm, car, A.VEL);
     const dx = this.rng.range(4, 9) * (0.7 + vel / 200);

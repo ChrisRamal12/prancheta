@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FORMACOES, NOMES_FORMACAO, ratingAt, slotsDe, type AcaoAtleta, type Formacao, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, ratingAt, slotsDe, type AcaoAtleta, type Formacao, type LanceAtleta, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
 import { Coreografia, type Quadro } from './coreografia';
 import { Narrador, minutoTexto, type InfoGol } from './narracao';
 import { ASPECTO, animarEfeitos, desenharCampo, soltarConfete, type Efeitos } from './campo';
 import { SomPartida } from './som';
 import { Modal } from '../ui/comp';
+import { CartaoLance, ListaLances, EfeitoMudancas, novaMudanca, type Mudanca } from './feedback';
 
 const VELOCIDADE_BASE = 22; // segundos de jogo por segundo real em 1x
 
@@ -72,6 +73,14 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   const largura = useRef(600);
   const ultimoQuadro = useRef<Quadro | null>(null);
   const ultimoStats = useRef(0);
+  // retorno das decisões do atleta: aparece quando a imagem chega ao desfecho do lance
+  const [lanceVisto, setLanceVisto] = useState<LanceAtleta | null>(null);
+  const [meusLances, setMeusLances] = useState<LanceAtleta[]>([]);
+  const lancesPend = useRef<{ l: LanceAtleta; t: number }[]>([]);
+  const lancesLidos = useRef(0);
+  const lanceAte = useRef(0);
+  // efeito das mudanças táticas e substituições feitas durante o jogo
+  const [mudancas, setMudancas] = useState<Mudanca[]>([]);
 
   useEffect(() => {
     if (modo === 'replay' && eventos) coreo.current.adicionar(eventos);
@@ -91,6 +100,11 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
     setFim(true);
     setPausado(true);
     if (modo === 'aovivo' && sim) {
+      // lances que ainda não tinham aparecido entram no resumo
+      const resto = [...lancesPend.current.map((x) => x.l), ...sim.lances.slice(lancesLidos.current).map((l) => ({ ...l }))];
+      lancesPend.current = [];
+      lancesLidos.current = sim.lances.length;
+      if (resto.length) setMeusLances((x) => [...x, ...resto]);
       const out = sim.terminado ? sim.output() : null;
       onFim?.(cmds.current, out);
     } else onFim?.([], null);
@@ -113,6 +127,10 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           let guard = 0;
           while (!sim.terminado && !sim.momento && c.duracao() < relogio.current + 3 && guard++ < 50) c.adicionar(sim.step());
           // o atleta pegou a bola num lance importante: a imagem chega lá e espera a decisão
+          while (lancesLidos.current < sim.lances.length && sim.lances[lancesLidos.current].encerrado) {
+            lancesPend.current.push({ l: { ...sim.lances[lancesLidos.current] }, t: c.duracao() });
+            lancesLidos.current++;
+          }
           if (sim.momento && relogio.current >= c.duracao() - 0.2) {
             relogio.current = c.duracao();
             setMomento(sim.momento);
@@ -144,8 +162,19 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
             else if (modo === 'replay' || sim?.terminado) relogio.current = c.duracao() + 1;
           }
         }
+        const pend = lancesPend.current[0];
+        if (pend && relogio.current >= pend.t - 0.3) {
+          lancesPend.current.shift();
+          setLanceVisto(pend.l);
+          setMeusLances((x) => [...x, pend.l]);
+          lanceAte.current = agora + 7000;
+        }
         const terminouSim = modo === 'replay' || !!sim?.terminado;
         if (terminouSim && relogio.current > c.duracao() + 1.5) finalizar();
+      }
+      if (lanceAte.current && agora > lanceAte.current) {
+        lanceAte.current = 0;
+        setLanceVisto(null);
       }
       if (c.eventos.length) {
         // em 2x e 4x os bonecos também correm mais rápido (antes andavam em 1x e pareciam parados)
@@ -398,6 +427,8 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           </div>
         </div>
       </div>
+      {lanceVisto && <CartaoLance l={lanceVisto} onFechar={() => setLanceVisto(null)} />}
+      {sim && mudancas.length > 0 && meuTime !== null && <EfeitoMudancas sim={sim} tm={meuTime} mudancas={mudancas} />}
       {eu && (
         <div className="cartao flex flex-wrap items-center gap-x-4 gap-y-1 border-canario/40 px-4 py-2.5 text-sm" aria-live="polite">
           <span className="font-semibold text-canario">⚽ Você</span>
@@ -411,6 +442,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           {eu.a > 0 && <span>🅰️ {eu.a}</span>}
         </div>
       )}
+      {meusLances.length > 0 && <ListaLances lances={meusLances} />}
       <div className="grid gap-3 md:grid-cols-2">
         <div className="cartao p-3">
           <h3 className="titulo-placar mb-2 text-lg">Narração</h3>
@@ -485,6 +517,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           onFechar={() => setPainel(false)}
           onComando={(c) => {
             cmds.current.push(c);
+            setMudancas((m) => [...m, novaMudanca(sim, meuTime, c)]);
           }}
         />
       )}

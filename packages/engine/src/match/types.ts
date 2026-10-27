@@ -127,6 +127,33 @@ export interface MomentoAtleta {
   pressao: number;
 }
 
+/** Avaliação de uma opção num momento de decisão. */
+export interface OpcaoAvaliada {
+  acao: Exclude<AcaoAtleta, 'auto'>;
+  /** chance de a ação dar certo (0-1); no chute, chance de gol */
+  chance: number;
+  /** valor esperado em "gols esperados" (pode ser negativo quando perder a bola custa caro) */
+  valor: number;
+}
+
+/** Registro de uma decisão do atleta: se foi boa e o que ela causou. */
+export interface LanceAtleta {
+  minuto: number;
+  acao: AcaoAtleta;
+  zona: MomentoAtleta['zona'];
+  opcoes: OpcaoAvaliada[];
+  melhor: Exclude<AcaoAtleta, 'auto'> | null;
+  avaliacao: 'otima' | 'boa' | 'arriscada' | 'ruim' | 'neutra';
+  /** explicação curta da avaliação */
+  motivo: string;
+  /** desfecho da jogada */
+  resultado?: string;
+  efeito?: 'gol' | 'chance' | 'positivo' | 'neutro' | 'perda';
+  /** variação da nota do atleta durante a jogada */
+  deltaNota?: number;
+  encerrado: boolean;
+}
+
 export type MatchCommand =
   | { tipo: 'sub'; time: 0 | 1; sai: string; entra: string }
   | { tipo: 'decisao'; time: 0 | 1; acao: AcaoAtleta }

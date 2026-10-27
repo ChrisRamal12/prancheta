@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { MatchSim, type MatchEvent, type MatchInput, type MatchOutput, type TimedCommand } from '@prancheta/engine';
+import { MatchSim, type LanceAtleta, type MatchEvent, type MatchInput, type MatchOutput, type TimedCommand } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import { motor } from '../engine/client';
@@ -8,13 +8,14 @@ import { salvarJogo } from '../persist';
 import { Cartao, Carregando, Confirmar } from '../ui/comp';
 import { PlayerPartida, PainelStats } from '../match/PlayerPartida';
 import { PosJogo } from '../match/PosJogo';
+import { ListaLances } from '../match/feedback';
 import type { FixtureView, ViewData } from '../engine/views';
 import { TimeMini } from './Painel';
 import { DiaDeJogo } from './DiaDeJogo';
 import { useLiga } from '../liga/ligaStore';
 import { ResultadoJogo, Sumula } from './ResultadoJogo';
 
-type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 | null } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number> };
+type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 | null } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null; lances: LanceAtleta[] } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number>; lances: LanceAtleta[] };
 
 export default function PartidaTela() {
   const { id } = useParams();
@@ -127,7 +128,7 @@ export default function PartidaTela() {
     setOcupado(true);
     try {
       const rp = await motor.view('replay', { id: f.id });
-      if (rp) setEstado({ modo: 'replay', input: rp.input, eventos: rp.eventos, notas: rp.res.notas, minutos: rp.minutos });
+      if (rp) setEstado({ modo: 'replay', input: rp.input, eventos: rp.eventos, notas: rp.res.notas, minutos: rp.minutos, lances: rp.lances ?? [] });
     } finally {
       setOcupado(false);
     }
@@ -156,7 +157,7 @@ export default function PartidaTela() {
           meuTime={estado.meuTime}
           foco={atletaId}
           onFim={(cmds, out) => {
-            setEstado({ modo: 'fimAoVivo', input: estado.input, eventos: estado.sim.eventos, out });
+            setEstado({ modo: 'fimAoVivo', input: estado.input, eventos: estado.sim.eventos, out, lances: estado.sim.lances.map((l) => ({ ...l })) });
             void concluirDia(cmds);
           }}
         />
@@ -179,6 +180,7 @@ export default function PartidaTela() {
             )}
           </div>
         </Cartao>
+        {estado.lances.length > 0 && <ListaLances lances={estado.lances} />}
         {estado.out && <PosJogo input={estado.input} eventos={estado.eventos} notas={estado.out.res.notas} minutos={estado.out.minutos} />}
       </div>
     );
@@ -190,6 +192,7 @@ export default function PartidaTela() {
           ← Relatório
         </button>
         <PlayerPartida input={estado.input} modo="replay" eventos={estado.eventos} statsFinais={dados.res?.stats} foco={atletaId} />
+        {estado.lances.length > 0 && <ListaLances lances={estado.lances} />}
         <PosJogo input={estado.input} eventos={estado.eventos} notas={estado.notas} minutos={estado.minutos} />
       </div>
     );

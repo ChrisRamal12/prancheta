@@ -1064,7 +1064,7 @@ function replay(w: WorldState, _h: string, a: { id: string }) {
   input.ctx.eventos = true;
   const sim = new MatchSim(input, f.replay.comandos as never[]);
   const out = sim.runToEnd();
-  return { input, eventos: out.eventos, res: out.res, minutos: out.minutos };
+  return { input, eventos: out.eventos, res: out.res, minutos: out.minutos, lances: sim.lances };
 }
 
 function disponibilidade(w: WorldState, h: string, a: { fixture: string }) {

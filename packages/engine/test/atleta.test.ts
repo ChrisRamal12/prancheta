@@ -130,6 +130,18 @@ describe('carreira de jogador (beta)', () => {
     const rep = new MatchSim(structuredClone(input), cmds).runToEnd();
     expect([rep.res.gc, rep.res.gf]).toEqual([ao.res.gc, ao.res.gf]);
     expect(rep.eventos.length).toBe(ao.eventos.length);
+    // cada decisão (exceto "deixar fluir") vira um lance avaliado e com desfecho
+    const decisoes = cmds.filter((c) => c.cmd.tipo === 'decisao' && c.cmd.acao !== 'auto').length;
+    expect(sim.lances.length).toBe(decisoes);
+    for (const l of sim.lances) {
+      expect(['otima', 'boa', 'arriscada', 'ruim', 'neutra']).toContain(l.avaliacao);
+      expect(l.opcoes.length).toBeGreaterThan(1);
+      expect(l.motivo.length).toBeGreaterThan(5);
+    }
+    expect(sim.lances.filter((l) => l.encerrado).length).toBeGreaterThanOrEqual(sim.lances.length - 1);
+    const sim2 = new MatchSim(structuredClone(input), cmds);
+    sim2.runToEnd();
+    expect(sim2.lances.map((l) => [l.minuto, l.acao, l.avaliacao, l.resultado])).toEqual(sim.lances.map((l) => [l.minuto, l.acao, l.avaliacao, l.resultado]));
     // sem os comandos o jogo segue a IA (outro resultado é possível, mas nunca trava)
     const ia = new MatchSim(structuredClone(input)).runToEnd();
     expect(ia.res.notas[pid] ?? 0).toBeGreaterThanOrEqual(0);
