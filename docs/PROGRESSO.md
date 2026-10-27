@@ -165,7 +165,9 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 ## 27/10/2026
 - **Partida:** cada decisão do atleta ao vivo ganha avaliação (ótima/boa/arriscada/ruim, chance de cada opção, desfecho e efeito na nota) e a lista "Suas decisões" no fim; mudanças táticas mostram gols/finalizações/xG desde a mudança.
 - **Ligas estrangeiras jogáveis** (ver §4 acima); validado no navegador com o Liverpool e numa simulação até 2027.
-- **Escudos da API-Football** (`npm run import:escudos`): 927 clubes com logo padronizado, Wikimedia como reserva; o componente tenta API → Wikimedia → procedural. Na rede do autor o DNS local não resolve `media.api-sports.io` (cai no Wikimedia).
+- **Escudos da API-Football** (`npm run import:escudos`): 927 clubes com logo padronizado, Wikimedia como reserva; o componente tenta API → Wikimedia → procedural. As imagens da API passam pelo próprio domínio (`/img/af`, rewrite do `vercel.json`), então carregam mesmo onde o DNS não resolve `media.api-sports.io`. `scripts/import/placeholders-apifootball.ts` tirou 3 escudos e 616 fotos que eram o aviso genérico "image not available".
+- **Atleta no exterior:** teste do motor (`packages/data/test/atleta-exterior.test.ts`) e E2E no navegador (`e2e/atleta-exterior.spec.ts`, save gerado por `scripts/save-atleta-exterior.ts`): vendido ao General Caballero, joga a liga paraguaia e o jogo entra na ficha. Passa local e em produção, junto com `solo.spec.ts` e `atleta.spec.ts`.
+- Vitest: 41/41 sem erros (testes longos devolvem o controle ao runner). Tela inicial explica que o save fica no navegador e como levar com backup.
 - Publicado em https://pranchetafc.vercel.app (deploy automático pelo push na `main`).
 
 ## Como jogar com os amigos
