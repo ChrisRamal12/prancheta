@@ -18,6 +18,21 @@ const H = 'solo';
 const ok = (r: { ok: boolean; msg: string }) => {
   if (!r.ok) throw new Error(r.msg);
 };
+
+// --proposta: atleta já evoluído (~74) no Avaí, pedindo para ser negociado, em 01/jan: as propostas do exterior
+// chegam sozinhas no navegador. Grava também a lista de clubes de ligas estrangeiras (nomes curtos) ao lado do save.
+if (process.argv.includes('--proposta')) {
+  ok(aplicarComando(w, { seq: 1, humano: H, cmd: { tipo: 'criar_atleta', atleta: { nome: 'Craque Teste', apelido: 'Craque', pos: 'ATA', pe: 'D', nac: 'BRA', clube: 'avai', idade: 21 } } }));
+  const p = w.players[w.humans[H].atleta!.jogador];
+  for (let i = 0; i < p.a.length; i++) p.a[i] = Math.min(99, p.a[i] + 16);
+  ok(aplicarComando(w, { seq: 2, humano: H, cmd: { tipo: 'atleta_conversa', opcao: 'negociar' } }));
+  mkdirSync(dirname(saida), { recursive: true });
+  writeFileSync(saida, gzipSync(JSON.stringify({ estado: w, log: [] })));
+  const estrangeiros = Object.values(w.clubs).filter((c) => c.liga).map((c) => c.curto);
+  writeFileSync(saida.replace(/\.json\.gz$/, '.clubes.json'), JSON.stringify(estrangeiros));
+  console.log(JSON.stringify({ saida, clube: w.clubs[p.clube!].curto, estrangeiros: estrangeiros.length }));
+  process.exit(0);
+}
 ok(aplicarComando(w, { seq: 1, humano: H, cmd: { tipo: 'criar_atleta', atleta: { nome: 'Teste Exterior', apelido: 'Exterior', pos: 'ATA', pe: 'D', nac: 'BRA', clube: w.participantes.serieC[0], idade: 19 } } }));
 const pid = w.humans[H].atleta!.jogador;
 const liga = (w.ligas ?? []).find((l) => l.id === 'PAR1')!;

@@ -132,7 +132,8 @@ function aposentadorias(w: WorldState): void {
     let g = 0;
     for (const [cid, st] of Object.entries(p.temp)) {
       const c = w.comps[cid];
-      if (c && !c.selecoes) {
+      // como o total da carreira (p.car): base e seleção não entram
+      if (c && !c.selecoes && !c.base) {
         j += st.j;
         g += st.g;
       }
