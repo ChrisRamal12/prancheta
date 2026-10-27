@@ -317,7 +317,7 @@ function gerarInteresse(w: WorldState, h: Human, p: Player): void {
   const atual = p.clube ? w.clubs[p.clube] : undefined;
   const dono = p.emp ? w.clubs[p.emp.de] : atual;
   // amostra de clubes (avaliar o elenco de todos custaria caro toda semana)
-  const todos = Object.values(w.clubs).filter((c) => c.id !== p.clube && c.id !== p.emp?.de && !isClubHuman(w, c.id) && (c.pais === 'BRA' ? !c.mercado : ovr >= 68 && (c.mercado || c.continental)));
+  const todos = Object.values(w.clubs).filter((c) => c.id !== p.clube && c.id !== p.emp?.de && !isClubHuman(w, c.id) && (c.pais === 'BRA' ? !c.mercado : ovr >= 68 && (!!c.liga || !!c.continental)));
   const amostra = rng.shuffle([...todos]).slice(0, 36);
   const candidatos: { id: string; nivel: number; peso: number }[] = [];
   for (const c of amostra) {

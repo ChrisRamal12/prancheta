@@ -124,5 +124,16 @@ export const MetaSeed = z.object({
 });
 export type MetaSeed = z.infer<typeof MetaSeed>;
 
+export const LigaSeed = z.object({
+  id: z.string().min(4),
+  pais: z.string().length(3),
+  nome: z.string(),
+  curto: z.string(),
+  nivel: z.number().int().min(1).max(3),
+  times: z.array(z.string()).min(4),
+  fonte: z.string(),
+});
+export type LigaSeed = z.infer<typeof LigaSeed>;
+
 export const RivalidadeSeed = z.object({ a: z.string(), b: z.string(), nome: z.string() });
 export type RivalidadeSeed = z.infer<typeof RivalidadeSeed>;

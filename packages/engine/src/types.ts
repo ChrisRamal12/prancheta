@@ -291,6 +291,8 @@ export interface Club {
   mercado?: boolean;
   /** clube estrangeiro que disputa copas continentais */
   continental?: boolean;
+  /** liga estrangeira jogável (ex.: ENG1) */
+  liga?: string;
   fin: Financas;
   est: Estrutura;
   obras: Obra[];
@@ -815,6 +817,8 @@ export interface WorldState {
   /** participantes da temporada corrente/próxima */
   participantes: Participantes;
   estaduais: EstadualDef[];
+  /** ligas estrangeiras jogáveis (mundos antigos não têm) */
+  ligas?: LigaDef[];
   /** grupos da Copa do Mundo 2026 (dados reais) e sedes futuras */
   copa2026?: string[][];
   /** agentes (empresários) */
@@ -833,6 +837,16 @@ export interface FormatoEstadualDef {
   cruzado?: boolean;
   classificam: number;
   mata: { nome: string; idaVolta: boolean }[];
+}
+
+/** Liga estrangeira jogável (temporada no ano civil, como as sul-americanas). */
+export interface LigaDef {
+  id: string;
+  pais: string;
+  nome: string;
+  curto: string;
+  nivel: number;
+  times: string[];
 }
 
 export interface EstadualDef {

@@ -293,7 +293,7 @@ function assumir(w: WorldState, humano: string, nome: string, clube?: string, se
   if (clube && isClubHuman(w, clube) && w.coaches[w.clubs[clube].tecnico]?.humano !== humano) return ERRO('Clube já tem treinador humano.');
   if (selecao && isNationHuman(w, selecao) && w.coaches[w.nations[selecao].tecnico]?.humano !== humano) return ERRO('Seleção já tem treinador humano.');
   if (w.settings.modo === 'exclusivo' && clube && selecao) return ERRO('Modo exclusivo: escolha clube OU seleção.');
-  if (w.clubs[clube ?? '']?.mercado) return ERRO('Clubes estrangeiros não são jogáveis.');
+  if (w.clubs[clube ?? '']?.mercado && !w.clubs[clube ?? '']?.liga) return ERRO('Este clube estrangeiro não disputa uma liga jogável.');
   let h = w.humans[humano];
   if (!h) {
     const coach = novoTreinador(w, clube ? Math.max(25, w.clubs[clube].rep - 15) : 50, 'BRA');

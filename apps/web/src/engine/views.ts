@@ -969,11 +969,12 @@ function transferencias(w: WorldState) {
     .map((t) => ({ ...t, deNome: t.de ? nomeTime(w, t.de) : 'Livre', paraNome: t.para ? nomeTime(w, t.para) : '—', data: fmtDate(t.dia, { ano: false }) }));
 }
 
-function clubes(w: WorldState, _h: string, a: { pais?: string; divisao?: string; texto?: string; jogaveis?: boolean }) {
+function clubes(w: WorldState, _h: string, a: { pais?: string; divisao?: string; texto?: string; jogaveis?: boolean; exterior?: boolean }) {
+  const nomeLiga = Object.fromEntries((w.ligas ?? []).map((l) => [l.id, l.curto]));
   const txt = (a.texto ?? '').toLowerCase();
   const humanos = timesHumanos(w);
   return Object.values(w.clubs)
-    .filter((c) => (a.jogaveis ? !c.mercado && c.pais === 'BRA' : true))
+    .filter((c) => (a.jogaveis ? (!c.mercado && c.pais === 'BRA') || (!!a.exterior && !!c.liga) : true))
     .filter((c) => !a.pais || c.pais === a.pais)
     .filter((c) => !a.divisao || (a.divisao === 'X' ? !c.divisao : c.divisao === a.divisao))
     .filter((c) => !txt || c.nome.toLowerCase().includes(txt) || c.curto.toLowerCase().includes(txt) || (c.uf ?? '').toLowerCase() === txt)
@@ -997,6 +998,8 @@ function clubes(w: WorldState, _h: string, a: { pais?: string; divisao?: string;
         humano: humanos.has(c.id),
         asset: c.asset,
         mercado: !!c.mercado,
+        liga: c.liga ?? null,
+        ligaNome: c.liga ? (nomeLiga[c.liga] ?? c.liga) : null,
       };
     })
     .sort((x, y) => y.rep - x.rep);

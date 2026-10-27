@@ -1,6 +1,6 @@
 import type { Club, Competition, Player, TemporadaHist, WorldState } from '../types';
 import { ehAtletaHumano, humanoDoAtleta } from '../career/atleta-base';
-import { calcularParticipantes } from './qualification';
+import { atualizarLigas, calcularParticipantes } from './qualification';
 import { premiarLiga } from '../finance/finance';
 import { avaliarMetas, coachDoTime, demitir, isClubHuman } from '../career/career';
 import { ageAt } from '../core/date';
@@ -84,6 +84,11 @@ export function endSeason(w: WorldState): void {
   atualizarReputacoes(w, ano);
 
   // próxima temporada
+  const { sobem, caem } = atualizarLigas(w, ano);
+  for (const id of [...sobem, ...caem]) {
+    const hs = humanosDoTime(w, id);
+    if (hs.length) noticia(w, 'geral', sobem.includes(id) ? `${nomeTime(w, id)} conquista o acesso!` : `${nomeTime(w, id)} é rebaixado`, sobem.includes(id) ? 'O clube sobe para a primeira divisão do país.' : 'O clube cai para a segunda divisão do país.', { humanos: hs });
+  }
   w.participantes = calcularParticipantes(w, ano);
 
   // jogadores: histórico, aposentadorias

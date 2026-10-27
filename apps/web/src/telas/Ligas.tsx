@@ -347,7 +347,7 @@ function EscolhaTime({ liga, onPronto }: { liga: LigaInfo; onPronto: () => void 
       const outros = (ms ?? []).filter((m) => m.ativo && m.user_id !== s.session?.user.id);
       setOcupados({ clubes: outros.map((m) => m.clube).filter(Boolean) as string[], selecoes: outros.map((m) => m.selecao).filter(Boolean) as string[] });
       await motor.criarBase({ seed: (l as LigaInfo).seed });
-      setClubes(await motor.view('clubes', { jogaveis: true }));
+      setClubes(await motor.view('clubes', { jogaveis: true, exterior: true }));
     })();
   }, [liga.id]);
   async function confirmar() {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ClubeSeed, JogadorSeed, SelecaoSeed, EstadualSeed, ParticipantesSeed, MetaSeed, RivalidadeSeed } from '../src/schema';
+import { ClubeSeed, JogadorSeed, SelecaoSeed, EstadualSeed, LigaSeed, ParticipantesSeed, MetaSeed, RivalidadeSeed } from '../src/schema';
 import { construirMundo } from '../src/build';
-import { createWorld, ratingAt } from '@prancheta/engine';
+import { createWorld, datasFifa, ratingAt } from '@prancheta/engine';
 import { lerSeeds } from '../../../scripts/seeds';
 
 const seeds = lerSeeds();
@@ -39,5 +39,31 @@ describe('seeds reais', () => {
     for (const id of w.participantes.serieA) expect(w.clubs[id].elenco.length, id).toBeGreaterThanOrEqual(22);
     expect(top11('flamengo')).toBeGreaterThan(top11('mirassol'));
     expect(Object.values(w.players).filter((p) => !p.gerado).length).toBeGreaterThan(10_000);
+  });
+
+  it('ligas estrangeiras jogáveis: um clube por liga, elencos completos e calendário fora das datas FIFA', () => {
+    const ligas = z.array(LigaSeed).parse(seeds.ligas ?? []);
+    expect(ligas.length).toBeGreaterThanOrEqual(15);
+    const vistos = new Set<string>();
+    const ids = new Set(seeds.clubes.map((c) => c.id));
+    for (const l of ligas)
+      for (const t of l.times) {
+        expect(ids.has(t), `${l.id}: ${t}`).toBe(true);
+        expect(vistos.has(t), `clube em duas ligas: ${t}`).toBe(false);
+        vistos.add(t);
+      }
+    const w = createWorld(construirMundo(seeds, { seed: 2026 }));
+    const comps = Object.values(w.comps).filter((c) => c.tipo.startsWith('LIGA_'));
+    expect(comps.length).toBe(ligas.length);
+    const fifa = datasFifa(2026);
+    for (const c of comps) {
+      for (const t of c.fases[0].participantes) expect(w.clubs[t].elenco.length, `${c.tipo} ${t}`).toBeGreaterThanOrEqual(18);
+      for (const id of c.fases[0].jogos) {
+        const d = w.fixtures[id].dia;
+        expect(fifa.some((j) => d >= j.inicio && d <= j.fim), `${c.tipo} jogo em data FIFA`).toBe(false);
+      }
+    }
+    const premier = comps.find((c) => c.tipo === 'LIGA_ENG1')!;
+    expect(premier.fases[0].jogos.length).toBe(380);
   });
 });

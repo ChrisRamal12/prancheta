@@ -11,6 +11,7 @@ import {
   copinha,
   estadual,
   libertadores,
+  ligaEstrangeira,
   recopa,
   serieA,
   serieB,
@@ -116,6 +117,15 @@ export function startSeason(w: WorldState, ano: number): void {
   for (const e of w.estaduais) {
     if (e.times.length < 4) continue;
     addComp(w, estadual(ano, e.uf, e.nome, e.times, e.formato, e.premio));
+  }
+
+  // ligas estrangeiras jogáveis
+  for (const c of Object.values(w.clubs)) if (c.pais !== 'BRA') c.liga = undefined;
+  for (const l of w.ligas ?? []) {
+    const times = l.times.filter((t) => w.clubs[t]);
+    if (times.length < 4) continue;
+    for (const t of times) w.clubs[t].liga = l.id;
+    addComp(w, ligaEstrangeira(ano, { ...l, times }));
   }
 
   // seleções

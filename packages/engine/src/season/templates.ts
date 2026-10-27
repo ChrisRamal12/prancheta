@@ -416,5 +416,31 @@ export function estadual(ano: number, uf: string, nome: string, times: string[],
   });
 }
 
+// ───────────── Ligas estrangeiras ─────────────
+
+/**
+ * Liga estrangeira jogável. Simplificação: todas correm no ano civil (fev–nov), como as sul-americanas,
+ * para caber no calendário do mundo; até 20 clubes jogam turno e returno, acima disso turno único.
+ */
+export function ligaEstrangeira(ano: number, def: { id: string; nome: string; curto: string; pais: string; nivel: number; times: string[] }): Competition {
+  const p = pausasClubes(ano);
+  const n = def.times.length;
+  const turnos: 1 | 2 = n <= 20 ? 2 : 1;
+  const porTurno = n % 2 === 0 ? n - 1 : n;
+  const rodadas = porTurno * turnos;
+  const fins = slots(dy(ano, 2, 7), dy(ano, 11, 29), [SAB], p);
+  const sec = slots(dy(ano, 2, 7), dy(ano, 11, 29), [TER], p);
+  const datas = escolherDatas(rodadas, fins, sec);
+  return mkComp(
+    `LIGA_${def.id}-${ano}`,
+    `LIGA_${def.id}`,
+    def.nome,
+    def.curto,
+    ano,
+    [mkStage({ nome: 'Pontos corridos', tipo: 'pontos', turnos, datas, esperados: n, participantes: [...def.times], nGrupos: 1 })],
+    { prioridade: 50, importancia: def.nivel === 1 ? 4 : 3, meta: { pais: def.pais, liga: def.id, nivel: def.nivel }, premio: { participacao: 0, porFase: [], campeao: 0, vice: 0 } },
+  );
+}
+
 export const DIVISAO_TIPO: Record<Divisao, string> = { A: 'BRA_A', B: 'BRA_B', C: 'BRA_C', D: 'BRA_D' };
 void TER;

@@ -11,6 +11,19 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-27a',
+    data: '27/10/2026',
+    titulo: 'Ligas estrangeiras jogáveis e retorno das suas decisões',
+    itens: [
+      { area: 'Exterior', texto: '19 ligas de fora agora têm calendário completo: Premier League, Championship, LaLiga, Serie A, Bundesliga, Ligue 1, Liga Portugal, Eredivisie, Argentina, Uruguai, Colômbia, México, Arábia Saudita e outras. Na aba "Exterior" do novo jogo você pode treinar qualquer um desses clubes.' },
+      { area: 'Carreira de jogador', texto: 'Quem se transfere para o exterior passa a jogar a liga do novo clube de verdade, com rodadas e tabela, e não fica mais parado sem jogos.' },
+      { area: 'Acesso e descenso', texto: 'Na Inglaterra, os 3 últimos da Premier League caem para a Championship e os 3 primeiros da Championship sobem, no fim de cada temporada.' },
+      { area: 'Libertadores', texto: 'As vagas dos clubes sul-americanos de fora do Brasil saem da classificação da liga deles.' },
+      { area: 'Ao vivo', texto: 'Cada decisão do seu jogador em campo ganha um cartão: se foi a melhor opção, boa, arriscada ou ruim, por quê, e no que deu (gol, chance, perda da bola). No fim do jogo aparece a lista "Suas decisões".' },
+      { area: 'Mudanças táticas', texto: 'Depois de uma substituição ou mudança de tática, o painel mostra o efeito dela: gols, finalizações e xG desde a mudança e a nota de quem entrou.' },
+    ],
+  },
+  {
     id: '2026-10-24g',
     data: '24/10/2026',
     titulo: 'Carreira de jogador: pênaltis, metas e evolução',

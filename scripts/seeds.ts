@@ -16,6 +16,7 @@ export function lerSeeds(): Seeds {
     selecoes: ler('selecoes.json'),
     estaduais: ler('estaduais.json'),
     rivalidades: ler('rivalidades.json'),
+    ligas: existsSync(join(DIR, 'ligas.json')) ? ler('ligas.json') : [],
     participantes: ler('participantes-2026.json'),
     meta: ler('meta.json'),
   };

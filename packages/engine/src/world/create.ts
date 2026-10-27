@@ -1,4 +1,4 @@
-import type { Club, Coach, EstadualDef, Nation, Participantes, Player, WorldSettings, WorldState } from '../types';
+import type { Club, Coach, EstadualDef, LigaDef, Nation, Participantes, Player, WorldSettings, WorldState } from '../types';
 import { seedState } from '../core/rng';
 import { startSeason } from '../season/season';
 import { prepararClubes, recalcularElencos, resolverConflitos } from './day';
@@ -19,6 +19,7 @@ export interface WorldInput {
   coaches?: Coach[];
   agentes: { id: string; nome: string; ganancia: number }[];
   estaduais: EstadualDef[];
+  ligas?: LigaDef[];
   participantes: Participantes;
   copa2026?: string[][];
   settings?: Partial<WorldSettings>;
@@ -54,6 +55,7 @@ export function createWorld(input: WorldInput): WorldState {
     agentes: {},
     participantes: input.participantes,
     estaduais: input.estaduais,
+    ligas: input.ligas ?? [],
     copa2026: input.copa2026,
   };
   for (const a of input.agentes) w.agentes[a.id] = a;

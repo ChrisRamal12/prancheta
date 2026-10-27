@@ -22,7 +22,7 @@ import {
   type Pos,
   type WorldInput,
 } from '@prancheta/engine';
-import type { ClubeSeed, EstadualSeed, JogadorSeed, MetaSeed, ParticipantesSeed, RivalidadeSeed, SelecaoSeed } from './schema';
+import type { ClubeSeed, EstadualSeed, JogadorSeed, LigaSeed, MetaSeed, ParticipantesSeed, RivalidadeSeed, SelecaoSeed } from './schema';
 
 export interface Seeds {
   clubes: ClubeSeed[];
@@ -30,6 +30,8 @@ export interface Seeds {
   selecoes: SelecaoSeed[];
   estaduais: EstadualSeed[];
   rivalidades: RivalidadeSeed[];
+  /** ligas estrangeiras jogáveis (opcional) */
+  ligas?: LigaSeed[];
   participantes: ParticipantesSeed;
   meta: MetaSeed;
 }
@@ -57,6 +59,26 @@ function nivelClube(c: Club): number {
   return 38 + c.rep * 0.38;
 }
 
+const PREFIXOS = /^(Club Atlético|Club Atletico|Club Deportivo|Club Social y Deportivo|Club de Deportes|Club Sportivo|Club Deportes|Corporación Deportiva|Corporacion Deportiva|Asociación Atlética|Asociacion Atletica|Club|C\.D\.|C\.A\.|CD|CA|FC|AFC|SC|Sport Club|Futebol Clube|Fútbol Club)\s+/i;
+const SUFIXOS = /\s+(Association Football Club|Football Club|Association|F\.C\.|FC|A\.F\.C\.|AFC|C\.F\.|CF|S\.C\.|SC|Fútbol Club)$/i;
+const NOMES_FIXOS: Record<string, string> = { 'Club Atlético River Plate': 'River Plate', 'San Lorenzo de Almagro': 'San Lorenzo', 'Estudiantes de La Plata': 'Estudiantes', 'Independiente Rivadavia': 'Ind. Rivadavia' };
+
+/** Nome curto legível para clubes estrangeiros (os rótulos da Wikidata costumam ser o nome oficial inteiro). */
+export function nomeCurtoEstrangeiro(s: ClubeSeed): string {
+  const titulo = s.wiki?.replace(/^\w+:/, '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  // rótulos com 29+ caracteres vieram cortados no importador: usa só o título do artigo
+  const cands = [s.curto.length >= 29 ? undefined : s.curto, titulo].filter((x): x is string => !!x);
+  const limpar = (n: string) => {
+    if (NOMES_FIXOS[n]) return NOMES_FIXOS[n];
+    let x = n;
+    for (let i = 0; i < 2; i++) x = x.replace(PREFIXOS, '').replace(SUFIXOS, '').trim();
+    return x.length >= 3 ? x : n;
+  };
+  const limpos = cands.map(limpar).filter((x) => !x.endsWith(' de') && !/\s\w$/.test(x) && !/^de\s/.test(x));
+  if (!limpos.length) return s.curto;
+  return limpos.sort((a, b) => a.length - b.length)[0];
+}
+
 function montarClube(s: ClubeSeed): Club {
   const rep = s.rep;
   const nivelEst = (k: number) => clamp(Math.round(rep / 10 + k), 1, 10);
@@ -68,7 +90,7 @@ function montarClube(s: ClubeSeed): Club {
   return {
     id: s.id,
     nome: s.nome,
-    curto: s.curto,
+    curto: s.pais !== 'BRA' && (s.curto.length > 16 || /Association|Football Club|^Club /.test(s.curto)) ? nomeCurtoEstrangeiro(s) : s.curto,
     sigla: s.sigla,
     pais: s.pais,
     uf: s.uf,
@@ -218,6 +240,7 @@ export function construirMundo(seeds: Seeds, opts: { seed: number; overrides?: O
   for (const p of players) if (p.clube) (porClube.get(p.clube) ?? porClube.set(p.clube, []).get(p.clube)!).push(p);
   let seq = 1;
   const novoId = () => `pg-ini-${seq++}`;
+  const emLiga = new Set((seeds.ligas ?? []).flatMap((l) => l.times));
   for (const c of clubs) {
     if (c.mercado) continue;
     const el = (porClube.get(c.id) ?? []).filter((p) => !p.base);
@@ -248,6 +271,26 @@ export function construirMundo(seeds: Seeds, opts: { seed: number; overrides?: O
         p.contrato.fim = ymd(2028, 12, 31);
         players.push(p);
       }
+    }
+  }
+  // clubes estrangeiros de liga jogável: elenco completo (sorteio próprio, não altera os demais clubes)
+  const rngLiga = new Rng(opts.seed + 7919);
+  let seqLiga = 1;
+  for (const c of clubs) {
+    if (!c.mercado || !emLiga.has(c.id)) continue;
+    const el = (porClube.get(c.id) ?? []).filter((p) => !p.base);
+    const nivel = nivelClube(c);
+    const conta: Record<string, number> = {};
+    for (const p of el) conta[p.pos] = (conta[p.pos] ?? 0) + 1;
+    const faltando: Pos[] = [];
+    for (const [pos, n] of Object.entries(ALVO_POR_POS) as [Pos, number][]) for (let i = conta[pos] ?? 0; i < n; i++) faltando.push(pos);
+    while (el.length + faltando.length < 22) faltando.push(POS_ELENCO[faltando.length % POS_ELENCO.length]);
+    const nac = c.pais === 'INT' ? 'BRA' : c.pais;
+    for (const pos of faltando) {
+      const p = gerarJogador(rngLiga, { id: `pg-liga-${seqLiga++}`, nac, pos, ovr: Math.round(clamp(rngLiga.gauss(nivel - 4, 4), 28, 85)), idade: rngLiga.int(19, 33), dia: 0, clube: c.id, repClube: c.rep, agente: `ag${rngLiga.int(0, 39)}` });
+      p.contrato.fim = ymd(2026 + rngLiga.int(0, 2), 12, 31);
+      players.push(p);
+      el.push(p);
     }
   }
   // seleções: garante ao menos 26 jogadores elegíveis por nacionalidade
@@ -341,6 +384,7 @@ export function construirMundo(seeds: Seeds, opts: { seed: number; overrides?: O
     nations,
     agentes,
     estaduais,
+    ligas: (seeds.ligas ?? []).map((l) => ({ id: l.id, pais: l.pais, nome: l.nome, curto: l.curto, nivel: l.nivel, times: l.times.filter((t) => porId.has(t)) })),
     participantes,
     copa2026: P.copa2026,
   };

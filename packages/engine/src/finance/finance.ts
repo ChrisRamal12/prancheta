@@ -18,6 +18,8 @@ export function escalaDivisao(c: Club): number {
     case 'D':
       return 0.025;
     default:
+      // ligas estrangeiras jogáveis: 1ª divisão no porte da Série A, 2ª no da Série B
+      if (c.liga) return c.liga.endsWith('1') ? 1 : 0.25;
       return 0.015;
   }
 }
@@ -35,6 +37,7 @@ export function receitaTV(c: Club): number {
     case 'D':
       return 40_000 + r * r * 100_000;
     default:
+      if (c.liga) return (c.liga.endsWith('1') ? 1.5 * M + r * r * 30 * M : 0.6 * M + r * r * 5 * M);
       return 20_000;
   }
 }
@@ -152,7 +155,8 @@ export function fechamentoMensal(w: WorldState): void {
     if (p.emp && p.clube && p.emp.de !== p.clube) pagoOrigem[p.emp.de] = (pagoOrigem[p.emp.de] ?? 0) + (p.contrato.salario * p.emp.salarioPctOrigem) / 100;
   }
   for (const c of Object.values(w.clubs)) {
-    if (c.pais !== 'BRA') {
+    // estrangeiros da IA: finanças simplificadas; comandados por humano: contabilidade completa
+    if (c.pais !== 'BRA' && !w.coaches[c.tecnico]?.humano) {
       financasEstrangeiro(c);
       continue;
     }

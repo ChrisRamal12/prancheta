@@ -18,12 +18,13 @@ export function EscolhaClube({ clubes, valor, onChange, ocupados = [] }: { clube
   const [busca, setBusca] = useState('');
   const lista = useMemo(() => {
     const t = busca.trim().toLowerCase();
-    return clubes.filter((c) => (t ? c.nome.toLowerCase().includes(t) || c.curto.toLowerCase().includes(t) || (c.uf ?? '').toLowerCase() === t : div === 'X' ? !c.divisao : c.divisao === div));
+    const l = clubes.filter((c) => (t ? c.nome.toLowerCase().includes(t) || c.curto.toLowerCase().includes(t) || (c.uf ?? '').toLowerCase() === t : div === 'EXT' ? !!c.liga : div === 'X' ? !c.divisao && !c.liga : c.divisao === div));
+    return div === 'EXT' && !t ? [...l].sort((a, b) => (a.ligaNome ?? '').localeCompare(b.ligaNome ?? '') || b.rep - a.rep) : l;
   }, [clubes, div, busca]);
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Seletor valor={div} onChange={setDiv} opcoes={[...['A', 'B', 'C', 'D'].map((d) => ({ v: d, nome: NOME_DIV[d] })), { v: 'X', nome: 'Estaduais' }]} />
+        <Seletor valor={div} onChange={setDiv} opcoes={[...['A', 'B', 'C', 'D'].map((d) => ({ v: d, nome: NOME_DIV[d] })), { v: 'X', nome: 'Estaduais' }, ...(clubes.some((c) => c.liga) ? [{ v: 'EXT', nome: 'Exterior' }] : [])]} />
         <input className="campo-input max-w-56" placeholder="Buscar clube ou UF…" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
       <div className="grid max-h-[50vh] grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -40,7 +41,7 @@ export function EscolhaClube({ clubes, valor, onChange, ocupados = [] }: { clube
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold">{c.curto}</div>
                 <div className="truncate text-xs text-giz-3">
-                  {c.uf ?? c.pais} · {c.divisao ? NOME_DIV[c.divisao] : 'sem divisão'} · caixa {dinheiro(c.caixa)}
+                  {c.uf ?? c.pais} · {c.divisao ? NOME_DIV[c.divisao] : c.ligaNome ?? 'sem divisão'} · caixa {dinheiro(c.caixa)}
                 </div>
               </div>
               <div className="text-right">
@@ -93,7 +94,7 @@ export function NovoJogo() {
     motor
       .criarBase({})
       .then(async () => {
-        setClubes(await motor.view('clubes', { jogaveis: true }));
+        setClubes(await motor.view('clubes', { jogaveis: true, exterior: true }));
       })
       .catch((e) => setErro(String(e?.message ?? e)));
   }, []);

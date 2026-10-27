@@ -163,11 +163,19 @@ export function calcularParticipantes(w: WorldState, ano: number): Participantes
   };
   const rng = rngFor(w.seed, 'ligas-estrangeiras', prox);
   for (const [pais, b] of Object.entries(BERTH)) {
+    // com liga jogável no país, as vagas saem da classificação; sem liga, por reputação com sorteio
+    const liga = Object.values(w.comps).find((c) => c.ano === ano && c.tipo.startsWith('LIGA_') && (c.meta as { pais?: string; nivel?: number } | undefined)?.pais === pais && (c.meta as { nivel?: number }).nivel === 1);
+    const tabelaLiga = liga ? groupStandings(w, liga, 0, 0).map((r) => r.time) : [];
     const pool = Object.values(w.clubs)
-      .filter((c) => c.pais === pais && c.continental && !usados.has(c.id))
-      .map((c) => ({ id: c.id, s: c.rep + rng.gauss(0, 7) }))
+      .filter((c) => c.pais === pais && (c.continental || tabelaLiga.includes(c.id)) && !usados.has(c.id))
+      .map((c) => {
+        const pos = tabelaLiga.indexOf(c.id);
+        return { id: c.id, s: pos >= 0 ? 1000 - pos : c.rep + rng.gauss(0, 7) };
+      })
       .sort((x, y) => y.s - x.s)
       .map((x) => x.id);
+    // quem passa a disputar a CONMEBOL precisa estar marcado como continental (elenco mantido, calendário de copa)
+    for (const id of pool) w.clubs[id].continental = true;
     let i = 0;
     const take = (n: number) => {
       const r = pool.slice(i, i + n);
@@ -238,4 +246,27 @@ export function calcularParticipantes(w: WorldState, ano: number): Participantes
     supercopa: superA && superB ? [superA, superB] : null,
     recopa,
   };
+}
+
+/** Acesso e rebaixamento entre ligas estrangeiras do mesmo país (ex.: Premier League × Championship, 3 vagas). */
+export function atualizarLigas(w: WorldState, ano: number): { sobem: string[]; caem: string[] } {
+  const out = { sobem: [] as string[], caem: [] as string[] };
+  const ligas = w.ligas ?? [];
+  for (const l1 of ligas.filter((l) => l.nivel === 1)) {
+    const l2 = ligas.find((l) => l.pais === l1.pais && l.nivel === 2);
+    if (!l2) continue;
+    const c1 = w.comps[`LIGA_${l1.id}-${ano}`];
+    const c2 = w.comps[`LIGA_${l2.id}-${ano}`];
+    if (!c1?.encerrada || !c2?.encerrada) continue;
+    const t1 = groupStandings(w, c1, 0, 0).map((r) => r.time);
+    const t2 = groupStandings(w, c2, 0, 0).map((r) => r.time);
+    const n = Math.min(3, Math.floor(t1.length / 5), Math.floor(t2.length / 5));
+    const caem = t1.slice(-n);
+    const sobem = t2.slice(0, n);
+    l1.times = [...l1.times.filter((t) => !caem.includes(t)), ...sobem];
+    l2.times = [...l2.times.filter((t) => !sobem.includes(t)), ...caem];
+    out.sobem.push(...sobem);
+    out.caem.push(...caem);
+  }
+  return out;
 }
