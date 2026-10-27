@@ -211,7 +211,7 @@ export function ModalConta({ aberto, onFechar, possivel, onPronto }: { aberto: b
                 Sua carreira com o <b className="text-giz">{possivel.clube_nome ?? 'seu clube'}</b> ficaria em <b className="text-canario">{possivel.pos}º lugar</b> no ranking.{' '}
               </>
             ) : null}
-            Com uma conta grátis o seu nome aparece no ranking de técnicos da página inicial. A conta também serve para jogar ligas com os amigos. O jogo continua salvo neste navegador como sempre.
+            Com uma conta grátis o seu nome aparece no ranking de técnicos da página inicial. A conta também serve para jogar ligas com os amigos e para guardar sua carreira e continuar em outro aparelho.
           </p>
           {modo === 'cadastrar' && (
             <label className="block">

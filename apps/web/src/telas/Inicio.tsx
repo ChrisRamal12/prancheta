@@ -11,6 +11,8 @@ import { SimboloLogo } from '../ui/Logo';
 import { AvisoNavegadorDeApp } from '../ui/Salvamento';
 import { ConviteComunidade, LinkComunidade, LinkInstagram } from '../ui/social';
 import { RankingTecnicos } from '../ui/RankingTecnicos';
+import { BotaoNuvem, CarreiraNaNuvem, useNuvem } from '../ui/Nuvem';
+import { Avisos } from './Layout';
 import meta from '@prancheta/data/seeds/meta.json';
 
 const milhar = (n: number) => n.toLocaleString('pt-BR');
@@ -21,6 +23,7 @@ export function Inicio() {
   const [apagar, setApagar] = useState<string | null>(null);
   const [carregando, setCarregando] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null);
+  const nuvem = useNuvem();
   const atualizar = () => void listarSaves().then(setSaves);
   useEffect(atualizar, []);
   // com a tela já desenhada, adianta o "Novo jogo solo": dados dos jogadores e mundo de 2026 em segundo plano
@@ -104,6 +107,7 @@ export function Inicio() {
             </div>
           </div>
         </section>
+        <CarreiraNaNuvem saves={saves} nuvem={nuvem} onContinuar={continuar} />
         {/* carreira mais recente em destaque: quem volta ao site acha o jogo salvo na hora */}
         {saves[0] && (
           <button
@@ -170,6 +174,7 @@ export function Inicio() {
                 <button className="btn btn-primario" disabled={!!carregando} onClick={() => continuar(s.id)}>
                   {carregando === s.id ? 'Abrindo…' : 'Continuar'}
                 </button>
+                <BotaoNuvem slot={s.id} nuvem={nuvem} />
                 <button className="btn btn-sec" onClick={() => baixarSave(s.id)} title="Baixar backup" aria-label="Baixar backup">
                   ⤓
                 </button>
@@ -182,7 +187,7 @@ export function Inicio() {
         )}
         {/* quem troca de navegador/aparelho não acha a carreira: o save é local */}
         <p className="max-w-2xl px-2 text-center text-xs leading-relaxed text-giz-3">
-          {saves.length ? 'Seus jogos ficam salvos neste navegador, neste aparelho.' : 'Nenhum jogo salvo neste navegador.'} Os saves não passam sozinhos para outro navegador, aparelho ou aba anônima: baixe o backup (⤓) e use <strong className="text-giz-2">Importar save</strong> lá.
+          {saves.length ? 'Seus jogos ficam salvos neste navegador, neste aparelho.' : 'Nenhum jogo salvo neste navegador.'} Para jogar em outro aparelho, salve a carreira na sua conta (☁) ou baixe o backup (⤓) e use <strong className="text-giz-2">Importar save</strong> lá.
         </p>
       <div className="text-center">
         <button className="btn btn-fantasma text-sm" onClick={() => arquivo.current?.click()}>
@@ -212,6 +217,7 @@ export function Inicio() {
       </div>
         <InicioInfo />
       </div>
+      <Avisos />
       <Confirmar
         aberto={!!apagar}
         perigo

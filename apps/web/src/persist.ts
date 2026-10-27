@@ -4,6 +4,7 @@ import { useJogo } from './store';
 import { motor } from './engine/client';
 import type { ViewData } from './engine/views';
 import { reportarJogos, reportarSolo } from './liga/telemetria';
+import { sincronizarNuvem } from './liga/nuvem';
 
 export interface SlotInfo {
   id: string;
@@ -70,6 +71,7 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
     };
     await set(`slot:${slot}`, info);
     void enviarResumoSolo(slot, resumo);
+    sincronizarNuvem(slot);
   })();
   try {
     await salvando;
@@ -87,6 +89,16 @@ export async function salvarJogo(slot: string, imediato = true): Promise<void> {
       void salvarJogo(slot, true);
     }
   }
+}
+
+/** Ao sair da aba (trocar de app, fechar o celular): salva e sobe para a conta na hora, sem esperar os 15 minutos. */
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    const { modo, slot, carregado } = useJogo.getState();
+    if (!carregado || modo !== 'solo' || !slot) return;
+    void salvarJogo(slot).then(() => sincronizarNuvem(slot, true));
+  });
 }
 
 /** Resumo da carreira para o admin geral (só no modo solo; o save não sai do aparelho). */
