@@ -209,9 +209,9 @@ function Evolucao({ pontos }: { pontos: { ovr: number; data: string }[] }) {
   return (
     <Cartao titulo="Evolução do overall">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label={`Overall de ${vals[0]} para ${vals[vals.length - 1]}`}>
-        <polyline points={linha} fill="none" stroke="#2bd576" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={linha} fill="none" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         {pontos.map((p, i) => (
-          <circle key={i} cx={x(i)} cy={y(p.ovr)} r={i === pontos.length - 1 ? 5 : 3} fill={i === pontos.length - 1 ? '#ffd400' : '#2bd576'} />
+          <circle key={i} cx={x(i)} cy={y(p.ovr)} r={i === pontos.length - 1 ? 5 : 3} fill={i === pontos.length - 1 ? '#a3e635' : '#a855f7'} />
         ))}
         <text x={x(0)} y={H - 4} fontSize="11" fill="#9fb1a7">
           {pontos[0].data}
@@ -219,7 +219,7 @@ function Evolucao({ pontos }: { pontos: { ovr: number; data: string }[] }) {
         <text x={x(pontos.length - 1)} y={H - 4} textAnchor="end" fontSize="11" fill="#9fb1a7">
           {pontos[pontos.length - 1].data}
         </text>
-        <text x={x(pontos.length - 1)} y={y(vals[vals.length - 1]) - 9} textAnchor="end" fontSize="13" fontWeight="700" fill="#ffd400">
+        <text x={x(pontos.length - 1)} y={y(vals[vals.length - 1]) - 9} textAnchor="end" fontSize="13" fontWeight="700" fill="#a3e635">
           {Math.round(vals[vals.length - 1])}
         </text>
         <text x={x(0) + 6} y={y(vals[0]) - 9} fontSize="12" fill="#9fb1a7">

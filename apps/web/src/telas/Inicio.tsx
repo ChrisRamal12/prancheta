@@ -11,6 +11,9 @@ import { SimboloLogo } from '../ui/Logo';
 import { AvisoNavegadorDeApp } from '../ui/Salvamento';
 import { ConviteComunidade, LinkComunidade, LinkInstagram } from '../ui/social';
 import { RankingTecnicos } from '../ui/RankingTecnicos';
+import meta from '@prancheta/data/seeds/meta.json';
+
+const milhar = (n: number) => n.toLocaleString('pt-BR');
 
 export function Inicio() {
   const nav = useNavigate();
@@ -40,37 +43,78 @@ export function Inicio() {
   }
 
   return (
-    <div className="relative flex min-h-full flex-col items-center justify-center overflow-hidden px-4 py-12">
-      {/* campo tático ao fundo (Figma: Início — desktop) */}
-      <svg className="pointer-events-none absolute left-1/2 top-6 -z-0 w-[min(1100px,140vw)] -translate-x-1/2 opacity-[0.12]" viewBox="0 0 1100 620" fill="none" stroke="#e8f2ea" strokeWidth="2" aria-hidden>
-        <rect x="1" y="1" width="1098" height="618" rx="8" />
-        <path d="M550 1v618" />
-        <circle cx="550" cy="310" r="90" />
-        <rect x="1" y="160" width="170" height="300" />
-        <rect x="929" y="160" width="170" height="300" />
-      </svg>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(ellipse_at_50%_100%,rgb(29_110_64/0.3),transparent_65%)]" aria-hidden />
-      <div className="relative z-10 flex w-full max-w-5xl flex-col items-center gap-7">
-        <div className="text-center">
-          <div className="mb-4 flex items-center justify-center gap-3.5">
-            <SimboloLogo tamanho={72} className="drop-shadow-[0_10px_24px_rgb(255_212_0/0.25)]" />
-            <h1 className="titulo-placar text-6xl tracking-wide text-giz sm:text-7xl">Prancheta</h1>
+    <div className="relative flex min-h-full flex-col items-center overflow-hidden px-4 py-6 sm:py-10">
+      <div className="relative z-10 flex w-full max-w-5xl flex-col items-center gap-6">
+        <header className="flex w-full items-center gap-3">
+          <SimboloLogo tamanho={52} className="drop-shadow-[0_0_18px_rgb(124_58_237/0.6)]" />
+          <span className="font-placar text-3xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">
+            Pranch<span className="text-neon-claro">eta</span>
+          </span>
+        </header>
+        <section className="relative w-full overflow-hidden rounded-3xl border-2 border-white/10 bg-lousa-2 shadow-[0_10px_30px_rgb(0_0_0/0.45)]" aria-labelledby="hero-titulo">
+          {/* campo tático em perspectiva + brilho neon, desenhados em SVG/CSS */}
+          <div
+            className="absolute inset-0"
+            aria-hidden
+            style={{
+              background:
+                'radial-gradient(70% 90% at 85% 15%, rgb(168 85 247 / 0.5), transparent 60%), radial-gradient(45% 55% at 75% 100%, rgb(163 230 53 / 0.16), transparent 70%)',
+            }}
+          />
+          <svg className="pointer-events-none absolute -right-24 top-1/2 hidden w-[620px] -translate-y-1/2 opacity-[0.18] md:block" viewBox="0 0 1100 620" fill="none" stroke="#e9d5ff" strokeWidth="3" aria-hidden style={{ transform: 'translateY(-50%) perspective(900px) rotateX(48deg) rotateZ(-14deg)' }}>
+            <rect x="1" y="1" width="1098" height="618" rx="8" />
+            <path d="M550 1v618" />
+            <circle cx="550" cy="310" r="90" />
+            <rect x="1" y="160" width="170" height="300" />
+            <rect x="929" y="160" width="170" height="300" />
+          </svg>
+          <div className="absolute inset-0 bg-gradient-to-t from-lousa via-lousa/70 to-lousa/20 md:bg-[linear-gradient(100deg,rgb(11_6_20/0.97)_0%,rgb(11_6_20/0.88)_40%,rgb(76_29_149/0.3)_72%,rgb(11_6_20/0.1)_100%)]" aria-hidden />
+          <div className="relative max-w-xl px-5 py-8 sm:px-8 md:py-12 lg:px-12">
+            <p className="pilula">
+              <span className="h-2 w-2 rounded-full bg-canario" />
+              Temporada 2026 · elencos reais
+            </p>
+            <h1 id="hero-titulo" className="titulo-hero mt-3 text-5xl sm:text-6xl">
+              Assuma a <span className="text-neon-claro">prancheta</span>
+            </h1>
+            <p className="mt-3 max-w-lg leading-relaxed text-white/85">
+              A temporada 2026 do futebol brasileiro começa agora. Estaduais, Séries A a D, Copa do Brasil, Libertadores e Copa do Mundo, com elencos reais.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button className="btn btn-primario btn-grande" onClick={() => nav('/novo')}>
+                Novo jogo
+              </button>
+              <button className="btn btn-claro btn-grande" onClick={() => nav('/ligas')}>
+                Jogar com amigos
+              </button>
+            </div>
+            <div className="mt-6">
+              <p className="etiqueta">No jogo</p>
+              <ul className="mt-2 flex flex-wrap gap-2 text-sm text-white/85">
+                {[
+                  [milhar(meta.contagem.brasileiros), 'clubes brasileiros'],
+                  [milhar(meta.contagem.jogadores), 'atletas'],
+                  [String(meta.contagem.estaduais), 'estaduais'],
+                ].map(([n, t]) => (
+                  <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/[.07] px-3 py-1.5 ring-1 ring-white/10">
+                    <b className="font-semibold text-white">{n}</b> {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <p className="mx-auto max-w-xl text-base leading-relaxed text-giz-2 sm:text-lg">
-            A temporada 2026 do futebol brasileiro começa agora. Estaduais, Séries A a D, Copa do Brasil, Libertadores e Copa do Mundo, com elencos reais.
-          </p>
-        </div>
+        </section>
         {/* carreira mais recente em destaque: quem volta ao site acha o jogo salvo na hora */}
         {saves[0] && (
           <button
-            className="flex w-full max-w-3xl items-center gap-4 rounded-2xl border-2 border-canario bg-canario-suave p-4 text-left shadow-[0_16px_40px_-18px_rgb(255_212_0/0.45)] transition hover:-translate-y-0.5 sm:p-5"
+            className="cartao cartao-neon flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:p-5"
             onClick={() => continuar(saves[0].id)}
             disabled={!!carregando}
             aria-label={`Continuar carreira: ${saves[0].clube ?? saves[0].selecao ?? 'sem time'}`}
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canario text-2xl text-[#1a1600]">{saves[0].atleta ? '⚽' : '▶'}</span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canario text-2xl text-lousa">{saves[0].atleta ? '⚽' : '▶'}</span>
             <span className="min-w-0 flex-1">
-              <span className="titulo-placar block text-2xl text-canario sm:text-3xl">{carregando === saves[0].id ? 'Abrindo…' : 'Continuar carreira'}</span>
+              <span className="titulo-placar block text-2xl text-white sm:text-3xl">{carregando === saves[0].id ? 'Abrindo…' : 'Continuar carreira'}</span>
               <span className="block truncate text-sm text-giz">
                 {saves[0].clube ?? saves[0].selecao ?? 'Sem time'} · {saves[0].nome} · {saves[0].data}
               </span>
@@ -78,33 +122,31 @@ export function Inicio() {
             </span>
           </button>
         )}
-        <div className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
-          <button className="cartao group flex flex-col items-start gap-3 border-2 border-canario/70 p-6 text-left shadow-[0_20px_40px_-20px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:border-canario" onClick={() => nav('/novo')}>
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-canario-suave text-canario">
+        <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
+          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/novo')}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-neon-suave text-neon-claro">
               <Icone nome="tabelas" className="h-[22px] w-[22px]" />
             </span>
             <span className="titulo-placar text-3xl text-giz">Novo jogo solo</span>
             <span className="text-sm leading-relaxed text-giz-2">Escolha um clube e comece em janeiro de 2026. As seleções convidam pelo seu desempenho.</span>
-            <span className="btn btn-primario mt-1">Começar</span>
+            <span className="btn btn-primario mt-auto">Começar</span>
           </button>
-          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left shadow-[0_20px_40px_-20px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:border-linha" onClick={() => nav('/ligas')}>
+          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/ligas')}>
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ceu-suave text-ceu">
               <Icone nome="liga" className="h-[22px] w-[22px]" />
             </span>
             <span className="titulo-placar text-3xl text-giz">Jogar com amigos</span>
             <span className="text-sm leading-relaxed text-giz-2">Até 8 treinadores no mesmo mundo. Convite por link; a rodada avança pela maioria ou pelo admin.</span>
-            <span className="btn btn-sec mt-1">Entrar ou criar liga</span>
+            <span className="btn btn-sec mt-auto">Entrar ou criar liga</span>
           </button>
-          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left shadow-[0_20px_40px_-20px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:border-linha sm:col-span-2 sm:flex-row sm:items-center sm:gap-5" onClick={() => nav('/novo-atleta')}>
+          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/novo-atleta')}>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-grama-suave text-2xl">⚽</span>
-            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="titulo-placar text-3xl text-giz">Carreira de jogador</span>
-                <span className="rounded-md bg-grama px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-black">Beta</span>
-              </span>
-              <span className="text-sm leading-relaxed text-giz-2">Crie seu jogador aos 17 anos, ganhe a confiança do técnico, brigue por posição, receba propostas e chegue à seleção.</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="titulo-placar text-3xl text-giz">Carreira de jogador</span>
+              <span className="rounded-md bg-canario px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-lousa">Beta</span>
             </span>
-            <span className="btn btn-sec mt-1 sm:mt-0">Criar jogador</span>
+            <span className="text-sm leading-relaxed text-giz-2">Crie seu jogador aos 17 anos, ganhe a confiança do técnico, brigue por posição, receba propostas e chegue à seleção.</span>
+            <span className="btn btn-sec mt-auto">Criar jogador</span>
           </button>
         </div>
         <RankingTecnicos />

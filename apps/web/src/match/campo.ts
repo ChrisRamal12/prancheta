@@ -203,7 +203,7 @@ export function desenharCampo(ctx: CanvasRenderingContext2D, q: Quadro, larg: nu
     ctx.fillRect(cx - r, cy + r * 0.45, r * 2, r * 0.6);
     ctx.restore();
     ctx.lineWidth = j.id === q.portador ? 2.4 : 1.4;
-    ctx.strokeStyle = j.id === q.portador ? '#ffd400' : 'rgba(0,0,0,.55)';
+    ctx.strokeStyle = j.id === q.portador ? '#a3e635' : 'rgba(0,0,0,.55)';
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -221,9 +221,9 @@ export function desenharCampo(ctx: CanvasRenderingContext2D, q: Quadro, larg: nu
     ctx.beginPath();
     ctx.arc(fj.x * s, fj.y * s, r * 1.7, 0, Math.PI * 2);
     ctx.lineWidth = Math.max(2, s * 0.35);
-    ctx.strokeStyle = '#ffd400';
+    ctx.strokeStyle = '#a3e635';
     ctx.stroke();
-    if (fj.id !== q.portador) etiqueta(ctx, fj.nome, fj.x * s, fj.y * s + r + s * 2.2, s, '#ffd400', '#1a1600');
+    if (fj.id !== q.portador) etiqueta(ctx, fj.nome, fj.x * s, fj.y * s + r + s * 2.2, s, '#a3e635', '#0b0614');
   }
   // nome de quem está com a bola
   const pj = q.jogadores.find((j) => j.id === q.portador);
@@ -312,7 +312,7 @@ export function soltarConfete(fx: Efeitos, lado: 0 | 1, cores: [string, string])
   for (let i = 0; i < 90; i++) {
     const ang = (lado ? Math.PI : 0) + (Math.random() - 0.5) * 1.8;
     const v = 10 + Math.random() * 22;
-    fx.confete.push({ x: x0, y: 34 + (Math.random() - 0.5) * 8, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 8, cor: i % 3 === 2 ? '#ffd400' : cores[i % 2], rot: Math.random() * 6, vida: 1.4 + Math.random() });
+    fx.confete.push({ x: x0, y: 34 + (Math.random() - 0.5) * 8, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 8, cor: i % 3 === 2 ? '#a3e635' : cores[i % 2], rot: Math.random() * 6, vida: 1.4 + Math.random() });
   }
   fx.rede = { lado, forca: 1 };
 }

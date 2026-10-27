@@ -86,7 +86,7 @@ export function MapaPasses({ eventos, input, tm }: { eventos: MatchEvent[]; inpu
         const p = porId[a.a];
         const q = porId[a.b];
         if (!p || !q) return null;
-        return <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#ffd400" strokeOpacity={0.25 + (a.n / maxA) * 0.6} strokeWidth={0.3 + (a.n / maxA) * 1.6} />;
+        return <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#a3e635" strokeOpacity={0.25 + (a.n / maxA) * 0.6} strokeWidth={0.3 + (a.n / maxA) * 1.6} />;
       })}
       {nos.map((n) => (
         <g key={n.id}>

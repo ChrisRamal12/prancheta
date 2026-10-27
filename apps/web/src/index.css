@@ -1,31 +1,36 @@
 @import 'tailwindcss';
 
-/* Identidade "estádio à noite" (Figma: Prancheta — Redesign): fundo quase preto esverdeado,
-   superfícies em camadas e amarelo-canário reservado para ação e destaque.
-   Os nomes lousa/giz foram mantidos: lousa = camadas de fundo, giz = texto. */
+/* Identidade "noite neon": roxo-noite em camadas, violeta neon para ação e verde-limão para destaque.
+   Os nomes lousa/giz/canario foram mantidos: lousa = camadas de fundo, giz = texto, canario = destaque. */
 @theme {
-  --color-lousa: #070b09; /* bg/base */
-  --color-lousa-2: #0e1512; /* bg/surface */
-  --color-lousa-3: #141d19; /* bg/raised */
-  --color-lousa-4: #1b2621; /* bg/hover */
-  --color-fundo-inset: #0a100d; /* bg/inset */
-  --color-borda: #1c2722; /* border/subtle */
-  --color-linha: #2b3a33; /* border/strong */
-  --color-giz: #f2f5f0;
-  --color-giz-2: #a9b6ae;
-  --color-giz-3: #7d8c84; /* ~5:1 sobre as superfícies (texto pequeno legível) */
-  --color-canario: #ffd400;
-  --color-canario-2: #ffe55c;
-  --color-canario-suave: #2b2706;
-  --color-tijolo: #ff5a47;
-  --color-tijolo-suave: #2e1310;
+  --color-lousa: #0b0614; /* bg/base */
+  --color-lousa-2: #140a24; /* bg/surface */
+  --color-lousa-3: #1c1032; /* bg/raised */
+  --color-lousa-4: #26163f; /* bg/hover */
+  --color-fundo-inset: #0d0719; /* bg/inset */
+  --color-borda: #2a1a48; /* border/subtle */
+  --color-linha: #3d2766; /* border/strong */
+  --color-giz: #f5f3ff;
+  --color-giz-2: #c9bfe0;
+  --color-giz-3: #9688b8; /* ~5:1 sobre as superfícies (texto pequeno legível) */
+  --color-canario: #a3e635;
+  --color-canario-2: #bef264;
+  --color-canario-suave: #1c2a0b;
+  --color-neon: #7c3aed;
+  --color-neon-escuro: #6d28d9;
+  --color-neon-claro: #a855f7;
+  --color-neon-suave: #2a1250;
+  --color-ouro: #ffcf4a;
+  --color-tijolo: #ff5a6a;
+  --color-tijolo-suave: #2e1020;
   --color-ceu: #5ab8ff;
-  --color-ceu-suave: #0e2233;
+  --color-ceu-suave: #0e1f3a;
   --color-grama: #2bd576;
   --color-grama-suave: #0e2b1c;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Barlow', system-ui, sans-serif;
   --font-placar: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --shadow-giz: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-giz: 0 10px 30px rgb(0 0 0 / 0.45);
+  --shadow-neon: 0 0 0 2px #7c3aed, 0 0 24px rgb(124 58 237 / 0.55);
 }
 
 html,
@@ -37,8 +42,10 @@ body,
 body {
   background-color: var(--color-lousa);
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgb(29 110 64 / 0.22), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 100% 110%, rgb(255 212 0 / 0.04), transparent 70%);
+    radial-gradient(60% 40% at 15% 0, rgb(124 58 237 / 0.35), transparent 70%),
+    radial-gradient(50% 35% at 90% 10%, rgb(168 85 247 / 0.28), transparent 70%),
+    repeating-linear-gradient(115deg, rgb(168 85 247 / 0.07) 0 2px, transparent 2px 46px),
+    linear-gradient(#170a2b 0%, #0b0614 45%, #06030d 100%);
   color: var(--color-giz);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -58,10 +65,33 @@ body {
 }
 
 .cartao {
-  background-color: var(--color-lousa-2);
-  border: 1px solid var(--color-borda);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.01));
+  background-color: rgb(20 10 36 / 0.85);
+  border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 16px;
   box-shadow: var(--shadow-giz);
+}
+
+/* cartão em destaque, com contorno neon */
+.cartao-neon {
+  border-color: var(--color-neon-claro);
+  box-shadow: var(--shadow-neon);
+}
+
+/* rótulo em pílula acima de títulos */
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  padding: 0.3rem 0.75rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.85);
 }
 
 /* título de cartão com marcador canário */
@@ -75,7 +105,8 @@ body {
   width: 4px;
   height: 1.05em;
   border-radius: 2px;
-  background: var(--color-canario);
+  background: var(--color-neon-claro);
+  box-shadow: 0 0 10px var(--color-neon);
   flex-shrink: 0;
 }
 
@@ -101,8 +132,17 @@ body {
 
 .titulo-placar {
   font-family: var(--font-placar);
+  font-weight: 800;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.titulo-hero {
+  font-family: var(--font-placar);
+  font-weight: 900;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  line-height: 0.9;
 }
 
 .num {
@@ -117,9 +157,12 @@ body {
   gap: 0.4rem;
   border-radius: 10px;
   padding: 0.55rem 0.95rem;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s;
+  font-family: var(--font-placar);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s;
   user-select: none;
 }
 .btn:active {
@@ -130,23 +173,48 @@ body {
   pointer-events: none;
 }
 .btn-primario {
-  background: var(--color-canario);
-  color: #1a1600;
-  box-shadow: 0 6px 20px -8px rgb(255 212 0 / 0.55);
+  background: var(--color-neon-escuro);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--color-neon), 0 0 22px rgb(124 58 237 / 0.6);
 }
 @media (hover: hover) {
   .btn-primario:hover {
+    background: var(--color-neon);
+  }
+}
+.btn-limao {
+  background: var(--color-canario);
+  color: var(--color-lousa);
+  font-weight: 800;
+}
+@media (hover: hover) {
+  .btn-limao:hover {
     background: var(--color-canario-2);
   }
 }
+.btn-claro {
+  background: #fff;
+  color: #0f172a;
+  box-shadow: var(--shadow-giz);
+}
+@media (hover: hover) {
+  .btn-claro:hover {
+    background: #f5f3ff;
+  }
+}
+.btn-grande {
+  border-radius: 12px;
+  padding: 0.85rem 1.5rem;
+  font-size: 1.25rem;
+}
 .btn-sec {
-  background: var(--color-lousa-3);
+  background: rgb(255 255 255 / 0.07);
   color: var(--color-giz);
-  border: 1px solid var(--color-linha);
+  border: 1px solid rgb(255 255 255 / 0.14);
 }
 @media (hover: hover) {
   .btn-sec:hover {
-    background: var(--color-lousa-4);
+    background: rgb(255 255 255 / 0.13);
   }
 }
 .btn-perigo {
@@ -163,6 +231,13 @@ body {
 }
 .btn-fantasma:active {
   background: rgb(255 255 255 / 0.08);
+}
+/* no celular, os botões do cabeçalho ficam mais justos para sobrar espaço ao nome do clube */
+@media (max-width: 639px) {
+  header .btn {
+    padding-inline: 0.65rem;
+    letter-spacing: 0.01em;
+  }
 }
 /* no toque, botões com pelo menos 44px de altura */
 @media (pointer: coarse) {
@@ -187,16 +262,16 @@ body {
   }
 }
 .campo-input:focus {
-  outline: 2px solid var(--color-canario);
+  outline: 2px solid var(--color-neon-claro);
   outline-offset: 1px;
 }
 
 .etiqueta {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-giz-3);
-  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgb(255 255 255 / 0.55);
+  font-weight: 700;
 }
 
 .tabela {
@@ -233,7 +308,7 @@ body {
   background: rgb(255 255 255 / 0.07);
 }
 .tabela tr.destaque td {
-  background: rgb(255 212 0 / 0.1);
+  background: rgb(124 58 237 / 0.22);
 }
 
 /* retorno visual ao toque nas linhas de lista */
@@ -245,12 +320,12 @@ button.linha-lista:active,
 input[type='checkbox'] {
   width: 1.15rem;
   height: 1.15rem;
-  accent-color: var(--color-canario);
+  accent-color: var(--color-neon-claro);
   flex-shrink: 0;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-canario);
+  outline: 2px solid var(--color-neon-claro);
   outline-offset: 2px;
 }
 
@@ -266,7 +341,7 @@ input[type='checkbox'] {
   width: 6px;
 }
 .rolagem-fina::-webkit-scrollbar-thumb {
-  background: rgb(244 241 232 / 0.18);
+  background: rgb(168 85 247 / 0.35);
   border-radius: 99px;
 }
 
@@ -343,7 +418,7 @@ input[type='checkbox'] {
   100% { transform: translateY(0); opacity: 1; }
 }
 @keyframes placar-pisca {
-  0%, 40% { background: #ffd400; color: #1a1600; transform: scale(1.18); }
+  0%, 40% { background: #a3e635; color: #0b0614; transform: scale(1.18); }
   100% { transform: scale(1); }
 }
 .gol-grito { animation: gol-grito 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }

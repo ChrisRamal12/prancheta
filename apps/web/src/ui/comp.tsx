@@ -69,7 +69,7 @@ export function Ovr({ v, grande = false }: { v: number; grande?: boolean }) {
 
 export function Barra({ v, max = 100, cor, alto = false }: { v: number; max?: number; cor?: string; alto?: boolean }) {
   const p = Math.max(0, Math.min(100, (v / max) * 100));
-  const c = cor ?? (p >= 75 ? '#2bd576' : p >= 50 ? '#ffd400' : p >= 30 ? '#ffb37a' : '#ff5a47');
+  const c = cor ?? (p >= 75 ? '#a3e635' : p >= 50 ? '#ffcf4a' : p >= 30 ? '#ffb37a' : '#ff5a47');
   return (
     <div className={`w-full overflow-hidden rounded-full bg-fundo-inset ${alto ? 'h-2.5' : 'h-1.5'}`} role="meter" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}>
       <div className="h-full rounded-full transition-all" style={{ width: `${p}%`, background: c }} />

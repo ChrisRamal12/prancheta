@@ -55,11 +55,11 @@ function LinkNav({ i, onClick }: { i: ItemNav; onClick?: () => void }) {
     <NavLink
       to={i.to}
       onClick={onClick}
-      className={({ isActive }) => `flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm transition lg:py-2 ${isActive ? 'bg-canario-suave font-semibold text-canario' : 'text-giz-2 hover:bg-lousa-3 hover:text-giz'}`}
+      className={({ isActive }) => `flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-placar text-[15px] font-bold uppercase tracking-wide transition lg:py-2 ${isActive ? 'bg-neon-escuro text-white shadow-[0_0_18px_rgb(124_58_237/0.55)]' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
     >
       {({ isActive }) => (
         <>
-          <span className={isActive ? 'text-canario' : 'text-giz-3'}>
+          <span className={isActive ? 'text-canario' : 'text-white/45'}>
             <Icone nome={i.icone} />
           </span>
           {i.nome}
@@ -97,10 +97,12 @@ export function Layout() {
   return (
     <div className="flex min-h-full">
       {/* barra lateral (desktop) */}
-      <aside className={`sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-borda bg-lousa-2 px-4 py-5 ${foco ? '' : 'lg:flex'}`} aria-label="Menu">
+      <aside className={`sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-white/10 bg-lousa/70 px-4 py-5 backdrop-blur-md ${foco ? '' : 'lg:flex'}`} aria-label="Menu">
         <button className="mb-4 flex items-center gap-2.5 px-2 text-left" onClick={() => nav('/jogo')}>
-          <SimboloLogo tamanho={36} />
-          <span className="titulo-placar text-[26px] leading-none tracking-wider text-giz">Prancheta</span>
+          <SimboloLogo tamanho={38} className="drop-shadow-[0_0_14px_rgb(124_58_237/0.55)]" />
+          <span className="font-placar text-[28px] font-black italic uppercase leading-none tracking-tight">
+            Pranch<span className="text-neon-claro">eta</span>
+          </span>
         </button>
         {(r?.clube || r?.selecao) && (
           <div className="mb-2 flex items-center gap-3 rounded-xl border border-borda bg-lousa-3 p-3">
@@ -114,7 +116,7 @@ export function Layout() {
         <nav className="flex flex-col gap-0.5">
           {grupos.map((g) => (
             <div key={g.nome} className="flex flex-col gap-0.5">
-              <div className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-giz-3">{g.nome}</div>
+              <div className="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.25em] text-white/45">{g.nome}</div>
               {g.itens.map((i) => (
                 <LinkNav key={i.to} i={i} />
               ))}
@@ -128,7 +130,7 @@ export function Layout() {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className={`sticky top-0 z-30 border-b border-borda bg-lousa/85 backdrop-blur-md ${foco ? 'hidden' : ''}`}>
+        <header className={`sticky top-0 z-30 border-b border-white/10 bg-lousa/85 backdrop-blur-md ${foco ? 'hidden' : ''}`}>
           <div className="mx-auto flex max-w-[1180px] items-center gap-2 px-4 py-3 sm:px-6">
             {pathname !== '/jogo' && (
               <button
@@ -179,15 +181,15 @@ export function Layout() {
         {!foco && <ConviteContaNoJogo />}
       </div>
       {/* barra inferior (mobile) */}
-      <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-borda bg-lousa-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden ${foco ? 'hidden' : ''}`} aria-label="Navegação principal">
+      <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-neon-claro/30 bg-lousa/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden ${foco ? 'hidden' : ''}`} aria-label="Navegação principal">
         <div className="mx-auto grid max-w-lg grid-cols-6">
           {principais.map((i) => (
-            <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${isActive ? 'text-canario' : 'text-giz-3'}`}>
+            <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex flex-col items-center gap-1 pb-2 pt-2.5 font-placar text-[12px] font-bold uppercase tracking-wide ${isActive ? 'text-canario' : 'text-white/55'}`}>
               <Icone nome={i.icone} />
               {i.nome}
             </NavLink>
           ))}
-          <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} className={`flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${menu || naSecundaria ? 'text-canario' : 'text-giz-3'}`}>
+          <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} className={`flex flex-col items-center gap-1 pb-2 pt-2.5 font-placar text-[12px] font-bold uppercase tracking-wide ${menu || naSecundaria ? 'text-canario' : 'text-white/55'}`}>
             <Icone nome="mais" />
             Mais
           </button>

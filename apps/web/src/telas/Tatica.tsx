@@ -237,7 +237,7 @@ export function Campo({
             aria-label={`${pos}: ${j?.apelido ?? 'vazio'}${fora ? ' (fora de posição)' : ''}${arrastavel ? ' (arraste para mudar a posição)' : ''}`}
             title={fora && j ? `${j.apelido} é ${j.pos} e está jogando de ${pos}: rende ${j.porPos[pos] ?? j.ovr} em vez de ${j.porPos[j.pos] ?? j.ovr}` : undefined}
           >
-            <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#ffd400' : fora ? '#ff8a3d' : cores[1], boxShadow: fora ? '0 0 0 2px rgba(255,138,61,.55)' : undefined }}>
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg" style={{ background: cores[0], borderColor: selecionado === i ? '#a3e635' : fora ? '#ff8a3d' : cores[1], boxShadow: fora ? '0 0 0 2px rgba(255,138,61,.55)' : undefined }}>
               {j ? <Rosto id={j.asset ?? j.id} nac={j.nac} cores={cores} tamanho={38} /> : <span className="num text-sm font-bold" style={{ color: cores[1] }}>?</span>}
               {j && (
                 <span className="num absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/80 px-1 text-[11px] font-bold leading-tight" style={{ color: corOvr(v) }}>

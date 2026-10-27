@@ -13,7 +13,7 @@ const PUBLICO = join(import.meta.dirname, '..', 'apps', 'web', 'public');
 // favicon: só o símbolo (fundo transparente, a prancheta já é escura)
 writeFileSync(join(PUBLICO, 'favicon.svg'), SIMBOLO_SVG.replace(/\n/g, ''));
 
-const fundo = 'linear-gradient(135deg, #1d6b3a 0%, #0c2016 55%, #070b09 100%)';
+const fundo = 'linear-gradient(135deg, #7c3aed 0%, #2e1065 55%, #0b0614 100%)';
 /** nome, tamanho, cantos arredondados?, fração do símbolo */
 const ICONES: [string, number, boolean, number][] = [
   ['icon-192.png', 192, true, 0.74],
