@@ -11,6 +11,20 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-27c',
+    data: '27/10/2026',
+    titulo: 'X1 online, ranking por jogo e carreira na sua conta',
+    itens: [
+      { area: 'X1 online', texto: 'Novo modo na página inicial: crie uma sala, mande o código para um amigo e enfrentem-se ao vivo, cada um no seu aparelho. Cada técnico escolhe clube, formação e postura e mexe no time durante o jogo; as mudanças entram nos dois aparelhos ao mesmo tempo. Empate vai para os pênaltis.' },
+      { area: 'Ranking', texto: 'Agora cada jogo do seu clube vale pontos: vitória 3, empate 1, com bônus por vencer time mais forte, goleada, jogo de Libertadores/Sul-Americana e títulos. O ranking tem as abas Semana, Temporada e Carreira.' },
+      { area: 'Conta', texto: 'Com uma conta, sua carreira fica salva nela (toque em ☁ no save) e continua em qualquer aparelho: no outro celular ou computador, é só entrar e tocar em "Baixar e continuar".' },
+      { area: 'Verba', texto: 'Contratações saem da verba que a diretoria libera, não do caixa inteiro. Ela é definida no começo da temporada, cresce com a confiança da diretoria em você e com metade do que você vende. Aparece no topo da tela e em Clube → Finanças.' },
+      { area: 'Rendimento', texto: 'O elenco ganhou a coluna "Rend.": quanto cada jogador rende hoje, descontando cansaço, moral e forma. Na tática, o número em cada jogador já é o rendimento dele naquela posição.' },
+      { area: 'Novo jogo', texto: 'Ao escolher o clube, aparece o elenco dele antes de você assumir: destaques, média do time titular, idade média, folha e promessas.' },
+      { area: 'Visual', texto: 'O jogo ganhou cara nova: noite roxa, neon e verde-limão.' },
+    ],
+  },
+  {
     id: '2026-10-27b',
     data: '27/10/2026',
     titulo: 'Ranking de técnicos',

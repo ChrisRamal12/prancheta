@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FORMACOES, NOMES_FORMACAO, ratingAt, slotsDe, type AcaoAtleta, type Formacao, type LanceAtleta, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, ratingAt, slotsDe, type AcaoAtleta, type Formacao, type LanceAtleta, type LockstepX1, type MatchCommand, type MomentoAtleta, type MatchEvent, type MatchInput, type MatchOutput, type MatchSim, type MatchStats, type Tatica, type TimedCommand } from '@prancheta/engine';
 import { Coreografia, type Quadro } from './coreografia';
 import { Narrador, minutoTexto, type InfoGol } from './narracao';
 import { ASPECTO, animarEfeitos, desenharCampo, soltarConfete, type Efeitos } from './campo';
@@ -19,6 +19,11 @@ interface Props {
   onFim?: (cmds: TimedCommand[], out: MatchOutput | null) => void;
   /** carreira de jogador: o atleta fica marcado em campo e na narração */
   foco?: string;
+  /**
+   * X1 (dois técnicos, dois aparelhos): o simulador só anda até a próxima fronteira combinada e os comandos
+   * vão para o lockstep, que os aplica nos dois aparelhos no mesmo passo. Sem pausa, velocidade nem "ir para o fim".
+   */
+  lockstep?: LockstepX1;
 }
 
 const ACOES: Record<Exclude<AcaoAtleta, 'auto'>, [string, string]> = {
@@ -33,13 +38,15 @@ const ACOES: Record<Exclude<AcaoAtleta, 'auto'>, [string, string]> = {
   canto_dir: ['↗️', 'Canto direito'],
 };
 
-export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim, foco }: Props) {
+export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim, foco, lockstep }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const coreo = useRef<Coreografia>(new Coreografia(input));
   const relogio = useRef(0);
-  const [vel, setVel] = useState(1);
-  const [pausado, setPausado] = useState(modo === 'aovivo');
+  const [vel, setVel] = useState(lockstep ? 2 : 1);
+  const [pausado, setPausado] = useState(modo === 'aovivo' && !lockstep);
+  // X1: a imagem alcançou a última fronteira e espera os comandos do adversário
+  const [esperando, setEsperando] = useState(false);
   const [melhores, setMelhores] = useState(false);
   const [quadro, setQuadro] = useState<Quadro | null>(null);
   const [linhas, setLinhas] = useState<{ i: number; min: string; txt: string; destaque?: string; eu?: boolean }[]>([]);
@@ -69,6 +76,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   }, [sim, modo, foco]);
   const [cheia, setCheia] = useState(false);
   const cmds = useRef<TimedCommand[]>([]);
+  const esperandoRef = useRef(false);
   const narrado = useRef(-1);
   const largura = useRef(600);
   const ultimoQuadro = useRef<Quadro | null>(null);
@@ -125,7 +133,18 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
         relogio.current += dt * VELOCIDADE_BASE * vel * lento;
         if (modo === 'aovivo' && sim) {
           let guard = 0;
-          while (!sim.terminado && !sim.momento && c.duracao() < relogio.current + 3 && guard++ < 50) c.adicionar(sim.step());
+          // X1: na fronteira o lockstep aplica os comandos dos dois técnicos; sem os do adversário, para e espera
+          const pode = () => !lockstep || sim.passo < lockstep.limite() || lockstep.avancar();
+          while (!sim.terminado && !sim.momento && c.duracao() < relogio.current + 3 && guard++ < 50 && pode()) c.adicionar(sim.step());
+          if (lockstep) {
+            const parado = lockstep.esperando && relogio.current >= c.duracao();
+            // segura a imagem no último lance pronto (senão ela pularia o que vier depois)
+            if (parado) relogio.current = c.duracao();
+            if (parado !== esperandoRef.current) {
+              esperandoRef.current = parado;
+              setEsperando(parado);
+            }
+          }
           // o atleta pegou a bola num lance importante: a imagem chega lá e espera a decisão
           while (lancesLidos.current < sim.lances.length && sim.lances[lancesLidos.current].encerrado) {
             lancesPend.current.push({ l: { ...sim.lances[lancesLidos.current] }, t: c.duracao() });
@@ -195,7 +214,8 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           const novas: { i: number; min: string; txt: string; destaque?: string; eu?: boolean }[] = [];
           for (let i = narrado.current + 1; i <= q.idx; i++) {
             const e = c.eventos[i];
-            if (e.k === 'intervalo' && modo === 'aovivo' && !intervaloVisto.current) {
+            // no X1 o intervalo não para (um técnico parado travaria o outro): os ajustes ficam no painel
+            if (e.k === 'intervalo' && modo === 'aovivo' && !lockstep && !intervaloVisto.current) {
               intervaloVisto.current = true;
               setPausado(true);
               setIntervalo(true);
@@ -214,7 +234,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [pausado, vel, melhores, fim, modo, sim, input, finalizar, foco]);
+  }, [pausado, vel, melhores, fim, modo, sim, input, finalizar, foco, lockstep]);
 
   /** Som, confete e letreiro de gol conforme os lances passam na tela. */
   function reagir(e: MatchEvent) {
@@ -340,6 +360,17 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
         </div>
         {/* em tela cheia os controles viram uma faixa só de ícones, para sobrar altura para o campo */}
         <div className={cheia ? 'flex flex-wrap items-center justify-center gap-1.5 bg-black/25 p-1.5' : 'flex flex-col gap-1.5 bg-black/25 p-2 sm:flex-row sm:flex-wrap sm:items-center'}>
+          {lockstep ? (
+            <div className="flex items-center gap-2 px-1 text-sm text-giz-2" aria-live="polite">
+              {esperando ? (
+                <>
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-canario border-t-transparent" /> Esperando o adversário…
+                </>
+              ) : (
+                <span>⚔ X1 ao vivo · suas mudanças entram em até 2 min de jogo</span>
+              )}
+            </div>
+          ) : (
           <div className={cheia ? 'contents' : 'flex items-center gap-1.5'}>
             <button
               className="btn btn-primario min-w-24 px-3 py-1.5"
@@ -364,13 +395,14 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
               ★<span className={cheia ? 'hidden' : 'hidden sm:inline'}> Melhores momentos</span>
             </button>
           </div>
+          )}
           <div className={cheia ? 'contents' : 'flex items-center gap-1.5 sm:contents'}>
             {modo === 'aovivo' && meuTime !== null && !fim && (
               <button
                 className={`btn btn-sec px-2.5 py-1.5 ${cheia ? '' : 'flex-1 sm:flex-none'}`}
                 aria-label="Tática e substituições"
                 onClick={() => {
-                  setPausado(true);
+                  if (!lockstep) setPausado(true);
                   setPainel(true);
                 }}
               >
@@ -403,7 +435,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
             <button className="btn btn-sec px-2.5 py-1.5" onClick={() => void alternarCheia()} aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'} title={cheia ? 'Sair da tela cheia' : 'Tela cheia (gire o celular)'}>
               {cheia ? '✕' : '⛶'}
             </button>
-            {!fim && (
+            {!fim && !lockstep && (
               <button
                 className={`btn btn-fantasma px-2.5 py-1.5 text-xs ${cheia ? '' : 'ml-auto'}`}
                 aria-label="Ir para o fim"
@@ -519,6 +551,14 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
             cmds.current.push(c);
             setMudancas((m) => [...m, novaMudanca(sim, meuTime, c)]);
           }}
+          agendar={
+            lockstep
+              ? (cmd) => {
+                  lockstep.comando(cmd);
+                  setMudancas((m) => [...m, novaMudanca(sim, meuTime, { passo: lockstep.limite() + 30, cmd })]);
+                }
+              : undefined
+          }
         />
       )}
     </div>
@@ -598,7 +638,9 @@ export function PainelStats({ stats, input }: { stats: MatchStats; input: MatchI
   );
 }
 
-function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 | 1; onFechar: () => void; onComando: (c: TimedCommand) => void }) {
+function PainelAoVivo({ sim, tm, onFechar, onComando, agendar }: { sim: MatchSim; tm: 0 | 1; onFechar: () => void; onComando: (c: TimedCommand) => void; agendar?: (cmd: MatchCommand) => void }) {
+  // X1: o comando vai para o lockstep (entra nos dois aparelhos na mesma hora); no jogo normal, direto no simulador
+  const enviar = (cmd: MatchCommand) => (agendar ? agendar(cmd) : onComando(sim.comando(cmd)));
   const snap = sim.snapshotVisual();
   const sheet = tm === 0 ? sim.input.casa : sim.input.fora;
   // o comando de tática vale a partir do próximo lance: a escolha aparece marcada na hora
@@ -643,7 +685,7 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
     setSai(null);
   };
   const confirmar = () => {
-    for (const p of pend) onComando(sim.comando({ tipo: 'sub', time: tm, sai: p.sai, entra: p.entra }));
+    for (const p of pend) enviar({ tipo: 'sub', time: tm, sai: p.sai, entra: p.entra });
     setPend([]);
     forcar((x) => x + 1);
   };
@@ -656,7 +698,7 @@ function PainelAoVivo({ sim, tm, onFechar, onComando }: { sim: MatchSim; tm: 0 |
     return entra ? { sai: alvo.id, entra } : null;
   })();
   const mudar = (p: Partial<Tatica>) => {
-    onComando(sim.comando({ tipo: 'tatica', time: tm, tatica: p }));
+    enviar({ tipo: 'tatica', time: tm, tatica: p });
     setAjuste((a) => ({ ...a, ...p }));
   };
   return (

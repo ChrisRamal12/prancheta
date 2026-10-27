@@ -126,7 +126,7 @@ export function Inicio() {
             </span>
           </button>
         )}
-        <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/novo')}>
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-neon-suave text-neon-claro">
               <Icone nome="tabelas" className="h-[22px] w-[22px]" />
@@ -151,6 +151,12 @@ export function Inicio() {
             </span>
             <span className="text-sm leading-relaxed text-giz-2">Crie seu jogador aos 17 anos, ganhe a confiança do técnico, brigue por posição, receba propostas e chegue à seleção.</span>
             <span className="btn btn-sec mt-auto">Criar jogador</span>
+          </button>
+          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/x1')}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-neon-suave text-2xl">⚔</span>
+            <span className="titulo-placar text-3xl text-giz">X1 online</span>
+            <span className="text-sm leading-relaxed text-giz-2">Enfrente outro técnico ao vivo: cada um escolhe um clube e mexe no time durante o jogo, cada um no seu aparelho.</span>
+            <span className="btn btn-sec mt-auto">Jogar X1</span>
           </button>
         </div>
         <RankingTecnicos />

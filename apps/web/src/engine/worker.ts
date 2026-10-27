@@ -2,11 +2,14 @@
 import {
   aplicarComando,
   createWorld,
+  fichaX1,
   hashValue,
   montarInput,
   processarTurno,
   type ComandoEnviado,
   type Comando,
+  type Formacao,
+  type Tatica,
   type WorldState,
 } from '@prancheta/engine';
 import { construirMundo, type Overrides } from '@prancheta/data';
@@ -90,6 +93,16 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
     log = [];
     reiniciarPreview();
     return { hash: hashValue(base), dia: base.dia, turno: base.turno };
+  },
+  /** X1: garante um mundo para ler os elencos (usa o que estiver aberto, sem mexer nele; senão monta o de 2026). */
+  async prepararX1() {
+    if (!base) await handlers.criarBase({});
+    return { ok: true };
+  },
+  /** X1: ficha do clube com a escalação da IA na formação escolhida (só leitura do mundo). */
+  fichaX1(a: { clube: string; formacao?: Formacao; mentalidade?: Tatica['mentalidade'] }) {
+    if (!base) throw new Error('Mundo não carregado.');
+    return fichaX1(base, a.clube, { formacao: a.formacao, mentalidade: a.mentalidade });
   },
   /**
    * Save/cache comprimido gerado aqui no worker: converter ~25 MB de estado em texto na tela principal

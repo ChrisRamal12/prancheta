@@ -1,4 +1,4 @@
-import type { Comando, ComandoEnviado, MatchInput, ResultadoTurno, WorldState } from '@prancheta/engine';
+import type { Comando, ComandoEnviado, Formacao, MatchInput, ResultadoTurno, Tatica, TeamSheet, WorldState } from '@prancheta/engine';
 import type { NomeView, ViewData } from './views';
 
 type Pendente = { resolve: (v: any) => void; reject: (e: Error) => void };
@@ -39,6 +39,16 @@ class MotorClient {
   /** Liga: com a semente da liga. Solo: sem semente, aproveita o mundo adiantado por `preaquecer`. */
   criarBase(a: { seed?: number; modo?: 'acumula' | 'exclusivo' }) {
     return this.call<{ hash: string; dia: number; turno: number }>('criarBase', a);
+  }
+
+  /** X1: garante um mundo para ler os elencos (não mexe numa carreira aberta). */
+  prepararX1() {
+    return this.call<{ ok: boolean }>('prepararX1');
+  }
+
+  /** X1: ficha do clube (escalação da IA na formação escolhida). */
+  fichaX1(a: { clube: string; formacao?: Formacao; mentalidade?: Tatica['mentalidade'] }) {
+    return this.call<TeamSheet>('fichaX1', a);
   }
 
   /** Baixa os dados e monta um mundo de 2026 em segundo plano (para o "Novo jogo solo" abrir rápido). */

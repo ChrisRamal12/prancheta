@@ -170,6 +170,16 @@ Atualizado em 21/10/2026. Estado: **todas as fases concluídas — jogo no ar em
 - Vitest: 41/41 sem erros (testes longos devolvem o controle ao runner). Tela inicial explica que o save fica no navegador e como levar com backup.
 - Publicado em https://pranchetafc.vercel.app (deploy automático pelo push na `main`).
 
+## 27/10/2026 (noite) — jogabilidade no estilo dos jogos de técnico no navegador
+- **Visual "noite neon"** (roxo-noite, violeta neon, verde-limão, Barlow Condensed): tokens em `index.css`, tela inicial com hero, menu em caixa alta, logo e ícones recoloridos (`npm run icones`).
+- **Rendimento do dia** (`fatorRendimento`/`rendimentoAt`, mesmos pesos da partida): coluna "Rend." no elenco e rendimento na posição no campinho da tática.
+- **Verba de contratação** (`verbaTransferencias`): base separada no planejamento da temporada (maior entre o orçamento e metade do caixa) × confiança da diretoria (60% = 1×, 100% = 1,4×) + metade das vendas − gasto; nunca acima do caixa; só para o técnico humano.
+- **Prévia do elenco** ao escolher o clube (novo jogo e liga).
+- **Ranking por jogo** (`career/ranking.ts` + migração `0010`): vitória 3, empate 1, zebra, goleada, continental, títulos; recortes semana/temporada/carreira; a tela cai no ranking por reputação sem a migração.
+- **Save na conta** (`liga/nuvem.ts` + migração `0011`): uma carreira por conta no bucket privado `saves`; sincroniza no máximo a cada 15 min e ao sair da aba; outro aparelho baixa e continua.
+- **X1 online** (`match/x1.ts`, `liga/x1.ts`, `telas/X1.tsx`): sala por código, broadcast do Supabase Realtime (nada gravado no banco), lockstep por trechos de 30 passos com 1 trecho de atraso nos comandos; teste do motor com canal que perde/duplica/embaralha mensagens e E2E com dois navegadores.
+- Validação do SQL das migrações 0010/0011 com PGlite (Postgres em WASM), incluindo RLS.
+
 ## Como jogar com os amigos
 1. Acesse https://pranchetafc.vercel.app → **Jogar com amigos** → crie a conta.
 2. **Nova liga** → escolha o clube → na sala, copie o link de convite e mande aos amigos (seleções chegam por convite durante o jogo).
