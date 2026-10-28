@@ -1,3 +1,4 @@
+import { verificarPromessas } from '../career/vestiario';
 import type { Club, Fixture, WorldState } from '../types';
 import { diarioAtleta, mensalAtletas } from '../career/atleta';
 import { humanoDoAtleta } from '../career/atleta-base';
@@ -330,6 +331,7 @@ export function partidasDoDia(w: WorldState, comandos: Record<string, TimedComma
 
 /** Etapa 3: rotinas do fim do dia e avanço da data. */
 export function fimDoDia(w: WorldState): void {
+  verificarPromessas(w);
   const rng = rngFor(w.seed, 'dia', w.dia);
   atualizacaoDiaria(w, rng);
   lesoesTreino(w, rng);

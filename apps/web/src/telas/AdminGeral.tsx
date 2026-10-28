@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { fmtDate } from '@prancheta/engine';
 import { adminLigas, adminResumo, adminSolo, adminUsuario, adminUsuarios, apagarLiga, limparContasTeste, redefinirSenha, souSuperadmin, type CarreiraSolo, type FichaUsuario, type LigaAdmin, type Resumo, type UsuarioAdmin } from '../liga/admin';
 import { textoAgenda } from '../liga/sync';
+import { adminApoiadores, liberarApoiador, removerApoiador, type Apoiador } from '../liga/admin';
 import { Cartao, Carregando, Confirmar, Modal, Vazio } from '../ui/comp';
 import { Escudo } from '../ui/assets';
 import { useJogo } from '../store';
@@ -36,6 +37,79 @@ function aviso(e: unknown) {
 }
 
 /** Admin geral (dono do jogo): quem está online, acessos por dia, contas, ligas e exclusões. */
+/** Apoiadores: liberar pelo e-mail da conta (depois de confirmar o pagamento) e ver quem apoia. */
+function Apoiadores() {
+  const [lista, setLista] = useState<Apoiador[] | null>(null);
+  const [email, setEmail] = useState('');
+  const [meses, setMeses] = useState<string>('1');
+  const [obs, setObs] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const carregar = useCallback(() => void adminApoiadores().then(setLista, aviso), []);
+  useEffect(carregar, [carregar]);
+  async function liberar() {
+    setOcupado(true);
+    try {
+      await liberarApoiador(email.trim(), meses === 'sempre' ? null : Number(meses), obs.trim());
+      useJogo.getState().avisar(`Apoio liberado para ${email.trim()}.`, 'ok');
+      setEmail('');
+      setObs('');
+      carregar();
+    } catch (e) {
+      aviso(e);
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <Cartao titulo={`Apoiadores${lista ? ` (${lista.filter((a) => a.ativo).length} ativos)` : ''}`} recolhivel="admin-apoiadores">
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <label className="min-w-56 flex-1">
+          <span className="etiqueta mb-1 block">E-mail da conta</span>
+          <input className="campo-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tecnico@email.com" />
+        </label>
+        <label>
+          <span className="etiqueta mb-1 block">Validade</span>
+          <select className="campo-input" value={meses} onChange={(e) => setMeses(e.target.value)}>
+            <option value="1">1 mês</option>
+            <option value="3">3 meses</option>
+            <option value="6">6 meses</option>
+            <option value="12">12 meses</option>
+            <option value="sempre">Sem validade</option>
+          </select>
+        </label>
+        <label className="min-w-40 flex-1">
+          <span className="etiqueta mb-1 block">Observação</span>
+          <input className="campo-input" value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Pix 28/10, R$ 10" maxLength={200} />
+        </label>
+        <button className="btn btn-primario" disabled={ocupado || !email.includes('@')} onClick={() => void liberar()}>
+          Liberar apoio
+        </button>
+      </div>
+      <p className="mb-2 text-xs text-giz-3">Renovar soma a partir do fim do apoio atual. O jogador vê o apoio ao abrir o jogo (ou em "Apoie o jogo" → Atualizar).</p>
+      {!lista ? (
+        <Carregando />
+      ) : !lista.length ? (
+        <Vazio>Nenhum apoiador ainda.</Vazio>
+      ) : (
+        <ul className="divide-y divide-white/5 text-sm">
+          {lista.map((a) => (
+            <li key={a.email} className="flex flex-wrap items-center gap-2 py-2">
+              <span className="min-w-0 flex-1">
+                <b>{a.nome ?? '—'}</b> <span className="text-giz-3">{a.email}</span>
+                {a.obs && <span className="block text-xs text-giz-3">{a.obs}</span>}
+              </span>
+              <span className={a.ativo ? 'text-canario' : 'text-tijolo'}>{a.ativo ? (a.ate ? `até ${new Date(a.ate).toLocaleDateString('pt-BR')}` : 'sem validade') : 'vencido'}</span>
+              <button className="btn btn-fantasma text-xs" onClick={() => void removerApoiador(a.email).then(carregar, aviso)}>
+                Remover
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
+  );
+}
+
 export default function AdminGeral() {
   const nav = useNavigate();
   const [permitido, setPermitido] = useState<boolean | null>(null);
@@ -128,6 +202,8 @@ export default function AdminGeral() {
           </div>
         ))}
       </div>
+
+      <Apoiadores />
 
       <Cartao titulo="Acessos nos últimos 30 dias" recolhivel="admin-acessos">
         <div className="flex h-32 items-end gap-[3px]" role="img" aria-label="Acessos por dia">

@@ -107,3 +107,31 @@ export interface CarreiraSolo extends Required<Omit<ResumoSolo, 'divisao' | 'sel
   online: boolean;
 }
 export const adminSolo = () => rpc<CarreiraSolo[]>('admin_solo');
+
+// ───────────── apoiadores (migração 0012) ─────────────
+
+export interface Apoiador {
+  email: string;
+  nome: string | null;
+  desde: string;
+  ate: string | null;
+  ativo: boolean;
+  obs: string | null;
+}
+
+export async function adminApoiadores(): Promise<Apoiador[]> {
+  const { data, error } = await exigirSupabase().rpc('admin_apoiadores');
+  if (error) throw new Error(error.message);
+  return data as Apoiador[];
+}
+
+/** Libera (ou renova) o apoio de uma conta; `meses` null = sem validade. */
+export async function liberarApoiador(email: string, meses: number | null, obs: string): Promise<void> {
+  const { error } = await exigirSupabase().rpc('admin_apoiador', { p_email: email, p_meses: meses, p_obs: obs || null });
+  if (error) throw new Error(error.message);
+}
+
+export async function removerApoiador(email: string): Promise<void> {
+  const { error } = await exigirSupabase().rpc('admin_remover_apoiador', { p_email: email });
+  if (error) throw new Error(error.message);
+}

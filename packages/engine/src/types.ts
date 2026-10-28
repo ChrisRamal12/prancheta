@@ -138,6 +138,10 @@ export interface Player {
   /** treino individual */
   treino?: TreinoIndividual;
   listado?: 'venda' | 'emprestimo';
+  /** vestiário: dia da última conversa com o técnico humano */
+  conversa?: Day;
+  /** vestiário: promessa de mais minutos (até `ate`, contando jogos a partir de `base` = car.j) */
+  promessa?: { ate: Day; base: number };
   agente: string;
   /** jogador gerado (sem fonte real) */
   gerado?: boolean;
@@ -335,6 +339,8 @@ export interface Club {
   ultimaPeneira?: number;
   /** proposta de investidor (SAF) pendente */
   propostaSAF?: { valor: number; prazo: number };
+  /** vestiário: preleção feita por jogo (id do jogo → tom) */
+  prelecoes?: Record<string, 'motivar' | 'tranquilizar' | 'cobrar'>;
 }
 
 // ───────────────────────── Seleções ─────────────────────────

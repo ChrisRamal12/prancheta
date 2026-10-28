@@ -1,6 +1,7 @@
 import { motor } from './engine/client';
 import { salvarJogo } from './persist';
 import { useJogo } from './store';
+import { pedirApoio, temporadaLiberada } from './liga/apoio';
 
 /** Texto de "ocupado" enquanto os dias passam no cartão do dia (o painel mostra o botão de parar). */
 export const PASSANDO_DIAS = 'Passando os dias…';
@@ -15,10 +16,18 @@ function avisarFalhas(res: { resultados: { ok: boolean; msg: string }[] }) {
   if (falhas.length) useJogo.getState().avisar(falhas.map((x) => x.msg).join(' · '), 'erro');
 }
 
+/** Modo grátis: a carreira solo para no começo da 4ª temporada (o apoiador segue). */
+function bloqueadoPelaTemporada(): boolean {
+  const st = useJogo.getState();
+  if (st.modo !== 'solo' || !st.resumo || temporadaLiberada(st.resumo.ano)) return false;
+  pedirApoio('temporadas');
+  return true;
+}
+
 /** Solo: avança um dia (o cartão do dia mostra o que aconteceu). */
 export async function avancarUmDia(): Promise<void> {
   const st = useJogo.getState();
-  if (st.ocupado) return;
+  if (st.ocupado || bloqueadoPelaTemporada()) return;
   st.setOcupado('Avançando 1 dia…', false);
   try {
     avisarFalhas(await motor.avancar(1));
@@ -43,7 +52,7 @@ const pendencias = () => {
  */
 export async function avancarAteJogo(): Promise<void> {
   const st = useJogo.getState();
-  if (st.ocupado || st.resumo?.jogoHoje) return;
+  if (st.ocupado || st.resumo?.jogoHoje || bloqueadoPelaTemporada()) return;
   parar = false;
   st.setOcupado(PASSANDO_DIAS, false);
   const antes = pendencias();
@@ -54,6 +63,11 @@ export async function avancarAteJogo(): Promise<void> {
       await st.atualizar();
       const r = useJogo.getState().resumo;
       if (!r || r.jogoHoje || pendencias() > antes || r.janelaAberta !== janela) break;
+      // virou o ano além das temporadas grátis: para aqui
+      if (st.modo === 'solo' && !temporadaLiberada(r.ano)) {
+        pedirApoio('temporadas');
+        break;
+      }
       await new Promise((ok) => setTimeout(ok, 380));
     }
     const slot = useJogo.getState().slot;

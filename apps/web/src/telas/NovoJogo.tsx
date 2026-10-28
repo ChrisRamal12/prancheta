@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { motor } from '../engine/client';
 import type { ViewData } from '../engine/views';
 import { useJogo } from '../store';
-import { salvarJogo } from '../persist';
+import { listarSaves, salvarJogo } from '../persist';
+import { cabeNovaCarreira, pedirApoio } from '../liga/apoio';
 import { Escudo, Bandeira } from '../ui/assets';
 import { Carregando, Ovr, PosBadge, Seletor } from '../ui/comp';
 import { Rosto } from '../ui/assets';
@@ -164,6 +165,8 @@ export function NovoJogo() {
 
   async function comecar() {
     if (!clube) return;
+    // modo grátis: uma carreira por aparelho
+    if (!cabeNovaCarreira((await listarSaves()).length)) return pedirApoio('saves');
     setCriando(true);
     useJogo.getState().setOcupado('Montando sua carreira…');
     try {

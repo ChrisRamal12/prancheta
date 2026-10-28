@@ -11,6 +11,7 @@ import { ResultadoAguardado } from './ResultadoJogo';
 import { Icone, type NomeIcone } from '../ui/icones';
 import { SairCarreira } from '../ui/SairCarreira';
 import { ConviteContaNoJogo } from '../ui/RankingTecnicos';
+import { ANO_INICIAL, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
 
 interface ItemNav {
   to: string;
@@ -73,6 +74,7 @@ export function Layout() {
   const r = useJogo((s) => s.resumo);
   const modo = useJogo((s) => s.modo);
   const foco = useJogo((s) => s.foco);
+  const apoiador = useApoio((s) => s.apoiador);
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
   const { pathname } = useLocation();
@@ -124,6 +126,9 @@ export function Layout() {
           ))}
         </nav>
         <div className="mt-auto space-y-0.5 pt-4">
+          <Link to="/apoie" className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-semibold text-brilho transition hover:bg-lousa-3">
+            💜 {apoiador ? 'Você é apoiador' : 'Apoie o jogo'}
+          </Link>
           <LinkComunidade className="w-full rounded-[10px] px-3 py-2 text-sm text-[#25d366] transition hover:bg-lousa-3" />
           <LinkInstagram className="w-full rounded-[10px] px-3 py-2 text-sm text-giz-3 transition hover:bg-lousa-3 hover:text-giz" />
           <SairCarreira className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-giz-3 transition hover:bg-lousa-3 hover:text-tijolo" rotulo="⏻  Sair da carreira" />
@@ -169,6 +174,11 @@ export function Layout() {
                   Verba <span className="font-semibold text-canario">{dinheiro(r.clube.verba)}</span>
                 </Link>
               )}
+              {modo === 'solo' && r?.ano && (
+                <Link to="/apoie" className={`chip ${apoiador ? 'border-neon-claro/50 text-brilho' : r.ano >= ANO_INICIAL + TEMPORADAS_GRATIS - 1 ? 'border-ouro/60 text-ouro' : ''}`} title={apoiador ? 'Obrigado por apoiar a infraestrutura do jogo' : 'No modo grátis a carreira vai até 3 temporadas'}>
+                  {apoiador ? '💜 Apoiador' : `Temporada ${Math.min(r.ano - ANO_INICIAL + 1, TEMPORADAS_GRATIS)} de ${TEMPORADAS_GRATIS} grátis`}
+                </Link>
+              )}
               {r?.janelaAberta && (
                 <span className="chip border-transparent bg-grama-suave text-grama">
                   <span className="h-1.5 w-1.5 rounded-full bg-grama" /> Janela aberta
@@ -206,6 +216,9 @@ export function Layout() {
             {secundarios.map((i) => (
               <LinkNav key={i.to} i={i} onClick={() => setMenu(false)} />
             ))}
+            <Link to="/apoie" onClick={() => setMenu(false)} className="flex min-h-11 w-full items-center rounded-[10px] px-3 py-2 text-sm font-semibold text-brilho">
+              💜 {apoiador ? 'Você é apoiador' : 'Apoie o jogo'}
+            </Link>
             <LinkComunidade className="min-h-11 w-full rounded-[10px] px-3 py-2 text-sm text-[#25d366]" />
             <LinkInstagram className="min-h-11 w-full rounded-[10px] px-3 py-2 text-sm text-giz-2" />
             <SairCarreira className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-tijolo" rotulo="⏻  Sair da carreira" onSair={() => setMenu(false)} />

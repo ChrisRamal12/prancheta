@@ -4,6 +4,7 @@ import { sessaoAtual } from '../liga/ranking';
 import type { SlotInfo } from '../persist';
 import { useJogo } from '../store';
 import { ModalConta } from './RankingTecnicos';
+import { cabeNovaCarreira, pedirApoio } from '../liga/apoio';
 
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -60,6 +61,11 @@ export function CarreiraNaNuvem({ saves, nuvem, onContinuar }: { saves: SlotInfo
     if (!ficha) return;
     setOcupado('Abrindo…');
     try {
+      // baixar cria uma carreira neste aparelho (se ela ainda não está aqui): conta no limite do modo grátis
+      if (!local && !cabeNovaCarreira(saves.length)) {
+        setOcupado(null);
+        return pedirApoio('saves');
+      }
       const slot = localMaisNovo ? ficha.slot : (setOcupado('Baixando da conta…'), await baixarDaNuvem());
       onContinuar(slot);
     } catch (e) {

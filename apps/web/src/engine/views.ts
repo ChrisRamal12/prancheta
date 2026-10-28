@@ -25,6 +25,9 @@ import {
   NOMES_DESPESA,
   NOMES_RECEITA,
   overallAt,
+  contextoPrelecao,
+  podeConversar,
+  JOGOS_PROMETIDOS,
   fatorRendimento,
   verbaTransferencias,
   lancamentosRanking,
@@ -914,6 +917,27 @@ function rankingFifa(w: WorldState) {
     .map((n, i) => ({ pos: i + 1, id: n.id, nome: n.nome, pontos: Math.round(n.pontos), confed: n.confed, cores: n.cores, humano: isNationHuman(w, n.id) }));
 }
 
+/** Preleção do jogo de hoje: se já foi feita e o contexto (favorito, jogo grande, elenco abalado, último resultado). */
+function prelecaoJogo(w: WorldState, h: string, a: { fixture: string }) {
+  const coach = meuCoach(w, h);
+  const club = coach?.clube ? w.clubs[coach.clube] : undefined;
+  const f = w.fixtures[a.fixture];
+  if (!club || !f || (f.casa !== club.id && f.fora !== club.id)) return null;
+  return { feita: club.prelecoes?.[f.id] ?? null, ctx: contextoPrelecao(w, club, f) };
+}
+
+/** Conversa com um jogador do próprio elenco: quando dá para falar de novo e a promessa em andamento. */
+function vestiarioJogador(w: WorldState, h: string, a: { id: string }) {
+  const coach = meuCoach(w, h);
+  const p = w.players[a.id];
+  if (!coach?.clube || !p || p.clube !== coach.clube || p.base) return null;
+  return {
+    espera: podeConversar(w, p),
+    promessa: p.promessa ? { dias: Math.max(0, p.promessa.ate - w.dia), jogou: p.car.j - p.promessa.base, precisa: JOGOS_PROMETIDOS } : null,
+    insatisfeito: !!p.insatisfeito,
+  };
+}
+
 /** Lançamentos do ranking por jogo (jogos e títulos do técnico humano), enviados ao servidor junto com o resumo. */
 function rankingJogos(w: WorldState, h: string) {
   const coach = meuCoach(w, h);
@@ -1117,6 +1141,8 @@ void faseAlcancada;
 export const VIEWS = {
   resumo,
   rankingJogos,
+  prelecaoJogo,
+  vestiarioJogador,
   atleta,
   novoAtletaInfo,
   resumoDias,

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { TreinoIndividual } from '@prancheta/engine';
+import type { TipoConversa, TreinoIndividual } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import { Barra, Cartao, Carregando, Modal, Ovr, PosBadge, Stat, Regua, passoDinheiro } from '../ui/comp';
@@ -193,6 +193,7 @@ export default function Jogador() {
             ))}
           </div>
         </Cartao>
+        {dados.proprio && <Conversa id={j.id} apelido={j.apelido} />}
         {dados.proprio && (
           <Cartao titulo="Treino individual" recolhivel="jogador-treino" fechado>
             <select className="campo-input" value={dados.treino ?? ''} onChange={(e) => comando({ tipo: 'treino', individual: { jogador: j.id, foco: (e.target.value || null) as TreinoIndividual | null } })}>
@@ -366,5 +367,50 @@ function Scouting({ dados, onObservar }: { dados: NonNullable<ViewData<'jogador'
           <p className="text-xs text-giz-3">{r.conhecimento >= 100 ? 'Seu departamento conhece tudo sobre ele.' : 'Seu departamento já revelou o que consegue. Com mais estrelas no scouting (CT), dá para saber mais.'}</p>
         ))}
     </div>
+  );
+}
+
+const CONVERSAS: { tipo: TipoConversa; nome: string; dica: string }[] = [
+  { tipo: 'elogiar', nome: '👏 Elogiar', dica: 'Sobe a moral, se ele estiver bem (ou abatido).' },
+  { tipo: 'cobrar', nome: '📣 Cobrar', dica: 'Os profissionais treinam mais; os outros se chateiam.' },
+  { tipo: 'prometer', nome: '🤝 Prometer minutos', dica: 'Acalma o insatisfeito, mas ele espera jogar 3 vezes em 35 dias.' },
+];
+
+/** Conversa com o jogador (uma a cada 14 dias): elogiar, cobrar ou prometer mais minutos. */
+function Conversa({ id, apelido }: { id: string; apelido: string }) {
+  const { dados, recarregar } = useView('vestiarioJogador', { id });
+  const comando = useJogo((s) => s.comando);
+  const [resposta, setResposta] = useState<string | null>(null);
+  if (!dados) return null;
+  return (
+    <Cartao titulo="Conversar" recolhivel="jogador-conversa">
+      {dados.insatisfeito && <p className="mb-2 rounded-lg bg-tijolo/15 p-2 text-sm text-tijolo">{apelido} está insatisfeito com o espaço no time.</p>}
+      {dados.promessa && (
+        <p className="mb-2 rounded-lg bg-canario-suave p-2 text-sm text-canario">
+          Promessa: jogou {Math.min(dados.promessa.jogou, dados.promessa.precisa)} de {dados.promessa.precisa} jogos · faltam {dados.promessa.dias} dias
+        </p>
+      )}
+      {resposta && <p className="mb-2 text-sm text-giz">{resposta}</p>}
+      {dados.espera > 0 ? (
+        <p className="text-sm text-giz-3">Vocês conversaram há pouco. Dá para falar de novo em {dados.espera} dia(s).</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-2">
+          {CONVERSAS.filter((c) => c.tipo !== 'prometer' || !dados.promessa).map((c) => (
+            <button
+              key={c.tipo}
+              className="btn btn-sec flex-col items-start py-2 text-left normal-case"
+              onClick={async () => {
+                const r = await comando({ tipo: 'conversa', jogador: id, conversa: c.tipo }, { silencioso: true });
+                setResposta(r.msg);
+                recarregar();
+              }}
+            >
+              <span className="font-placar text-base font-bold uppercase">{c.nome}</span>
+              <span className="font-sans text-xs font-normal tracking-normal text-giz-3">{c.dica}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Cartao>
   );
 }

@@ -1,11 +1,63 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiga } from '../liga/ligaStore';
-import { FORMACOES, NOMES_FORMACAO, type Formacao, type Papel, type Tatica } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, type Formacao, type Papel, type Tatica, type TomPrelecao } from '@prancheta/engine';
 import { useView } from '../ui/hooks';
 import { useJogo } from '../store';
 import { Modal } from '../ui/comp';
 import type { FixtureView, ViewData } from '../engine/views';
 import { TimeMini } from './Painel';
+
+const TONS: { tom: TomPrelecao; nome: string; dica: string }[] = [
+  { tom: 'motivar', nome: '🔥 Motivar', dica: 'Rende em jogo grande ou contra time mais forte.' },
+  { tom: 'tranquilizar', nome: '🧘 Tranquilizar', dica: 'Rende com o elenco abalado ou sob pressão.' },
+  { tom: 'cobrar', nome: '📣 Cobrar', dica: 'Rende depois de derrota; os esquentados não gostam.' },
+];
+
+/** Preleção: a conversa com o elenco antes do jogo mexe na moral (e a moral, no rendimento em campo). */
+function Prelecao({ fixture, ocupado }: { fixture: string; ocupado?: boolean }) {
+  const { dados, recarregar } = useView('prelecaoJogo', { fixture });
+  const comando = useJogo((s) => s.comando);
+  const [reacao, setReacao] = useState<string | null>(null);
+  if (!dados) return null;
+  const c = dados.ctx;
+  const sinais = [
+    c.favorito ? 'vocês são favoritos' : c.azarao ? 'o adversário é mais forte' : 'jogo equilibrado',
+    c.grande ? 'jogo grande' : null,
+    c.abalado ? 'elenco abalado' : null,
+    c.ultimo ? `último jogo: ${c.ultimo === 'V' ? 'vitória' : c.ultimo === 'E' ? 'empate' : 'derrota'}` : null,
+  ].filter(Boolean);
+  return (
+    <div className="mt-3 rounded-xl border border-borda bg-lousa-3 p-3" aria-label="Preleção">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <span className="etiqueta">Preleção</span>
+        <span className="text-xs text-giz-3">{sinais.join(' · ')}</span>
+      </div>
+      {dados.feita ? (
+        <p className="text-sm text-giz-2">
+          Você escolheu <b className="text-canario">{TONS.find((t) => t.tom === dados.feita)?.nome}</b>. {reacao}
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {TONS.map((t) => (
+            <button
+              key={t.tom}
+              className="btn btn-sec flex-col items-start py-2 text-left normal-case"
+              disabled={!!ocupado}
+              onClick={async () => {
+                const r = await comando({ tipo: 'prelecao', fixture, tom: t.tom }, { silencioso: true });
+                setReacao(r.msg);
+                recarregar();
+              }}
+            >
+              <span className="font-placar text-base font-bold uppercase">{t.nome}</span>
+              <span className="font-sans text-xs font-normal tracking-normal text-giz-3">{t.dica}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const MENTALIDADES: [Tatica['mentalidade'], string][] = [
   [1, 'Retranca'],
@@ -156,6 +208,7 @@ export function DiaDeJogo({
         </button>
       </div>
       {aguardando && <p className="mt-2 text-center text-xs text-giz-3">A rodada avança quando mais da metade dos treinadores estiver pronta (ou o admin forçar). O resultado aparece aqui.</p>}
+      {alvo === 'clube' && <Prelecao fixture={f.id} ocupado={ocupado} />}
       <button className="btn btn-fantasma mt-2 w-full text-sm" onClick={onTatica}>
         Ajustar escalação completa
       </button>

@@ -1,3 +1,4 @@
+import { conversa, prelecao, type TipoConversa, type TomPrelecao } from '../career/vestiario';
 import type { Escalacao, Player, Tatica, TipoEstrutura, TreinoColetivo, TreinoIndividual, WorldState } from '../types';
 import { comandoAtleta, type ComandoAtleta } from '../career/atleta';
 import { pedirObservacao } from '../market/scouting';
@@ -49,6 +50,8 @@ export type Comando =
   | { tipo: 'observar'; jogador: string }
   | { tipo: 'inscricao'; comp: string; jogadores: string[] }
   | { tipo: 'entrevista'; id: string; opcao: number }
+  | { tipo: 'prelecao'; fixture: string; tom: TomPrelecao }
+  | { tipo: 'conversa'; jogador: string; conversa: TipoConversa }
   | { tipo: 'emprego'; id: string; aceitar: boolean }
   | { tipo: 'saf'; aceitar: boolean }
   | { tipo: 'iniciar_partida'; fixture: string }
@@ -267,6 +270,16 @@ export function aplicarComando(w: WorldState, env: ComandoEnviado): ResultadoCom
       const lista = [...new Set(cmd.jogadores)].filter((id) => w.players[id]?.clube === club.id).slice(0, 50);
       club.inscritos[cmd.comp] = lista;
       return OK(`${lista.length} inscritos.`);
+    }
+    case 'prelecao': {
+      if (!club) return ERRO('Você não comanda um clube.');
+      const r = prelecao(w, club, cmd.fixture, cmd.tom);
+      return r.ok ? OK(r.msg) : ERRO(r.msg);
+    }
+    case 'conversa': {
+      if (!club) return ERRO('Você não comanda um clube.');
+      const r = conversa(w, club, cmd.jogador, cmd.conversa);
+      return r.ok ? OK(r.msg) : ERRO(r.msg);
     }
     case 'entrevista':
       return responderEntrevista(w, humano, cmd.id, cmd.opcao) ? OK('Resposta registrada.') : ERRO('Entrevista inválida.');

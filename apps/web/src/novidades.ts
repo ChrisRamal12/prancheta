@@ -11,6 +11,17 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-28b',
+    data: '28/10/2026',
+    titulo: 'Vestiário, apoiadores e mais rostos',
+    itens: [
+      { area: 'Preleção', texto: 'No dia do jogo você fala com o elenco antes de a bola rolar: motivar, tranquilizar ou cobrar. O efeito depende do momento (favorito ou azarão, jogo grande, elenco abalado, último resultado) e mexe na moral, que pesa no rendimento em campo.' },
+      { area: 'Conversas', texto: 'Na ficha de cada jogador do seu elenco há o cartão "Conversar": elogiar, cobrar ou prometer mais minutos. A promessa acalma o insatisfeito, mas ele espera jogar 3 vezes em 35 dias; se não cumprir, ele se diz enganado e o vestiário sente.' },
+      { area: 'Apoie o jogo', texto: 'A Prancheta é independente e roda em servidores pagos. No modo grátis a carreira vai até 3 temporadas e cabe 1 carreira por aparelho; apoiadores ajudam a pagar a infraestrutura e jogam sem limites. Veja em "Apoie o jogo".' },
+      { area: 'Rostos', texto: 'Mais 600 jogadores ganharam foto.' },
+    ],
+  },
+  {
     id: '2026-10-28a',
     data: '28/10/2026',
     titulo: 'X1 Draft: contra o computador, mais rápido e com ajuste final',

@@ -5,7 +5,8 @@ import { CABELOS, NOMES_BARBA, NOMES_BOCA, NOMES_ESTILO_CABELO, OPCOES_FACE, PEL
 import { motor } from '../engine/client';
 import type { ViewData } from '../engine/views';
 import { useJogo } from '../store';
-import { salvarJogo } from '../persist';
+import { listarSaves, salvarJogo } from '../persist';
+import { cabeNovaCarreira, pedirApoio } from '../liga/apoio';
 import { Carregando, Seletor } from '../ui/comp';
 import { Rosto } from '../ui/assets';
 import { EscolhaClube, type ListaClubes, type ListaSelecoes } from './NovoJogo';
@@ -119,6 +120,8 @@ export function NovoAtleta() {
 
   async function comecar() {
     if (!clube && !raiz) return;
+    // modo grátis: uma carreira por aparelho
+    if (!cabeNovaCarreira((await listarSaves()).length)) return pedirApoio('saves');
     setCriando(true);
     useJogo.getState().setOcupado(raiz ? 'Sorteando um clube da Série D…' : 'Assinando seu primeiro contrato…');
     try {

@@ -13,6 +13,7 @@ import { ConviteComunidade, LinkComunidade, LinkInstagram } from '../ui/social';
 import { RankingTecnicos } from '../ui/RankingTecnicos';
 import { BotaoNuvem, CarreiraNaNuvem, useNuvem } from '../ui/Nuvem';
 import { Avisos } from './Layout';
+import { cabeNovaCarreira, pedirApoio, SAVES_GRATIS, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
 import meta from '@prancheta/data/seeds/meta.json';
 
 const milhar = (n: number) => n.toLocaleString('pt-BR');
@@ -24,6 +25,7 @@ export function Inicio() {
   const [carregando, setCarregando] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null);
   const nuvem = useNuvem();
+  const apoiador = useApoio((s) => s.apoiador);
   const atualizar = () => void listarSaves().then(setSaves);
   useEffect(atualizar, []);
   // com a tela já desenhada, adianta o "Novo jogo solo": dados dos jogadores e mundo de 2026 em segundo plano
@@ -159,6 +161,19 @@ export function Inicio() {
             <span className="btn btn-sec mt-auto">Jogar X1</span>
           </button>
         </div>
+        {!apoiador && (
+          <section className="flex w-full flex-wrap items-center gap-3 rounded-2xl border border-neon-claro/40 bg-neon-suave/60 p-4" aria-label="Apoie o jogo">
+            <span className="text-2xl" aria-hidden>
+              💜
+            </span>
+            <p className="min-w-0 flex-1 text-sm text-giz-2">
+              <b className="text-giz">O jogo é grátis e independente.</b> No modo grátis a carreira vai até {TEMPORADAS_GRATIS} temporadas e cabe {SAVES_GRATIS} carreira neste aparelho. Apoiadores ajudam a pagar os servidores e jogam sem limites.
+            </p>
+            <button className="btn btn-sec" onClick={() => nav('/apoie')}>
+              Como apoiar
+            </button>
+          </section>
+        )}
         <RankingTecnicos />
         <AvisoNavegadorDeApp />
         <AvisoNovidade />
@@ -202,6 +217,9 @@ export function Inicio() {
         <button className="btn btn-fantasma text-sm" onClick={() => nav('/novidades')}>
           Novidades
         </button>
+        <button className="btn btn-fantasma text-sm text-brilho" onClick={() => nav('/apoie')}>
+          💜 Apoie o jogo
+        </button>
         <LinkInstagram className="btn btn-fantasma text-sm" />
         <LinkComunidade className="btn btn-fantasma text-sm" />
         <input
@@ -212,6 +230,8 @@ export function Inicio() {
           onChange={async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
+            // modo grátis: uma carreira por aparelho
+            if (!cabeNovaCarreira(saves.length)) return pedirApoio('saves');
             try {
               await importarSaveArquivo(f);
               atualizar();

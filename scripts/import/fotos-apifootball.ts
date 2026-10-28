@@ -85,7 +85,15 @@ try {
       }
     }
     if (!melhor || ms < 0.6) continue;
-    const sq = await api<SquadApi>(`/players/squads?team=${melhor.team.id}`);
+    let sq: SquadApi;
+    try {
+      sq = await api<SquadApi>(`/players/squads?team=${melhor.team.id}`);
+    } catch (e) {
+      // erro pontual da API num time (ex.: "This is on our side"): pula o time; só o limite diário interrompe
+      if (e instanceof LimiteAtingido) throw e;
+      console.log(`  pulei ${c.curto}: ${e instanceof Error ? e.message : e}`);
+      continue;
+    }
     const elencoApi = sq.response?.[0]?.players ?? [];
     times++;
     const nossos = porClube.get(c.id) ?? [];
