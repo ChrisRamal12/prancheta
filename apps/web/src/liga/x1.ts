@@ -36,6 +36,8 @@ export type MsgX1 =
   /** draft: estado (o anfitrião conduz); `restam` = ms até acabar o tempo da escolha */
   | { t: 'draft'; e: EstadoDraft; restam: number }
   | { t: 'escolha'; rodada: number; id: string }
+  /** ajuste final do convidado (titulares na ordem das vagas e reservas) */
+  | { t: 'ajuste'; titulares: string[]; reservas: string[]; pronto: boolean }
   | { t: 'revanche' };
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

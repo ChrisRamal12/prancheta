@@ -49,14 +49,18 @@ export function ratingAt(a: readonly number[], pos: Pos): number {
   return s;
 }
 
+/** Penalidade por jogar fora da posição de origem (1 na posição, 0,97 na secundária, 0,9 na vizinha…). */
+export function fatorPosicao(origem: Pos, secundarias: readonly Pos[], pos: Pos): number {
+  if (pos === origem) return 1;
+  if (secundarias.includes(pos)) return 0.97;
+  if (pos === 'GOL' || origem === 'GOL') return 0.4;
+  if (VIZINHAS[origem].includes(pos)) return 0.9;
+  return 0.75;
+}
+
 /** Overall do jogador na posição (com penalidade se fora de posição). */
 export function overallAt(p: Player, pos: Pos): number {
-  const base = ratingAt(p.a, pos);
-  if (pos === p.pos) return base;
-  if (p.posSec.includes(pos)) return base * 0.97;
-  if (pos === 'GOL' || p.pos === 'GOL') return base * 0.4;
-  if (VIZINHAS[p.pos].includes(pos)) return base * 0.9;
-  return base * 0.75;
+  return ratingAt(p.a, pos) * fatorPosicao(p.pos, p.posSec, pos);
 }
 
 /**

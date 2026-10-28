@@ -543,3 +543,20 @@ input[type='checkbox'] {
 @media (prefers-reduced-motion: reduce) {
   .pacote, .pacote-topo, .carta-sai, .carta-vira, .figurinha-foil { animation: none; }
 }
+/* pacote comum: as cartas só deslizam, rápido */
+.carta-rapida {
+  animation: carta-rapida 0.35s ease-out both;
+}
+@keyframes carta-rapida {
+  from { transform: translateY(24px) scale(0.92); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.carta-escolha {
+  transition: transform 0.15s;
+}
+.carta-escolha:not(:disabled):hover {
+  transform: translateY(-6px) scale(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carta-rapida { animation: none; }
+}

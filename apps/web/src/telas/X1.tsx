@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FORMACOES, NOMES_FORMACAO, DraftX1, LockstepX1, MatchSim, fichaDraft, inputX1, type EstadoDraft, type Formacao, type MatchInput, type MatchOutput, type MsgTrecho, type Tatica, type TeamSheet } from '@prancheta/engine';
+import { FORMACOES, NOMES_FORMACAO, DraftX1, LockstepX1, MatchSim, aplicarAjuste, fichaDraft, inputX1, type EstadoDraft, type Formacao, type MatchInput, type MatchOutput, type MsgTrecho, type Tatica, type TeamSheet } from '@prancheta/engine';
 import { motor } from '../engine/client';
 import { codigoValido, entrarSala, novoCodigo, x1Disponivel, type EstadoLado, type ModoX1, type MsgX1, type Papel, type SalaX1 } from '../liga/x1';
-import { ABERTURA_MS, TelaDraft } from './X1Draft';
+import { AjusteFinal, ResultadoX1, TelaDraft, aberturaMs, ordemInicial } from './X1Draft';
+import { X1Solo } from './X1Solo';
 import { PlayerPartida } from '../match/PlayerPartida';
 import { Carregando, Seletor } from '../ui/comp';
 import { Escudo } from '../ui/assets';
@@ -31,7 +32,9 @@ const DESC_MODO: Record<ModoX1, string> = {
   brasileirao: 'Draft só com jogadores dos 20 clubes da Série A: vocês abrem pacotes e escolhem um de cada vez.',
 };
 /** tempo de cada escolha do draft, depois que o pacote abre */
-const PRAZO_ESCOLHA_MS = 25_000;
+const PRAZO_ESCOLHA_MS = 15_000;
+/** tempo do ajuste final (trocar titulares e reservas) antes do apito */
+const PRAZO_AJUSTE_MS = 45_000;
 
 function lerNome(): string {
   try {
@@ -74,12 +77,17 @@ export default function X1() {
   const [semAdversario, setSemAdversario] = useState(false);
   const [caiuHa, setCaiuHa] = useState<number | null>(null);
   const [modo, setModo] = useState<ModoX1>('clube');
+  // draft contra o computador (sem sala, sem internet)
+  const [solo, setSolo] = useState(false);
   const [prontoDraft, setProntoDraft] = useState(false);
   const [draft, setDraft] = useState<{ e: EstadoDraft; prazoAte: number } | null>(null);
   // anfitrião: conduz o draft (pacotes, tempo e escolhas dos dois)
   const conducao = useRef<{ d: DraftX1; prazo: number; nomes: [string, string]; mentalidades: [Tatica['mentalidade'], Tatica['mentalidade']] } | null>(null);
   const escolhaPendente = useRef<{ rodada: number; id: string } | null>(null);
   const timerInicio = useRef<ReturnType<typeof setInterval> | null>(null);
+  // ajuste final: o meu (os dois lados) e o do convidado (guardado pelo anfitrião)
+  const [ajuste, setAjuste] = useState<{ titulares: string[]; reservas: string[]; pronto: boolean } | null>(null);
+  const ajusteConvidado = useRef<{ titulares: string[]; reservas: string[]; pronto: boolean } | null>(null);
 
   const sala = useRef<SalaX1 | null>(null);
   // o tratamento das mensagens lê sempre o estado mais novo
@@ -123,7 +131,8 @@ export default function X1() {
   const publicarDraft = useCallback((novaRodada: boolean) => {
     const c = conducao.current;
     if (!c) return;
-    if (novaRodada) c.prazo = Date.now() + ABERTURA_MS + PRAZO_ESCOLHA_MS;
+    // depois da última escolha o prazo passa a ser o do ajuste final
+    if (novaRodada) c.prazo = Date.now() + (c.d.estado.fim ? PRAZO_AJUSTE_MS : aberturaMs(c.d.estado) + PRAZO_ESCOLHA_MS);
     const e = JSON.parse(JSON.stringify(c.d.estado)) as EstadoDraft;
     setDraft({ e, prazoAte: c.prazo });
     sala.current?.enviar({ t: 'draft', e, restam: c.prazo - Date.now() });
@@ -148,6 +157,8 @@ export default function X1() {
       else if (m.t === 'draft' && a.papel === 'convidado') {
         // só avança (mensagens velhas chegam fora de ordem)
         if (!a.draft || m.e.rodada >= a.draft.e.rodada) setDraft({ e: m.e, prazoAte: Date.now() + m.restam });
+      } else if (m.t === 'ajuste' && a.papel === 'anfitriao') {
+        ajusteConvidado.current = { titulares: m.titulares, reservas: m.reservas, pronto: m.pronto };
       } else if (m.t === 'escolha' && a.papel === 'anfitriao') {
         const c = conducao.current;
         if (c && m.rodada === c.d.estado.rodada && c.d.escolher(1, m.id)) publicarDraft(true);
@@ -272,17 +283,35 @@ export default function X1() {
     return () => clearInterval(t);
   }, [papel, draft, partida, publicarDraft]);
   const draftFechado = !!draft?.e.fim;
+  // times fechados: cada um começa o ajuste final com a ordem do draft
+  useEffect(() => {
+    if (!draftFechado || !draft) return;
+    setAjuste((a) => a ?? { ...ordemInicial(draft.e.escolhas[papel === 'anfitriao' ? 0 : 1]), pronto: false });
+  }, [draftFechado, draft, papel]);
+  // convidado: manda o ajuste ao anfitrião (de novo a cada 2 s, a mensagem pode se perder)
+  useEffect(() => {
+    if (papel !== 'convidado' || !ajuste || partida) return;
+    const mandar = () => sala.current?.enviar({ t: 'ajuste', ...ajuste });
+    mandar();
+    const t = setInterval(mandar, 2000);
+    return () => clearInterval(t);
+  }, [papel, ajuste, partida]);
+  // anfitrião: os dois prontos (ou o tempo do ajuste acabou) → monta os times ajustados e começa
   useEffect(() => {
     if (papel !== 'anfitriao' || !draftFechado || partida) return;
-    const c = conducao.current;
-    if (!c) return;
-    // alguns segundos para os dois verem os times prontos
-    const t = setTimeout(() => {
+    const t = setInterval(() => {
+      const c = conducao.current;
+      if (!c) return;
+      const conv = ajusteConvidado.current;
+      if (!(ajuste?.pronto && conv?.pronto) && Date.now() < c.prazo) return;
+      clearInterval(t);
       const e = c.d.estado;
-      comecarPartida(fichaDraft(0, c.nomes[0], e.formacoes[0], c.mentalidades[0], e.escolhas[0]), fichaDraft(1, c.nomes[1], e.formacoes[1], c.mentalidades[1], e.escolhas[1]));
-    }, 3500);
-    return () => clearTimeout(t);
-  }, [papel, draftFechado, partida, comecarPartida]);
+      const meu = (ajuste && aplicarAjuste(e.escolhas[0], ajuste.titulares, ajuste.reservas)) || e.escolhas[0];
+      const dele = (conv && aplicarAjuste(e.escolhas[1], conv.titulares, conv.reservas)) || e.escolhas[1];
+      comecarPartida(fichaDraft(0, c.nomes[0], e.formacoes[0], c.mentalidades[0], meu), fichaDraft(1, c.nomes[1], e.formacoes[1], c.mentalidades[1], dele));
+    }, 300);
+    return () => clearInterval(t);
+  }, [papel, draftFechado, partida, ajuste, comecarPartida]);
 
   // draft (convidado): a escolha vai de novo até o anfitrião confirmar (a rodada mudar)
   useEffect(() => {
@@ -358,6 +387,8 @@ export default function X1() {
     setProntoDraft(false);
     conducao.current = null;
     escolhaPendente.current = null;
+    setAjuste(null);
+    ajusteConvidado.current = null;
     setResultado(null);
     setFicha(null);
     setOutroTerminou(false);
@@ -372,10 +403,10 @@ export default function X1() {
     nav('/');
   }
 
-  if (!x1Disponivel)
+  if (solo)
     return (
-      <Moldura>
-        <p className="cartao p-4 text-giz-2">O X1 online precisa do servidor do jogo, que não está configurado nesta versão.</p>
+      <Moldura solo>
+        <X1Solo nome={nome} onSair={() => setSolo(false)} />
       </Moldura>
     );
 
@@ -394,10 +425,25 @@ export default function X1() {
               </label>
               <input id="x1-nome" className="campo-input max-w-sm" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Professor Pardal" maxLength={30} />
             </section>
+            <section className="cartao cartao-neon flex flex-wrap items-center gap-3 p-5">
+              <span className="text-3xl" aria-hidden>
+                🤖
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="titulo-placar text-2xl">Contra o computador</h2>
+                <p className="text-sm text-giz-2">Draft Mundial ou Brasileirão contra a IA, em três níveis. Sem precisar de amigo nem de internet.</p>
+              </div>
+              <button className="btn btn-primario btn-grande" onClick={() => setSolo(true)}>
+                Jogar contra a IA
+              </button>
+            </section>
+            {!x1Disponivel ? (
+              <p className="cartao p-4 text-sm text-giz-2">O X1 online (contra outro técnico) precisa do servidor do jogo, que não está configurado nesta versão.</p>
+            ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <section className="cartao flex flex-col gap-3 p-5">
                 <h2 className="titulo-placar text-2xl">Criar sala</h2>
-                <p className="text-sm text-giz-2">Você recebe um código para mandar ao seu adversário. Cada um escolhe um clube e o jogo começa quando os dois estiverem prontos.</p>
+                <p className="text-sm text-giz-2">Você recebe um código para mandar ao seu adversário. Na sala vocês jogam com clubes ou fazem o draft Mundial ou Brasileirão.</p>
                 <button className="btn btn-primario btn-grande mt-auto" disabled={!nome.trim()} onClick={() => void entrar(novoCodigo(), 'anfitriao')}>
                   Criar sala
                 </button>
@@ -416,6 +462,7 @@ export default function X1() {
                 </button>
               </section>
             </div>
+            )}
             {!nome.trim() && <p className="text-center text-xs text-giz-3">Escreva seu nome para criar ou entrar numa sala.</p>}
           </div>
         )}
@@ -427,51 +474,27 @@ export default function X1() {
 
   // ───────────── resultado ─────────────
   if (partida && resultado && placarFinal) {
-    const nomeJog = (tm: 0 | 1, id: string) => (tm === 0 ? partida.input.casa : partida.input.fora).jogadores[id]?.nome ?? id;
-    const meuLado = papel === 'anfitriao' ? 0 : 1;
-    const [g0, g1] = [placarFinal.gc, placarFinal.gf];
-    const pen = placarFinal.pc !== undefined ? ([placarFinal.pc, placarFinal.pf ?? 0] as const) : null;
-    const venceu0 = g0 > g1 || (g0 === g1 && !!pen && pen[0] > pen[1]);
-    const ganhei = venceu0 === (meuLado === 0);
+    const tecnicos: [string, string] = papel === 'anfitriao' ? [eu.nome, outro?.nome ?? ''] : [outro?.nome ?? '', eu.nome];
     return (
       <Moldura>
-        <section className="cartao cartao-neon p-5 text-center">
-          <p className="pilula mx-auto">X1 · sala {codigo}</p>
-          <h2 className={`titulo-hero mt-3 text-5xl ${ganhei ? 'text-canario' : 'text-tijolo'}`}>{ganhei ? 'Vitória!' : 'Derrota'}</h2>
-          <div className="mt-4 flex items-center justify-center gap-4">
-            <TimeX1 s={partida.input.casa} tecnico={papel === 'anfitriao' ? eu.nome : (outro?.nome ?? '')} />
-            <span className="num rounded-xl bg-black/50 px-4 py-1 text-4xl font-extrabold text-canario">
-              {g0} – {g1}
-            </span>
-            <TimeX1 s={partida.input.fora} tecnico={papel === 'convidado' ? eu.nome : (outro?.nome ?? '')} />
-          </div>
-          {pen && (
-            <p className="mt-2 text-sm text-giz-2">
-              Pênaltis: {pen[0]} – {pen[1]}
-            </p>
-          )}
-          <ul className="mx-auto mt-4 max-w-md space-y-1 text-left text-sm">
-            {placarFinal.gols.map((g, i) => (
-              <li key={i} className="flex gap-2">
-                <span className="num w-10 text-giz-3">{g.min}'</span>
-                <span>
-                  ⚽ {nomeJog(g.time, g.jogador)}
-                  {g.penalti ? ' (pênalti)' : ''}
-                  {g.contra ? ' (contra)' : ''} <span className="text-giz-3">· {(g.time === 0 ? partida.input.casa : partida.input.fora).sigla}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <button className="btn btn-primario btn-grande" onClick={() => voltarParaSala(true)} disabled={!outroPresente}>
-              Revanche
-            </button>
-            <button className="btn btn-sec btn-grande" onClick={() => void sair()}>
-              Sair
-            </button>
-          </div>
-          {!outroTerminou && <p className="mt-3 text-xs text-giz-3">O adversário ainda está vendo o fim do jogo.</p>}
-        </section>
+        <ResultadoX1
+          input={partida.input}
+          out={resultado}
+          meuLado={papel === 'anfitriao' ? 0 : 1}
+          tecnicos={tecnicos}
+          rotulo={`X1 · sala ${codigo}`}
+          acoes={
+            <>
+              <button className="btn btn-primario btn-grande" onClick={() => voltarParaSala(true)} disabled={!outroPresente}>
+                Revanche
+              </button>
+              <button className="btn btn-sec btn-grande" onClick={() => void sair()}>
+                Sair
+              </button>
+            </>
+          }
+        />
+        {!outroTerminou && <p className="mt-3 text-center text-xs text-giz-3">O adversário ainda está vendo o fim do jogo.</p>}
       </Moldura>
     );
   }
@@ -514,6 +537,23 @@ export default function X1() {
   // ───────────── draft ─────────────
   if (draft) {
     const nomes: [string, string] = papel === 'anfitriao' ? [eu.nome, outro?.nome ?? 'Adversário'] : [outro?.nome ?? 'Adversário', eu.nome];
+    const meuLado = papel === 'anfitriao' ? 0 : 1;
+    if (draft.e.fim && ajuste)
+      return (
+        <Moldura>
+          <AjusteFinal
+            escolhas={draft.e.escolhas[meuLado]}
+            formacao={draft.e.formacoes[meuLado]}
+            titulares={ajuste.titulares}
+            reservas={ajuste.reservas}
+            onMudar={(titulares, reservas) => setAjuste({ titulares, reservas, pronto: false })}
+            pronto={ajuste.pronto}
+            onPronto={() => setAjuste({ ...ajuste, pronto: true })}
+            prazoAte={draft.prazoAte}
+            rodape={<p className="text-center text-xs text-giz-3">Quando os dois estiverem prontos (ou o tempo acabar), a bola rola.</p>}
+          />
+        </Moldura>
+      );
     return (
       <Moldura>
         <TelaDraft estado={draft.e} meuLado={papel === 'anfitriao' ? 0 : 1} nomes={nomes} prazoAte={draft.prazoAte} onEscolher={escolherCarta} />
@@ -633,7 +673,7 @@ export default function X1() {
   );
 }
 
-function Moldura({ children }: { children: ReactNode }) {
+function Moldura({ children, solo = false }: { children: ReactNode; solo?: boolean }) {
   const nav = useNavigate();
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
@@ -641,10 +681,10 @@ function Moldura({ children }: { children: ReactNode }) {
         ← Voltar
       </button>
       <p className="pilula">
-        <span className="h-2 w-2 rounded-full bg-canario" /> Partida avulsa · ao vivo
+        <span className="h-2 w-2 rounded-full bg-canario" /> {solo ? 'Partida avulsa · contra o computador' : 'Partida avulsa · ao vivo'}
       </p>
       <h1 className="titulo-hero mb-4 mt-2 text-5xl">
-        X1 <span className="text-neon-claro">online</span>
+        X1 <span className="text-neon-claro">{solo ? 'contra a IA' : 'online'}</span>
       </h1>
       {children}
       <Avisos />

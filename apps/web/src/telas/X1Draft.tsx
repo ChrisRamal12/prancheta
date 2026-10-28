@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
-import { FORMACOES, NOMES_FORMACAO, type CartaDraft, type EstadoDraft, type Raridade } from '@prancheta/engine';
-import { Rosto } from '../ui/assets';
+import { useEffect, useState, type ReactNode } from 'react';
+import { FORMACOES, NOMES_FORMACAO, ovrNaPosicao, type CartaDraft, type EscolhaDraft, type EstadoDraft, type Formacao, type MatchInput, type MatchOutput, type Raridade, type TeamSheet } from '@prancheta/engine';
+import { Escudo, Rosto } from '../ui/assets';
 
-/** Tempo da animação do pacote até as cartas poderem ser escolhidas (ms). */
-export const ABERTURA_MS = 2600;
+/** Animação completa (pacote tremendo e rasgando): o primeiro pacote de cada um e os que trazem uma Lenda. */
+export function aberturaCompleta(e: EstadoDraft): boolean {
+  return e.rodada < 2 || e.pacote.some((c) => c.raridade === 'lenda');
+}
+
+/** Tempo até as cartas do pacote poderem ser escolhidas (ms): completo ou rápido. */
+export function aberturaMs(e: EstadoDraft): number {
+  return aberturaCompleta(e) ? 2600 : 700;
+}
 
 const NOME_RARIDADE: Record<Raridade, string> = { lenda: 'Lenda', ouro: 'Ouro', prata: 'Prata', bronze: 'Bronze' };
 
@@ -35,13 +42,30 @@ export function Figurinha({ c, r, menor = false }: { c: CartaDraft; r: Raridade;
 /** Pacote abrindo: treme, rasga e as cartas sobem e viram uma a uma. */
 function Pacote({ estado, podeEscolher, onEscolher, rotulo }: { estado: EstadoDraft; podeEscolher: boolean; onEscolher: (id: string) => void; rotulo: string }) {
   const [aberto, setAberto] = useState(false);
+  const completo = aberturaCompleta(estado);
   useEffect(() => {
     setAberto(false);
-    const t = setTimeout(() => setAberto(true), ABERTURA_MS);
+    const t = setTimeout(() => setAberto(true), aberturaMs(estado));
     return () => clearTimeout(t);
   }, [estado.rodada]);
+  // pacotes comuns: as cartas só deslizam (o draft anda mais rápido); a animação completa fica para os especiais
+  if (!completo)
+    return (
+      <div key={estado.rodada} className="flex min-h-[220px] items-center justify-center">
+        <ul className="flex flex-wrap justify-center gap-2 sm:gap-3" aria-label="Cartas do pacote">
+          {estado.pacote.map((c, i) => (
+            <li key={c.id} className="carta-rapida" style={{ animationDelay: `${i * 80}ms` }}>
+              <button className="carta-escolha block disabled:cursor-default" disabled={!aberto || !podeEscolher} onClick={() => onEscolher(c.id)} aria-label={`Escolher ${c.nome}, ${c.pos}, ${c.ovr}`}>
+                <Figurinha c={c} r={c.raridade} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
   return (
     <div key={estado.rodada} className="relative flex min-h-[300px] flex-col items-center justify-center">
+      {estado.pacote.some((c) => c.raridade === 'lenda') && estado.rodada >= 2 && <p className="pilula absolute top-0 z-10">✨ Pacote especial: tem Lenda!</p>}
       {!aberto && (
         <div className="pacote" aria-hidden>
           <div className="pacote-topo" />
@@ -149,5 +173,163 @@ export function TelaDraft({ estado, meuLado, nomes, prazoAte, onEscolher }: { es
         <TimeDraft estado={estado} lado={(1 - meuLado) as 0 | 1} nome={nomes[1 - meuLado]} destaque={!minhaVez && !estado.fim} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Ajuste final antes do apito: toque em dois jogadores (titular ou reserva) para trocá-los de lugar.
+ * O número é quanto cada um rende na vaga (fora de posição rende menos).
+ */
+export function AjusteFinal({
+  escolhas,
+  formacao,
+  titulares,
+  reservas,
+  onMudar,
+  pronto,
+  onPronto,
+  prazoAte,
+  rodape,
+}: {
+  escolhas: EscolhaDraft[];
+  formacao: Formacao;
+  titulares: string[];
+  reservas: string[];
+  onMudar: (titulares: string[], reservas: string[]) => void;
+  pronto: boolean;
+  onPronto: () => void;
+  prazoAte?: number;
+  rodape?: ReactNode;
+}) {
+  const [sel, setSel] = useState<{ lista: 't' | 'r'; i: number } | null>(null);
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!prazoAte) return;
+    const t = setInterval(() => setAgora(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [prazoAte]);
+  const carta = new Map(escolhas.map((x) => [x.carta.id, x.carta]));
+  const slots = FORMACOES[formacao];
+  const tocar = (lista: 't' | 'r', i: number) => {
+    if (pronto) return;
+    if (!sel) return setSel({ lista, i });
+    if (sel.lista === lista && sel.i === i) return setSel(null);
+    const t = [...titulares];
+    const r = [...reservas];
+    const pegar = (l: 't' | 'r', k: number) => (l === 't' ? t[k] : r[k]);
+    const por = (l: 't' | 'r', k: number, id: string) => (l === 't' ? (t[k] = id) : (r[k] = id));
+    const a = pegar(sel.lista, sel.i);
+    const b = pegar(lista, i);
+    por(sel.lista, sel.i, b);
+    por(lista, i, a);
+    setSel(null);
+    onMudar(t, r);
+  };
+  const media = Math.round(titulares.reduce((s, id, i) => s + ovrNaPosicao(carta.get(id)!, slots[i].pos), 0) / titulares.length);
+  const restam = prazoAte ? Math.max(0, Math.ceil((prazoAte - agora) / 1000)) : null;
+  const linha = (lista: 't' | 'r', i: number, id: string, pos: string | null) => {
+    const c = carta.get(id)!;
+    const naVaga = pos ? ovrNaPosicao(c, pos as CartaDraft['pos']) : c.ovr;
+    const fora = !!pos && naVaga < c.ovr - 1;
+    const ativo = sel?.lista === lista && sel.i === i;
+    return (
+      <li key={`${lista}${i}`}>
+        <button onClick={() => tocar(lista, i)} disabled={pronto} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition ${ativo ? 'bg-neon-escuro ring-2 ring-neon-claro' : 'bg-white/[.06] hover:bg-white/10'}`}>
+          <span className="w-9 shrink-0 font-placar text-xs font-bold text-giz-3">{pos ?? 'RES'}</span>
+          <Rosto id={c.asset} nac={c.nac} tamanho={26} />
+          <span className="min-w-0 flex-1 truncate font-semibold">
+            {c.nome} <span className="font-normal text-giz-3">({c.pos})</span>
+          </span>
+          {fora && <span className="rounded bg-tijolo/20 px-1 text-[10px] font-bold text-tijolo">fora de posição</span>}
+          <span className={`num w-7 text-right font-bold ${fora ? 'text-tijolo' : 'text-canario'}`}>{naVaga}</span>
+        </button>
+      </li>
+    );
+  };
+  return (
+    <section className="cartao cartao-neon space-y-3 p-4" aria-label="Ajuste final">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="titulo-placar text-2xl">Ajuste final</h2>
+        <span className="text-sm text-giz-2">
+          {NOMES_FORMACAO[formacao]} · rende <b className="num text-canario">{media}</b>
+          {restam !== null && (
+            <>
+              {' '}
+              · <b className={`num ${restam <= 10 ? 'text-tijolo' : ''}`}>{restam}s</b>
+            </>
+          )}
+        </span>
+      </div>
+      <p className="text-sm text-giz-2">{sel ? 'Agora toque em quem vai trocar de lugar com ele.' : 'Toque em dois jogadores para trocá-los de lugar (titular com titular ou titular com reserva).'}</p>
+      <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">{titulares.map((id, i) => linha('t', i, id, slots[i].pos))}</ul>
+      <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">{reservas.map((id, i) => linha('r', i, id, null))}</ul>
+      <button className="btn btn-primario btn-grande w-full" disabled={pronto} onClick={onPronto}>
+        {pronto ? 'Pronto! Esperando…' : 'Pronto para o apito'}
+      </button>
+      {rodape}
+    </section>
+  );
+}
+
+/** Titulares (na ordem das vagas) e reservas iniciais de um time do draft. */
+export function ordemInicial(escolhas: EscolhaDraft[]): { titulares: string[]; reservas: string[] } {
+  return {
+    titulares: escolhas
+      .filter((x) => x.vaga >= 0)
+      .sort((a, b) => a.vaga - b.vaga)
+      .map((x) => x.carta.id),
+    reservas: escolhas.filter((x) => x.vaga < 0).map((x) => x.carta.id),
+  };
+}
+
+function TimeResultado({ s, tecnico }: { s: TeamSheet; tecnico: string }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2 text-left">
+      <Escudo id={s.id} cores={s.cores} sigla={s.sigla} tamanho={36} />
+      <span className="min-w-0">
+        <span className="block truncate font-placar text-lg font-extrabold uppercase">{s.nome}</span>
+        <span className="block truncate text-xs text-giz-3">{tecnico}</span>
+      </span>
+    </span>
+  );
+}
+
+/** Resultado do X1 (online ou contra a IA): vitória/derrota, placar, pênaltis e gols. */
+export function ResultadoX1({ input, out, meuLado, tecnicos, rotulo, acoes }: { input: MatchInput; out: MatchOutput; meuLado: 0 | 1; tecnicos: [string, string]; rotulo: string; acoes: ReactNode }) {
+  const res = out.res;
+  const pen = res.pc !== undefined ? ([res.pc, res.pf ?? 0] as const) : null;
+  const venceu0 = res.gc > res.gf || (res.gc === res.gf && !!pen && pen[0] > pen[1]);
+  const ganhei = venceu0 === (meuLado === 0);
+  const nomeJog = (tm: 0 | 1, id: string) => (tm === 0 ? input.casa : input.fora).jogadores[id]?.nome ?? id;
+  return (
+    <section className="cartao cartao-neon p-5 text-center">
+      <p className="pilula mx-auto">{rotulo}</p>
+      <h2 className={`titulo-hero mt-3 text-5xl ${ganhei ? 'text-canario' : 'text-tijolo'}`}>{ganhei ? 'Vitória!' : 'Derrota'}</h2>
+      <div className="mt-4 flex items-center justify-center gap-4">
+        <TimeResultado s={input.casa} tecnico={tecnicos[0]} />
+        <span className="num rounded-xl bg-black/50 px-4 py-1 text-4xl font-extrabold text-canario">
+          {res.gc} – {res.gf}
+        </span>
+        <TimeResultado s={input.fora} tecnico={tecnicos[1]} />
+      </div>
+      {pen && (
+        <p className="mt-2 text-sm text-giz-2">
+          Pênaltis: {pen[0]} – {pen[1]}
+        </p>
+      )}
+      <ul className="mx-auto mt-4 max-w-md space-y-1 text-left text-sm">
+        {res.gols.map((g, i) => (
+          <li key={i} className="flex gap-2">
+            <span className="num w-10 text-giz-3">{g.min}'</span>
+            <span>
+              ⚽ {nomeJog(g.time, g.jogador)}
+              {g.penalti ? ' (pênalti)' : ''}
+              {g.contra ? ' (contra)' : ''} <span className="text-giz-3">· {(g.time === 0 ? input.casa : input.fora).sigla}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">{acoes}</div>
+    </section>
   );
 }

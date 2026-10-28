@@ -108,7 +108,7 @@ test('X1 draft Brasileirão: pacotes, escolhas alternadas e o jogo', async ({ br
   await a.page.screenshot({ path: 'e2e/capturas/x1-draft-pacote.png' });
   const escolher = async (p: Page) => {
     for (let i = 0; i < 400; i++) {
-      if (await p.getByText('Times fechados!').isVisible().catch(() => false)) return;
+      if (await p.getByRole('region', { name: 'Ajuste final' }).isVisible().catch(() => false)) return;
       if (await p.getByText('X1 ao vivo', { exact: false }).isVisible().catch(() => false)) return;
       const carta = p.getByRole('button', { name: /^Escolher / }).and(p.locator(':enabled')).first();
       if (await carta.isVisible().catch(() => false)) await carta.click({ timeout: 2000 }).catch(() => {});
@@ -116,10 +116,16 @@ test('X1 draft Brasileirão: pacotes, escolhas alternadas e o jogo', async ({ br
     }
   };
   await Promise.all([escolher(a.page), escolher(b.page)]);
-  await a.page.screenshot({ path: 'e2e/capturas/x1-draft-times.png', fullPage: true });
-  // os dois times completos: 11 titulares + 3 reservas cada, sem jogador repetido
-  const timeA = a.page.getByRole('region', { name: 'Time de Ana Draft (você)' });
-  await expect(timeA.locator('li')).toHaveCount(14);
+  // ajuste final: 11 titulares + 2 reservas; Ana troca dois jogadores de lugar e os dois ficam prontos
+  const ajusteA = a.page.getByRole('region', { name: 'Ajuste final' });
+  await expect(ajusteA.locator('li')).toHaveCount(13);
+  const antes = await ajusteA.locator('li').nth(10).textContent();
+  await ajusteA.locator('li').nth(10).getByRole('button').click();
+  await ajusteA.locator('li').nth(11).getByRole('button').click();
+  expect(await ajusteA.locator('li').nth(10).textContent()).not.toBe(antes);
+  await a.page.screenshot({ path: 'e2e/capturas/x1-draft-ajuste.png', fullPage: true });
+  await a.page.getByRole('button', { name: 'Pronto para o apito' }).click();
+  await b.page.getByRole('button', { name: 'Pronto para o apito' }).click();
 
   await Promise.all([jogar(a.page, false), jogar(b.page, false)]);
   const placar = async (p: Page) => (await p.locator('section.cartao-neon span.num').first().textContent())!.replace(/\s/g, '');
@@ -128,4 +134,39 @@ test('X1 draft Brasileirão: pacotes, escolhas alternadas e o jogo', async ({ br
   expect([...a.erros, ...b.erros], [...a.erros, ...b.erros].join('\n')).toEqual([]);
   await a.ctx.close();
   await b.ctx.close();
+});
+
+test('X1 contra o computador: draft, ajuste final e partida (sem servidor)', async ({ page }) => {
+  test.setTimeout(400_000);
+  const erros: string[] = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('prancheta-x1-nome', 'Solo E2E');
+    localStorage.setItem('prancheta-convite-conta', String(Date.now()));
+  });
+  await page.goto('/#/x1');
+  await page.getByRole('button', { name: 'Jogar contra a IA' }).click();
+  const cfg = page.getByRole('region', { name: 'Contra o computador' });
+  await cfg.getByRole('group', { name: 'Banco de jogadores' }).getByRole('button', { name: 'Brasileirão' }).click();
+  await cfg.getByRole('group', { name: 'Nível do computador' }).getByRole('button', { name: 'Difícil' }).click();
+  await page.getByRole('button', { name: 'Abrir o primeiro pacote' }).click();
+  // o computador escolhe sozinho na vez dele; eu escolho na minha
+  for (let i = 0; i < 400; i++) {
+    if (await page.getByRole('region', { name: 'Ajuste final' }).isVisible().catch(() => false)) break;
+    const carta = page.getByRole('button', { name: /^Escolher / }).and(page.locator(':enabled')).first();
+    if (await carta.isVisible().catch(() => false)) await carta.click({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(300);
+  }
+  const ajuste = page.getByRole('region', { name: 'Ajuste final' });
+  await expect(ajuste.locator('li')).toHaveCount(13);
+  await page.getByRole('button', { name: 'Pronto para o apito' }).click();
+  await page.getByRole('button', { name: '▶ Jogar' }).click();
+  await page.getByRole('button', { name: 'Ir para o fim' }).click();
+  await expect(page.getByRole('heading', { name: /Vitória!|Derrota/ })).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText('Computador (Difícil)')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'X1 contra a IA' })).toBeVisible();
+  await page.screenshot({ path: 'e2e/capturas/x1-ia-resultado.png' });
+  await page.getByRole('button', { name: 'Jogar de novo' }).click();
+  await expect(page.getByRole('button', { name: 'Abrir o primeiro pacote' })).toBeVisible();
+  expect(erros, erros.join('\n')).toEqual([]);
 });

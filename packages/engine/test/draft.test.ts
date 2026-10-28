@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWorld, mundoSintetico, poolDraft, DraftX1, vezDaRodada, fichaDraft, inputX1, MatchSim, DRAFT_POR_TIME, FORMACOES } from '../src/index';
+import { createWorld, mundoSintetico, poolDraft, DraftX1, vezDaRodada, fichaDraft, inputX1, MatchSim, DRAFT_POR_TIME, FORMACOES, aplicarAjuste, escolhaIA, ovrNaPosicao, rngFor } from '../src/index';
 
 describe('draft do X1', () => {
   const w = createWorld(mundoSintetico(41));
@@ -57,5 +57,37 @@ describe('draft do X1', () => {
     const out = sim.runToEnd();
     expect(sim.terminado).toBe(true);
     expect(out.res.gc + out.res.gf).toBeGreaterThanOrEqual(0);
+  });
+
+  it('ajuste final: só reordena os próprios jogadores; fora de posição rende menos', () => {
+    const pool = poolDraft(w, 'mundial');
+    const d = new DraftX1(pool, 'mundial', ['4-3-3', '4-4-2'], 'aj');
+    while (!d.estado.fim) d.automatico();
+    const meus = d.estado.escolhas[0];
+    const tit = meus.filter((x) => x.vaga >= 0).sort((a, b) => a.vaga - b.vaga).map((x) => x.carta.id);
+    const res = meus.filter((x) => x.vaga < 0).map((x) => x.carta.id);
+    // troca o titular da vaga 10 pelo primeiro reserva
+    const novoTit = [...tit.slice(0, 10), res[0]];
+    const novoRes = [tit[10], ...res.slice(1)];
+    const aj = aplicarAjuste(meus, novoTit, novoRes)!;
+    expect(aj.find((x) => x.carta.id === res[0])!.vaga).toBe(10);
+    expect(aj.find((x) => x.carta.id === tit[10])!.vaga).toBe(-1);
+    // jogador do adversário, repetido ou faltando: não vale
+    const deles = d.estado.escolhas[1][0].carta.id;
+    expect(aplicarAjuste(meus, [...tit.slice(0, 10), deles], res)).toBeNull();
+    expect(aplicarAjuste(meus, [...tit.slice(0, 10), tit[0]], res)).toBeNull();
+    expect(aplicarAjuste(meus, tit.slice(0, 10), res)).toBeNull();
+    const gol = meus.find((x) => x.carta.pos === 'GOL')!.carta;
+    expect(ovrNaPosicao(gol, 'ATA')).toBeLessThan(ovrNaPosicao(gol, 'GOL'));
+  });
+
+  it('IA: difícil pega sempre a melhor carta; fácil varia entre as três melhores', () => {
+    const d = new DraftX1(poolDraft(w, 'mundial'), 'mundial', ['4-3-3', '4-3-3'], 'ia');
+    const pacote = d.estado.pacote;
+    const rng = rngFor('t');
+    for (let i = 0; i < 20; i++) expect(escolhaIA(pacote, 'dificil', rng)).toBe(pacote[0].id);
+    const faceis = new Set(Array.from({ length: 60 }, () => escolhaIA(pacote, 'facil', rng)));
+    expect(faceis.size).toBeGreaterThan(1);
+    for (const id of faceis) expect(pacote.slice(0, 3).map((c) => c.id)).toContain(id);
   });
 });

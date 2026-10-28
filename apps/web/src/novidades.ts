@@ -11,6 +11,16 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-28a',
+    data: '28/10/2026',
+    titulo: 'X1 Draft: contra o computador, mais rápido e com ajuste final',
+    itens: [
+      { area: 'Contra a IA', texto: 'Agora dá para fazer o draft sozinho contra o computador, em três níveis (Fácil, Normal e Difícil), sem precisar de amigo nem de internet. O computador escolhe as cartas dele e comanda o time na partida.' },
+      { area: 'Mais rápido', texto: 'O draft tem 11 titulares e 2 reservas, com 15 segundos por escolha. A animação completa do pacote fica para o primeiro pacote e para os pacotes especiais (com Lenda); nos outros as cartas aparecem na hora.' },
+      { area: 'Ajuste final', texto: 'Com os times fechados, cada técnico tem 45 segundos para trocar titulares e reservas de lugar antes do apito. O número de cada jogador mostra quanto ele rende naquela vaga, e quem está fora de posição aparece marcado.' },
+    ],
+  },
+  {
     id: '2026-10-27c',
     data: '27/10/2026',
     titulo: 'X1 online, ranking por jogo e carreira na sua conta',

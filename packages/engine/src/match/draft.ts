@@ -1,7 +1,7 @@
 import type { Formacao, Pos, Tatica, WorldState } from '../types';
 import type { MatchPlayer, TeamSheet } from './types';
 import { FORMACOES, taticaPadrao } from './formations';
-import { ratingAt } from '../player/attributes';
+import { fatorPosicao, ratingAt } from '../player/attributes';
 import { ageAt } from '../core/date';
 import { rngFor, type Rng } from '../core/rng';
 
@@ -51,7 +51,7 @@ export interface EstadoDraft {
 }
 
 export const DRAFT_TITULARES = 11;
-export const DRAFT_RESERVAS = 3;
+export const DRAFT_RESERVAS = 2;
 export const DRAFT_POR_TIME = DRAFT_TITULARES + DRAFT_RESERVAS;
 const CARTAS_POR_PACOTE = 5;
 
@@ -175,6 +175,36 @@ export class DraftX1 {
 
 function pick(rng: Rng, n: number): number {
   return Math.floor(rng.next() * n);
+}
+
+/** Nível da IA no draft contra o computador. */
+export type NivelIA = 'facil' | 'normal' | 'dificil';
+
+/**
+ * Escolha da IA no pacote (vem ordenado do melhor para o pior): no difícil sempre a melhor carta;
+ * no normal quase sempre uma das duas melhores; no fácil qualquer uma das três melhores.
+ */
+export function escolhaIA(pacote: CartaDraft[], nivel: NivelIA, rng: Rng): string | null {
+  if (!pacote.length) return null;
+  const r = rng.next();
+  const i = nivel === 'dificil' ? 0 : nivel === 'normal' ? (r < 0.7 ? 0 : 1) : pick(rng, 3);
+  return pacote[Math.min(i, pacote.length - 1)].id;
+}
+
+/**
+ * Ajuste final antes do apito: o técnico reordena o próprio time (titulares na ordem das vagas da formação
+ * e reservas). Vale qualquer troca entre os jogadores que ele mesmo escolheu; null se a lista não confere.
+ */
+export function aplicarAjuste(escolhas: EscolhaDraft[], titulares: string[], reservas: string[]): EscolhaDraft[] | null {
+  const porId = new Map(escolhas.map((x) => [x.carta.id, x.carta]));
+  const todos = [...titulares, ...reservas];
+  if (titulares.length !== DRAFT_TITULARES || todos.length !== escolhas.length || new Set(todos).size !== todos.length || !todos.every((id) => porId.has(id))) return null;
+  return [...titulares.map((id, vaga) => ({ carta: porId.get(id)!, vaga })), ...reservas.map((id) => ({ carta: porId.get(id)!, vaga: -1 }))];
+}
+
+/** Overall de uma carta jogando numa posição (fora de posição rende menos, como na partida). */
+export function ovrNaPosicao(c: CartaDraft, pos: Pos): number {
+  return Math.round(ratingAt(c.a, pos) * fatorPosicao(c.pos, c.posSec, pos));
 }
 
 /** Cores dos times do draft (anfitrião violeta, convidado limão). */
