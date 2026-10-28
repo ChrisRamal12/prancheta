@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MatchSim, LockstepX1, X1_TRECHO, inputX1, fichaX1, createWorld, mundoSintetico, hashValue, type MatchCommand, type MsgTrecho } from '../src/index';
+import { MatchSim, LockstepX1, X1_TRECHO, inputX1, fichaX1, createWorld, mundoSintetico, hashValue, aplicarComando, processarTurno, montarInput, type ComandoEnviado, type MatchCommand, type MsgTrecho } from '../src/index';
 import { Rng } from '../src/core/rng';
 import { timeSintetico } from './helpers';
 
@@ -110,4 +110,63 @@ describe('X1 em lockstep', () => {
     expect(f.escalacao.titulares).toHaveLength(11);
     expect(Object.keys(f.jogadores).length).toBeGreaterThanOrEqual(14);
   });
+});
+
+describe('partida ao vivo entre dois técnicos da liga', () => {
+  it('o jogo ao vivo em lockstep e o resultado oficial do turno (comandos reenviados ao servidor) são o mesmo jogo', () => {
+    const w = createWorld(mundoSintetico(41));
+    const [c1, c2] = w.participantes.serieA;
+    expect(aplicarComando(w, { seq: 1, humano: 'u1', cmd: { tipo: 'assumir', nome: 'Ana', clube: c1 } }).ok).toBe(true);
+    expect(aplicarComando(w, { seq: 2, humano: 'u2', cmd: { tipo: 'assumir', nome: 'Beto', clube: c2 } }).ok).toBe(true);
+    const duelo = () => (w.agenda['d' + w.dia] ?? []).map((id) => w.fixtures[id]).find((x) => x && !x.res && !w.comps[x.comp].base && ((x.casa === c1 && x.fora === c2) || (x.casa === c2 && x.fora === c1)));
+    for (let i = 0; i < 80 && !duelo(); i++) processarTurno(w, [], { maxDias: 7 });
+    const f = duelo();
+    expect(f, 'os dois clubes se enfrentam na temporada').toBeTruthy();
+    const antes = JSON.parse(JSON.stringify(w)) as typeof w;
+
+    // ao vivo: os dois aparelhos montam a mesma entrada e jogam em lockstep (aqui sem perdas de mensagem)
+    const input = montarInput(w, f!, true);
+    const sims = [new MatchSim(structuredClone(input)), new MatchSim(structuredClone(input))] as const;
+    const lados: LockstepX1[] = [];
+    lados[0] = new LockstepX1(sims[0], 0, (m) => lados[1]?.receber(JSON.parse(JSON.stringify(m))));
+    lados[1] = new LockstepX1(sims[1], 1, (m) => lados[0].receber(JSON.parse(JSON.stringify(m))));
+    // a primeira mensagem do lado 0 saiu antes de o lado 1 existir: reenvia (o jogo de verdade também reenvia)
+    for (const m of lados[0].reenvio()) lados[1].receber(JSON.parse(JSON.stringify(m)));
+    const titulares = [input.casa.escalacao.titulares, input.fora.escalacao.titulares];
+    const reservas = [input.casa.escalacao.reservas, input.fora.escalacao.reservas];
+    const feitos = [false, false];
+    for (let guard = 0; guard < 100_000 && !(sims[0].terminado && sims[1].terminado); guard++) {
+      for (const l of [0, 1] as const) {
+        const sim = sims[l];
+        if (sim.terminado) continue;
+        if (!feitos[l] && sim.passo > 200 + l * 90) {
+          feitos[l] = true;
+          lados[l].comando(l === 0 ? { tipo: 'sub', time: 0, sai: titulares[0][10], entra: reservas[0][4] } : { tipo: 'tatica', time: 1, tatica: { mentalidade: 5 } });
+        }
+        if (sim.passo >= lados[l].limite() && !lados[l].avancar()) continue;
+        sim.step();
+      }
+    }
+    expect(sims[0].terminado && sims[1].terminado).toBe(true);
+    const ao_vivo = sims[0].output();
+    expect(hashValue(ao_vivo)).toBe(hashValue(sims[1].output()));
+
+    // oficial: cada técnico reenvia ao servidor só os comandos do seu lado e o turno repete a partida
+    const envios: ComandoEnviado[] = [];
+    let seq = 100;
+    for (const [l, humano] of [[0, w.coaches[w.clubs[f!.casa].tecnico].humano!], [1, w.coaches[w.clubs[f!.fora].tecnico].humano!]] as const) {
+      envios.push({ seq: seq++, humano, cmd: { tipo: 'iniciar_partida', fixture: f!.id } });
+      for (const c of lados[l].meusComandos()) envios.push({ seq: seq++, humano, cmd: { tipo: 'partida', fixture: f!.id, passo: c.passo, cmd: c.cmd } });
+    }
+    expect(lados[0].meusComandos().length + lados[1].meusComandos().length).toBeGreaterThanOrEqual(2);
+    // a ordem de chegada ao servidor não pode mudar o jogo: inverte a lista
+    for (const ordem of [envios, [...envios].reverse().map((e, i) => ({ ...e, seq: 500 + i }))]) {
+      const w2 = JSON.parse(JSON.stringify(antes)) as typeof w;
+      processarTurno(w2, ordem, { maxDias: 7 });
+      const res = w2.fixtures[f!.id].res!;
+      expect(res, 'partida processada').toBeTruthy();
+      expect([res.gc, res.gf, res.pc, res.pf]).toEqual([ao_vivo.res.gc, ao_vivo.res.gf, ao_vivo.res.pc, ao_vivo.res.pf]);
+      expect(res.gols.map((g) => `${g.min}${g.jogador}`)).toEqual(ao_vivo.res.gols.map((g) => `${g.min}${g.jogador}`));
+    }
+  }, 120_000);
 });

@@ -704,7 +704,7 @@ export class MatchSim {
     let forcada: number | null = null;
     const atl = this.input.ctx.atleta;
     const defensor = slotPos === 'ZAG' || slotPos === 'LD' || slotPos === 'LE' || slotPos === 'VOL';
-    if (atl && car === atl && this.periodo <= 4 && this.nMomentos < 9 && this.tAbs() - this.ultMomento >= 300 && z >= (defensor ? 0.25 : 0.42)) {
+    if (atl && car === atl && this.periodo <= 4 && this.nMomentos < (this.input.ctx.momentos?.max ?? 9) && this.tAbs() - this.ultMomento >= (this.input.ctx.momentos?.intervalo ?? 300) && z >= (defensor ? 0.25 : 0.42)) {
       if (this.decisao) {
         if (this.decisao !== 'auto') {
           const zona = z > 0.72 ? 'ataque' : z >= 0.42 ? 'meio' : 'defesa';

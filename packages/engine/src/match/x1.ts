@@ -1,5 +1,5 @@
 import type { Formacao, Tatica, WorldState } from '../types';
-import type { MatchCommand, MatchInput, TeamSheet } from './types';
+import type { MatchCommand, MatchInput, TeamSheet, TimedCommand } from './types';
 import type { MatchSim } from './engine';
 import { elencoProfissional, escalarAuto, formacaoIA, sheetBase } from '../ai/lineup';
 
@@ -53,6 +53,8 @@ export class LockstepX1 {
   private fila: MatchCommand[] = [];
   private msgs = new Map<string, MatchCommand[]>();
   private enviadas: MsgTrecho[] = [];
+  /** comandos do meu lado já aplicados no simulador, com o passo (a liga reenvia esses ao servidor para o resultado oficial) */
+  private aplicados: TimedCommand[] = [];
   /** próxima fronteira cujos comandos ainda não entraram */
   fronteira = 1;
   /** adversário saiu: as fronteiras dele passam vazias (o time dele segue no automático) */
@@ -76,6 +78,11 @@ export class LockstepX1 {
   /** Último passo que o simulador pode jogar antes de esperar a próxima fronteira. */
   limite(): number {
     return this.fronteira * X1_TRECHO;
+  }
+
+  /** Comandos do meu lado que entraram no jogo (para registrar na liga). */
+  meusComandos(): TimedCommand[] {
+    return this.aplicados.map((c) => ({ passo: c.passo, cmd: c.cmd }));
   }
 
   /** Comando do técnico deste aparelho: entra na fronteira depois da próxima, nos dois aparelhos. */
@@ -110,7 +117,11 @@ export class LockstepX1 {
       this.fila = [];
     }
     if (!this.pronta(k)) return false;
-    for (const l of [0, 1] as const) for (const cmd of this.msgs.get(`${l}:${k}`) ?? []) this.sim.comando(cmd);
+    for (const l of [0, 1] as const)
+      for (const cmd of this.msgs.get(`${l}:${k}`) ?? []) {
+        const tc = this.sim.comando(cmd);
+        if (l === this.lado) this.aplicados.push({ passo: tc.passo, cmd: tc.cmd });
+      }
     this.msgs.delete(`0:${k - 1}`);
     this.msgs.delete(`1:${k - 1}`);
     this.fronteira++;

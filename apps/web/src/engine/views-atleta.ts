@@ -18,6 +18,9 @@ import {
   montarInput,
   overallAt,
   ratingAt,
+  isClubHuman,
+  NIVEIS_ATIVIDADE,
+  repDeTecnicoEstreante,
   type Fixture,
   type Player,
   type Pos,
@@ -197,6 +200,10 @@ export function atleta(w: WorldState, h: string) {
     premios: (p.premios ?? []).slice().reverse(),
     conquistas: hu.conquistas.slice().reverse().map((c) => ({ ...c, data: fmtDate(c.dia) })),
     aposentado: !!at.aposentado || !!p.aposentado,
+    atividade: at.atividade ?? 1,
+    niveisAtividade: Object.entries(NIVEIS_ATIVIDADE).map(([n, v]) => ({ nivel: Number(n) as 1 | 2 | 3, nome: v.nome, desc: v.desc })),
+    // aposentado: clubes que aceitam o ex-jogador como técnico estreante (a fama e o auge da carreira abrem portas)
+    tecnico: at.aposentado || p.aposentado ? tecnicoEstreante(w, at) : null,
     podeAposentar: idade >= 32,
     raiz: !!at.raiz,
     fama: Math.round(at.fama ?? 5),
@@ -279,4 +286,14 @@ export function novoAtletaInfo(w: WorldState, h: string, a: Partial<NovoAtleta>)
     .slice(0, 4);
   // modo raiz: o clube é sorteado na hora de assinar (não revela antes)
   return { inicial, nivel: Math.round(nivel), aFrente: a.raiz ? null : aFrente, divisao: plano.club.divisao, rep: Math.round(plano.club.rep), melhores, raiz: !!a.raiz };
+}
+
+function tecnicoEstreante(w: WorldState, at: NonNullable<WorldState['humans'][string]['atleta']>) {
+  const limite = repDeTecnicoEstreante(w, at);
+  const clubes = Object.values(w.clubs)
+    .filter((c) => (!c.mercado || c.liga) && c.pais === 'BRA' && c.rep <= limite && !isClubHuman(w, c.id))
+    .sort((a, b) => b.rep - a.rep)
+    .slice(0, 60)
+    .map((c) => ({ id: c.id, nome: c.curto, rep: Math.round(c.rep), ref: timeRef(w, c.id) }));
+  return { limite, clubes };
 }

@@ -1,6 +1,6 @@
 import { conversa, prelecao, type TipoConversa, type TomPrelecao } from '../career/vestiario';
 import type { Escalacao, Player, Tatica, TipoEstrutura, TreinoColetivo, TreinoIndividual, WorldState } from '../types';
-import { comandoAtleta, type ComandoAtleta } from '../career/atleta';
+import { comandoAtleta, repDeTecnicoEstreante, type ComandoAtleta } from '../career/atleta';
 import { pedirObservacao } from '../market/scouting';
 import type { MatchCommand } from '../match/types';
 import type { Regiao } from '../market/scouting';
@@ -95,6 +95,7 @@ function selecaoDoHumano(w: WorldState, humano: string) {
 export function aplicarComando(w: WorldState, env: ComandoEnviado): ResultadoComando {
   const { humano, cmd } = env;
   if (cmd.tipo.startsWith('admin_') && !env.admin) return ERRO('Apenas o administrador.');
+  if (cmd.tipo === 'atleta_virar_tecnico') return virarTecnico(w, humano, cmd.clube);
   if (cmd.tipo === 'criar_atleta' || cmd.tipo.startsWith('atleta_')) return comandoAtleta(w, humano, cmd as ComandoAtleta);
   if (w.humans[humano]?.atleta && !cmd.tipo.startsWith('admin_')) return ERRO('Na carreira de jogador quem decide isso é o técnico do clube.');
   if (cmd.tipo === 'assumir') return assumir(w, humano, cmd.nome, cmd.clube, cmd.selecao);
@@ -311,12 +312,17 @@ function assumir(w: WorldState, humano: string, nome: string, clube?: string, se
   if (w.settings.modo === 'exclusivo' && clube && selecao) return ERRO('Modo exclusivo: escolha clube OU seleção.');
   if (w.clubs[clube ?? '']?.mercado && !w.clubs[clube ?? '']?.liga) return ERRO('Este clube estrangeiro não disputa uma liga jogável.');
   let h = w.humans[humano];
-  if (!h) {
+  if (!h || !w.coaches[h.coach]) {
     const coach = novoTreinador(w, clube ? Math.max(25, w.clubs[clube].rep - 15) : 50, 'BRA');
     coach.nome = nome.slice(0, 40) || 'Treinador';
     coach.humano = humano;
-    h = { id: humano, nome: coach.nome, coach: coach.id, ativo: true, pontos: 0, conquistas: [] };
-    w.humans[humano] = h;
+    if (h) {
+      h.coach = coach.id;
+      h.nome = coach.nome;
+    } else {
+      h = { id: humano, nome: coach.nome, coach: coach.id, ativo: true, pontos: 0, conquistas: [] };
+      w.humans[humano] = h;
+    }
   }
   h.ativo = true;
   const coach = w.coaches[h.coach];
@@ -330,6 +336,33 @@ function assumir(w: WorldState, humano: string, nome: string, clube?: string, se
   }
   conquista(w, humano, 'estreia', 'Estreia na casamata', 'Assumiu seu primeiro time.');
   return OK('Bem-vindo, professor!');
+}
+
+/** Jogador aposentado vira técnico: a carreira de atleta vira história e ele assume um clube do seu nível. */
+function virarTecnico(w: WorldState, humano: string, clube: string): ResultadoComando {
+  const h = w.humans[humano];
+  const at = h?.atleta;
+  if (!h || !at) return ERRO('Esta carreira não é de jogador.');
+  if (!at.aposentado) return ERRO('Só quem já se aposentou pode virar técnico.');
+  const c = w.clubs[clube];
+  if (!c) return ERRO('Clube inexistente.');
+  if (c.mercado && !c.liga) return ERRO('Este clube estrangeiro não disputa uma liga jogável.');
+  if (isClubHuman(w, clube)) return ERRO('Clube já tem treinador humano.');
+  const limite = repDeTecnicoEstreante(w, at);
+  if (c.rep > limite) return ERRO(`${c.curto} ainda é grande demais para um técnico estreante com o seu nome. Escolha um clube de até ${limite} de reputação.`);
+  const p = w.players[at.jogador];
+  const resumo = { nome: p?.apelido ?? h.nome, jogos: p?.car?.j ?? 0, gols: p?.car?.g ?? 0, anos: Math.max(0, Math.floor((w.dia - at.inicio) / 365)) };
+  delete h.atleta;
+  h.exAtleta = resumo;
+  const coach = novoTreinador(w, Math.max(25, limite - 14), 'BRA');
+  coach.nome = (p?.nome ?? h.nome).slice(0, 40);
+  coach.humano = humano;
+  h.coach = coach.id;
+  h.nome = coach.nome;
+  const r = assumir(w, humano, coach.nome, clube);
+  if (!r.ok) return r;
+  noticia(w, 'carreira', `${resumo.nome} vira técnico do ${c.curto}`, `Depois de ${resumo.jogos} jogos e ${resumo.gols} gols como atleta, ${resumo.nome} começa a nova carreira à beira do campo.`, { times: [clube], humanos: [humano] });
+  return OK(`Boa sorte na nova carreira, professor! Você é o técnico do ${c.curto}.`);
 }
 
 function removerHumano(w: WorldState, humano: string): ResultadoComando {

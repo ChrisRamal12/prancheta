@@ -1,7 +1,7 @@
 import type { Club, Competition, Escalacao, Fixture, Formacao, Nation, Player, Tatica, WorldState } from '../types';
 import { slotsDe } from '../match/formations';
 import { atletasAtivos, timesDosAtletas } from '../career/atleta-base';
-import { aposPartidaAtleta } from '../career/atleta';
+import { aposPartidaAtleta, NIVEIS_ATIVIDADE } from '../career/atleta';
 import { MatchSim } from '../match/engine';
 import type { MatchInput, MatchOutput, TeamSheet, TimedCommand } from '../match/types';
 import {
@@ -105,7 +105,9 @@ export function montarInput(w: WorldState, f: Fixture, eventos = false, somenteL
   // fator casa calibrado pelo Brasileirão real (mandante vence ~47%, visitante ~26%)
   const mando = f.neutro ? 0 : 0.024 + (clubCasa ? clamp(clubCasa.torcida / 40000, 0, 1) * 0.012 : 0.006);
   // carreira de jogador: o atleta relacionado ganha momentos de decisão na partida
-  const atleta = atletasAtivos(w).find(({ p }) => casa.jogadores[p.id] || fora.jogadores[p.id])?.p.id;
+  const dono = atletasAtivos(w).find(({ p }) => casa.jogadores[p.id] || fora.jogadores[p.id]);
+  const atleta = dono?.p.id;
+  const nivel = NIVEIS_ATIVIDADE[dono?.at.atividade ?? 1];
   return {
     casa,
     fora,
@@ -119,7 +121,7 @@ export function montarInput(w: WorldState, f: Fixture, eventos = false, somenteL
       classico: !!f.classico,
       maxSubs: 5,
       eventos,
-      ...(atleta ? { atleta } : {}),
+      ...(atleta ? { atleta, ...(nivel.max !== 9 ? { momentos: { max: nivel.max, intervalo: nivel.intervalo } } : {}) } : {}),
     },
   };
 }

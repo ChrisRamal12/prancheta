@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarComando, createWorld, planoAtleta, overallAt, hashValue, isParada, MatchSim, montarInput, mundoSintetico, processarTurno, ratingAt, type AcaoAtleta, type TimedCommand, type WorldState } from '../src/index';
+import { aplicarComando, createWorld, planoAtleta, repDeTecnicoEstreante, overallAt, hashValue, isParada, MatchSim, montarInput, mundoSintetico, processarTurno, ratingAt, type AcaoAtleta, type TimedCommand, type WorldState } from '../src/index';
 
 function novoAtleta(seed: number, divisao: 'serieA' | 'serieC' | 'serieD' = 'serieC'): { w: WorldState; pid: string } {
   const w = createWorld(mundoSintetico(seed));
@@ -218,6 +218,79 @@ describe('carreira de jogador (beta)', () => {
     const novos = ['capa', 'mentoria', 'arbitro', 'sondagem', 'amigo_lesionado', 'fas', 'comercial', 'penalti_decisivo'];
     expect(novos.filter((id) => vistos.has(id)).length, `dilemas novos vistos: ${[...vistos].join(', ')}`).toBeGreaterThanOrEqual(2);
   }, 180_000);
+
+  it('nível de atividade: Intenso pede mais decisões de lance por jogo que Normal, e o replay continua igual', () => {
+    const contar = (nivel: 1 | 2 | 3) => {
+      const { w, pid } = novoAtleta(26, 'serieD');
+      const clube = w.players[pid].clube!;
+      w.players[pid].a = w.players[pid].a.map((v) => Math.max(v, 75));
+      expect(aplicarComando(w, { seq: 2, humano: 'u1', cmd: { tipo: 'atleta_atividade', nivel } }).ok).toBe(true);
+      let f;
+      for (let i = 0; i < 30 && !f; i++) {
+        processarTurno(w, [], { maxDias: 7 });
+        f = (w.agenda['d' + w.dia] ?? []).map((id) => w.fixtures[id]).find((x) => x && !x.res && !w.comps[x.comp].base && (x.casa === clube || x.fora === clube));
+      }
+      delete w.players[pid].lesao;
+      w.players[pid].cond = 100;
+      w.players[pid].susp = {};
+      const input = montarInput(w, f!, true);
+      expect(input.ctx.momentos?.max).toBe(nivel === 1 ? undefined : nivel === 2 ? 16 : 26);
+      const lado: 0 | 1 = input.casa.jogadores[pid] ? 0 : 1;
+      const sim = new MatchSim(structuredClone(input));
+      sim.interativo = true;
+      const cmds: TimedCommand[] = [];
+      let momentos = 0;
+      for (let guard = 0; !sim.terminado && guard < 30000; guard++) {
+        sim.step();
+        if (sim.momento) {
+          momentos++;
+          cmds.push(sim.comando({ tipo: 'decisao', time: lado, acao: 'passar' }));
+        }
+      }
+      const rep = new MatchSim(structuredClone(input), cmds).runToEnd();
+      expect([rep.res.gc, rep.res.gf]).toEqual([sim.output().res.gc, sim.output().res.gf]);
+      return momentos;
+    };
+    const normal = contar(1);
+    const intenso = contar(3);
+    expect(normal).toBeGreaterThan(0);
+    expect(normal).toBeLessThanOrEqual(9);
+    expect(intenso).toBeGreaterThan(normal);
+    expect(intenso).toBeLessThanOrEqual(26);
+    // nível inválido é recusado
+    const { w } = novoAtleta(27);
+    expect(aplicarComando(w, { seq: 2, humano: 'u1', cmd: { tipo: 'atleta_atividade', nivel: 9 as never } }).ok).toBe(false);
+  });
+
+  it('depois de aposentado o jogador vira técnico: só de clube do seu nível, e a carreira segue como a de treinador', () => {
+    const { w, pid } = novoAtleta(51);
+    const at = w.humans.u1.atleta!;
+    const p = w.players[pid];
+    const clubes = Object.values(w.clubs).filter((c) => !c.mercado && c.pais === 'BRA').sort((a, b) => b.rep - a.rep);
+    const grande = clubes[0];
+    const pequeno = clubes[clubes.length - 1];
+    // em campo ainda não pode
+    expect(aplicarComando(w, { seq: 2, humano: 'u1', cmd: { tipo: 'atleta_virar_tecnico', clube: pequeno.id } }).ok).toBe(false);
+    at.aposentado = true;
+    p.aposentado = true;
+    at.fama = 10;
+    const limite = repDeTecnicoEstreante(w, at);
+    expect(limite).toBeLessThan(grande.rep);
+    const r1 = aplicarComando(w, { seq: 3, humano: 'u1', cmd: { tipo: 'atleta_virar_tecnico', clube: grande.id } });
+    expect(r1.ok).toBe(false);
+    expect(r1.msg).toMatch(/grande demais/);
+    const escolhido = clubes.find((c) => c.rep <= limite && !c.mercado)!;
+    const r2 = aplicarComando(w, { seq: 4, humano: 'u1', cmd: { tipo: 'atleta_virar_tecnico', clube: escolhido.id } });
+    expect(r2.ok, r2.msg).toBe(true);
+    const h = w.humans.u1;
+    expect(h.atleta).toBeUndefined();
+    expect(h.exAtleta?.nome).toBe(p.apelido);
+    expect(w.coaches[h.coach].clube).toBe(escolhido.id);
+    expect(w.coaches[w.clubs[escolhido.id].tecnico].humano).toBe('u1');
+    // vira uma carreira de treinador comum: o mundo continua e o técnico mexe no time
+    for (let i = 0; i < 6; i++) processarTurno(w, [], { maxDias: 7 });
+    expect(aplicarComando(w, { seq: 5, humano: 'u1', cmd: { tipo: 'tatica', alvo: 'clube', tatica: { ...w.clubs[escolhido.id].tatica, mentalidade: 4 } } }).ok).toBe(true);
+  });
 
   it('pênalti: o atleta cobrador escolhe o canto ao vivo e o replay com a escolha dá o mesmo jogo', () => {
     const { w, pid } = novoAtleta(29, 'serieD');

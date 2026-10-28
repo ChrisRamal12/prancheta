@@ -49,6 +49,8 @@ export interface MatchContext {
   eventos: boolean;
   /** carreira de jogador: id do atleta humano em campo (momentos de decisão) */
   atleta?: string;
+  /** carreira de jogador: limite de momentos de decisão por jogo e intervalo mínimo entre eles, em segundos de jogo (padrão 9 e 300) */
+  momentos?: { max: number; intervalo: number };
 }
 
 export interface MatchInput {

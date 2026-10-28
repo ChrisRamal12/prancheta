@@ -22,6 +22,7 @@ const STATUS: Record<string, string> = {
   expirada: 'Expirada',
   cancelada: 'Cancelada',
   agendada: 'Acertada — conclui na abertura da janela',
+  leilao: 'Leilão aberto — fecha amanhã e o maior pacote leva',
 };
 
 export function PropostaModal({ jogadorId, onFechar }: { jogadorId: string; onFechar: () => void }) {

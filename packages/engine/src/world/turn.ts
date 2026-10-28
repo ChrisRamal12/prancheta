@@ -81,6 +81,8 @@ export function processarTurno(w: WorldState, comandos: ComandoEnviado[], opts: 
     if (COMANDOS_PRE.has(c.cmd.tipo) && !travados.has(c.humano)) pre.push(c);
     else pos.push(c);
   }
+  // a mesma ordem do jogo ao vivo entre dois técnicos (X1 e liga): por passo e, no mesmo passo, o mandante primeiro
+  for (const lista of Object.values(porPartida)) lista.sort((a, b) => a.passo - b.passo || ((a.cmd as { time?: number }).time ?? 0) - ((b.cmd as { time?: number }).time ?? 0));
   for (const c of pre) registrar(c, aplicarComando(w, c));
   inicioDoDia(w);
   partidasDoDia(w, porPartida);

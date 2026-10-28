@@ -478,7 +478,42 @@ function Aposentado({ a }: { a: AtletaView }) {
         </Link>
         <SairCarreira className="btn btn-sec" rotulo="Voltar ao início" />
       </div>
+      {a.tecnico && <VirarTecnico a={a} />}
     </Cartao>
+  );
+}
+
+/** Depois da aposentadoria: virar técnico de um clube do tamanho que o nome e a carreira permitem. */
+function VirarTecnico({ a }: { a: AtletaView }) {
+  const comando = useJogo((s) => s.comando);
+  const [clube, setClube] = useState('');
+  const [busca, setBusca] = useState('');
+  const t = a.tecnico!;
+  const lista = t.clubes.filter((c) => !busca.trim() || c.nome.toLowerCase().includes(busca.trim().toLowerCase()));
+  const escolhido = t.clubes.find((c) => c.id === clube);
+  return (
+    <section className="mt-4 rounded-2xl border border-neon-claro/40 bg-neon-suave p-4" aria-label="Virar técnico">
+      <h3 className="titulo-placar text-2xl">Nova carreira: técnico</h3>
+      <p className="mt-1 text-sm text-giz-2">
+        {a.linha.apelido} pode continuar no futebol à beira do campo. Com a fama e o auge da sua carreira, você começa como técnico de clubes de até <b className="text-canario">{t.limite}</b> de reputação. A partir daí, o jogo segue como a carreira de treinador: elenco, mercado, vestiário, coletivas e jornal.
+      </p>
+      <input className="campo-input mt-3" placeholder="Buscar clube…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar clube" />
+      <ul className="rolagem-fina mt-2 grid max-h-64 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2" role="listbox" aria-label="Clubes que contratam você">
+        {lista.map((c) => (
+          <li key={c.id}>
+            <button className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm ${clube === c.id ? 'border-canario bg-canario-suave' : 'border-white/10 bg-white/[.04]'}`} role="option" aria-selected={clube === c.id} onClick={() => setClube(c.id)}>
+              <TimeMini t={c.ref} tamanho={26} nome={false} />
+              <span className="min-w-0 flex-1 truncate font-semibold">{c.nome}</span>
+              <span className="num text-xs text-giz-3">rep. {c.rep}</span>
+            </button>
+          </li>
+        ))}
+        {!lista.length && <li className="text-sm text-giz-3">Nenhum clube encontrado.</li>}
+      </ul>
+      <button className="btn btn-primario mt-3 w-full" disabled={!clube} onClick={() => void comando({ tipo: 'atleta_virar_tecnico', clube })}>
+        {escolhido ? `Assumir o ${escolhido.nome} como técnico` : 'Escolha um clube'}
+      </button>
+    </section>
   );
 }
 

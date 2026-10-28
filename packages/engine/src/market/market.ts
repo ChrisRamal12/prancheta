@@ -325,15 +325,66 @@ export function proporContrato(w: WorldState, ofertaId: string, salario: number,
   return { ok: true, msg: (o.status as string) === 'concluida' ? `${p.apelido} é jogador do ${comprador.curto}!` : 'Acordo fechado; a transferência será concluída na abertura da janela.' };
 }
 
+/** Pacote que o jogador livre recebe do clube: salário durante o contrato mais as luvas (decide o leilão). */
+export function pacoteLeilao(o: Oferta): number {
+  return (o.salario ?? 0) * (o.anos ?? 1) * 12 + (o.luvas ?? 0);
+}
+
+/** Há mais de um clube humano no mundo? (liga entre amigos: só aí a disputa por livres vira leilão) */
+function haDisputaHumana(w: WorldState): boolean {
+  let n = 0;
+  for (const c of Object.values(w.clubs)) if (isClubHuman(w, c.id) && ++n >= 2) return true;
+  return false;
+}
+
 export function finalizarOuAgendar(w: WorldState, o: Oferta): void {
   const p = w.players[o.jogador];
   o.aguardaHumano = undefined;
+  // livre contratado por um técnico humano numa liga: o acordo fica aberto até amanhã e o maior pacote leva
+  if (!p.clube && !o.leiloado && isClubHuman(w, o.de) && haDisputaHumana(w)) {
+    o.status = 'leilao';
+    o.fechaEm = w.dia + 1;
+    const hs = humanosDoClubesHumanos(w);
+    if (hs.length) noticia(w, 'mercado', `Leilão: ${p.apelido}`, `${w.clubs[o.de]?.curto} fez a proposta pelo livre ${p.apelido} (${fmtDinheiro(o.salario ?? 0)}/mês, ${o.anos ?? 1} ano(s), luvas de ${fmtDinheiro(o.luvas ?? 0)}). O leilão fecha amanhã: se outro técnico cobrir, o maior pacote leva.`, { humanos: hs, jogador: p.id });
+    return;
+  }
   if (!p.clube || w.janelaAberta) {
     o.status = 'concluida';
     executarTransferencia(w, o);
   } else {
     o.status = 'agendada';
   }
+}
+
+function humanosDoClubesHumanos(w: WorldState): string[] {
+  return Object.values(w.humans)
+    .filter((h) => h.ativo && !h.atleta)
+    .map((h) => h.id);
+}
+
+/** Fecha o leilão de um livre: o maior pacote que cabe no caixa leva; os outros técnicos são avisados. */
+function fecharLeilao(w: WorldState, jogador: string): void {
+  const disputa = Object.values(w.ofertas).filter((x) => x.jogador === jogador && x.status === 'leilao');
+  const p = w.players[jogador];
+  if (!p) return;
+  if (p.clube) {
+    for (const x of disputa) x.status = 'cancelada';
+    return;
+  }
+  const ordem = [...disputa].sort((a, b) => pacoteLeilao(b) - pacoteLeilao(a) || a.criada - b.criada || (a.id < b.id ? -1 : 1));
+  const vencedora = ordem.find((x) => (x.luvas ?? 0) <= (w.clubs[x.de]?.fin.caixa ?? 0));
+  for (const x of disputa) {
+    if (x !== vencedora) {
+      x.status = 'recusada';
+      const hs = humanosDoTime(w, x.de);
+      if (hs.length) noticia(w, 'mercado', `Leilão perdido: ${p.apelido}`, vencedora ? `${w.clubs[vencedora.de]?.curto} cobriu com um pacote maior (${fmtDinheiro(pacoteLeilao(vencedora))} contra ${fmtDinheiro(pacoteLeilao(x))}).` : 'O leilão fechou sem ninguém conseguir pagar as luvas.', { humanos: hs, jogador: p.id });
+    }
+  }
+  if (!vencedora) return;
+  vencedora.leiloado = true;
+  const hs = humanosDoClubesHumanos(w);
+  if (hs.length && disputa.length > 1) noticia(w, 'mercado', `${w.clubs[vencedora.de]?.curto} vence o leilão por ${p.apelido}`, `Maior pacote: ${fmtDinheiro(pacoteLeilao(vencedora))} em ${vencedora.anos ?? 1} ano(s). Foram ${disputa.length} propostas.`, { humanos: hs, jogador: p.id });
+  finalizarOuAgendar(w, vencedora);
 }
 
 // ───────────── execução ─────────────
@@ -621,6 +672,9 @@ export function processarOfertas(w: WorldState): void {
         break;
       case 'negociando':
         if (w.dia > o.prazo) o.status = 'expirada';
+        break;
+      case 'leilao':
+        if (w.dia >= (o.fechaEm ?? w.dia)) fecharLeilao(w, o.jogador);
         break;
       case 'agendada':
         if (w.janelaAberta) {

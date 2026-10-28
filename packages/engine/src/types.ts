@@ -411,6 +411,8 @@ export interface Human {
   conquistas: { id: string; nome: string; desc: string; dia: Day }[];
   /** carreira de jogador (beta): o humano é um atleta, não um treinador (coach fica vazio) */
   atleta?: CarreiraAtleta;
+  /** quem se aposentou e virou técnico: resumo da carreira de jogador */
+  exAtleta?: { nome: string; jogos: number; gols: number; anos: number };
 }
 
 /** Uma partida do atleta humano (relacionado para o jogo). */
@@ -468,6 +470,8 @@ export interface CarreiraAtleta {
   /** overall mês a mês (gráfico de evolução) */
   historicoOvr?: { dia: Day; ovr: number }[];
   ultimoEvento?: Day;
+  /** quantas decisões de lance o jogo pede ao vivo: 1 normal, 2 ativo, 3 intenso */
+  atividade?: 1 | 2 | 3;
 }
 
 export interface EventoAtleta {
@@ -679,7 +683,9 @@ export type StatusOferta =
   | 'recusada_jogador'
   | 'expirada'
   | 'cancelada'
-  | 'agendada';
+  | 'agendada'
+  /** livre disputado por mais de um técnico humano: fecha no dia seguinte e o maior pacote leva */
+  | 'leilao';
 
 export interface Oferta {
   id: string;
@@ -708,6 +714,9 @@ export interface Oferta {
   tentativas?: number;
   /** a oferta envolve humano (aguarda comando) */
   aguardaHumano?: 'vendedor' | 'comprador' | 'jogador';
+  /** leilão de livre: dia em que fecha */
+  fechaEm?: Day;
+  leiloado?: boolean;
 }
 
 export interface Transferencia {

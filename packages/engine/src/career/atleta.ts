@@ -385,11 +385,20 @@ export type ComandoAtleta =
   | { tipo: 'atleta_proposta'; oferta: string; aceitar: boolean }
   | { tipo: 'atleta_renovacao'; acao: 'aceitar' | 'recusar' | 'pedir_mais' }
   | { tipo: 'atleta_aposentar' }
+  | { tipo: 'atleta_atividade'; nivel: 1 | 2 | 3 }
+  | { tipo: 'atleta_virar_tecnico'; clube: string }
   | { tipo: 'atleta_escolha'; opcao: number }
   | { tipo: 'atleta_comprar'; item: string }
   | { tipo: 'atleta_staff'; id: string; contratar: boolean };
 
 export const INTERVALO_CONVERSA = 10;
+
+/** Quantas decisões de lance a partida ao vivo pede ao atleta (por jogo e com que intervalo mínimo, em segundos de jogo). */
+export const NIVEIS_ATIVIDADE: Record<1 | 2 | 3, { nome: string; max: number; intervalo: number; desc: string }> = {
+  1: { nome: 'Normal', max: 9, intervalo: 300, desc: 'Até 9 decisões por jogo, no máximo uma a cada 5 minutos.' },
+  2: { nome: 'Ativo', max: 16, intervalo: 180, desc: 'Até 16 decisões por jogo, uma a cada 3 minutos.' },
+  3: { nome: 'Intenso', max: 26, intervalo: 100, desc: 'Até 26 decisões por jogo: quase toda vez que a bola chega em você.' },
+};
 
 export function comandoAtleta(w: WorldState, humano: string, cmd: ComandoAtleta): Res {
   if (cmd.tipo === 'criar_atleta') return criarAtleta(w, humano, cmd.atleta);
@@ -426,6 +435,13 @@ export function comandoAtleta(w: WorldState, humano: string, cmd: ComandoAtleta)
       noticia(w, 'carreira', `${p.apelido} pendura as chuteiras`, `Fim de carreira aos ${idade} anos: ${p.car.j} jogos, ${p.car.g} gols e ${p.car.titulos} títulos.`, { humanos: [h.id] });
       return OK('Carreira encerrada. Obrigado pelos serviços prestados ao futebol!');
     }
+    case 'atleta_atividade':
+      if (![1, 2, 3].includes(cmd.nivel)) return ERRO('Nível inválido.');
+      at.atividade = cmd.nivel;
+      return OK(`Decisões em campo: ${NIVEIS_ATIVIDADE[cmd.nivel].nome}. ${NIVEIS_ATIVIDADE[cmd.nivel].desc}`);
+    case 'atleta_virar_tecnico':
+      // tratado em commands.ts (vira técnico: sai da carreira de jogador)
+      return ERRO('Você ainda está em campo: aposente-se primeiro.');
   }
 }
 
@@ -538,4 +554,14 @@ function responderRenovacao(w: WorldState, h: Human, at: CarreiraAtleta, p: Play
   delete at.renovacao;
   noticia(w, 'mercado', `${p.apelido} renova com o ${club.curto}`, `Novo contrato até ${yearOf(p.contrato.fim)}, com salário de ${fmtDinheiro(r.salario)}/mês.`, { humanos: [h.id], times: [club.id] });
   return OK(`Renovado até ${yearOf(p.contrato.fim)}!`);
+}
+
+/**
+ * Reputação com que o ex-jogador começa como técnico: a fama e o auge da carreira abrem portas.
+ * Só clubes até esse nível o contratam como técnico estreante.
+ */
+export function repDeTecnicoEstreante(w: WorldState, at: CarreiraAtleta): number {
+  const p = w.players[at.jogador];
+  const pico = Math.max(at.ovrInicial, ...(at.historicoOvr ?? []).map((x) => x.ovr), p ? ratingAt(p.a, p.pos) : 0);
+  return Math.round(clamp(30 + (at.fama ?? 5) * 0.3 + (pico - 55) * 0.9, 30, 82));
 }

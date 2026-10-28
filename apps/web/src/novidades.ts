@@ -11,6 +11,17 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-30c',
+    data: '30/10/2026',
+    titulo: 'Partida ao vivo com amigos, leilão de livres e jogador que vira técnico',
+    itens: [
+      { area: 'Liga', texto: 'Quando o adversário do dia é outro técnico da sua liga, aparece o botão "⚔ Jogar ao vivo com o amigo": vocês dois jogam a mesma partida ao mesmo tempo, cada um no seu aparelho. No fim, o jogo é registrado e o resultado oficial sai igual quando a rodada avança.' },
+      { area: 'Mercado', texto: 'Leilão de jogadores livres: quando dois técnicos da liga correm atrás do mesmo livre, o acordo fica aberto até o dia seguinte e leva quem fizer o maior pacote (salário do contrato inteiro mais luvas). Quem perde é avisado.' },
+      { area: 'Jogador', texto: 'Depois de se aposentar, seu jogador pode virar técnico: com a fama e o auge da carreira você escolhe um clube do seu nível e segue na carreira de treinador, com elenco, mercado, vestiário e coletivas.' },
+      { area: 'Jogador', texto: 'Novo controle "Decisões em campo" (Normal, Ativo ou Intenso): no Intenso a bola chega em você e o jogo pede até 26 decisões de lance por partida, em vez de 9.' },
+    ],
+  },
+  {
     id: '2026-10-30b',
     data: '30/10/2026',
     titulo: 'Liga entre amigos mais divertida e mais dilemas para o jogador',
