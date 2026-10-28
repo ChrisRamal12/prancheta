@@ -12,6 +12,7 @@ import { Icone, type NomeIcone } from '../ui/icones';
 import { SairCarreira } from '../ui/SairCarreira';
 import { ConviteContaNoJogo } from '../ui/RankingTecnicos';
 import { ANO_INICIAL, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
+import { suporteDisponivel, useSuporte } from '../liga/suporte';
 
 interface ItemNav {
   to: string;
@@ -75,6 +76,7 @@ export function Layout() {
   const modo = useJogo((s) => s.modo);
   const foco = useJogo((s) => s.foco);
   const apoiador = useApoio((s) => s.apoiador);
+  const respostas = useSuporte((s) => s.naoLidas);
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
   const { pathname } = useLocation();
@@ -129,6 +131,12 @@ export function Layout() {
           <Link to="/apoie" className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-semibold text-brilho transition hover:bg-lousa-3">
             💜 {apoiador ? 'Você é apoiador' : 'Apoie o jogo'}
           </Link>
+          {suporteDisponivel && (
+            <Link to="/suporte" className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm text-giz-2 transition hover:bg-lousa-3 hover:text-giz">
+              💬 Fale com a gente
+              {respostas > 0 && <span className="num rounded-full bg-canario px-1.5 text-[11px] font-bold text-lousa">{respostas}</span>}
+            </Link>
+          )}
           <LinkComunidade className="w-full rounded-[10px] px-3 py-2 text-sm text-[#25d366] transition hover:bg-lousa-3" />
           <LinkInstagram className="w-full rounded-[10px] px-3 py-2 text-sm text-giz-3 transition hover:bg-lousa-3 hover:text-giz" />
           <SairCarreira className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-giz-3 transition hover:bg-lousa-3 hover:text-tijolo" rotulo="⏻  Sair da carreira" />
@@ -205,7 +213,10 @@ export function Layout() {
             </NavLink>
           ))}
           <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} className={`flex flex-col items-center gap-1 pb-2 pt-2.5 font-placar text-[12px] font-bold uppercase tracking-wide ${menu || naSecundaria ? 'text-canario' : 'text-white/55'}`}>
-            <Icone nome="mais" />
+            <span className="relative">
+              <Icone nome="mais" />
+              {respostas > 0 && <span className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-canario ring-2 ring-lousa" aria-label="mensagem nova do suporte" />}
+            </span>
             Mais
           </button>
         </div>
@@ -219,6 +230,12 @@ export function Layout() {
             <Link to="/apoie" onClick={() => setMenu(false)} className="flex min-h-11 w-full items-center rounded-[10px] px-3 py-2 text-sm font-semibold text-brilho">
               💜 {apoiador ? 'Você é apoiador' : 'Apoie o jogo'}
             </Link>
+            {suporteDisponivel && (
+              <Link to="/suporte" onClick={() => setMenu(false)} className="flex min-h-11 w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-giz-2">
+                💬 Fale com a gente
+                {respostas > 0 && <span className="num rounded-full bg-canario px-1.5 text-[11px] font-bold text-lousa">{respostas}</span>}
+              </Link>
+            )}
             <LinkComunidade className="min-h-11 w-full rounded-[10px] px-3 py-2 text-sm text-[#25d366]" />
             <LinkInstagram className="min-h-11 w-full rounded-[10px] px-3 py-2 text-sm text-giz-2" />
             <SairCarreira className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm text-tijolo" rotulo="⏻  Sair da carreira" onSair={() => setMenu(false)} />

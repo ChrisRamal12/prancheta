@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { carregarApoio, LINK_APOIO, PIX_APOIO, SAVES_GRATIS, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
+import { carregarApoio, LINK_APOIO, PIX_APOIO, PLANOS, SAVES_GRATIS, TEMPORADAS_GRATIS, useApoio, VALOR_MINIMO } from '../liga/apoio';
+import { emailDaConta } from '../liga/suporte';
 import { sessaoAtual } from '../liga/ranking';
 import { ModalConta } from '../ui/RankingTecnicos';
 import { LinkComunidade } from '../ui/social';
@@ -20,53 +21,118 @@ const VANTAGENS: [string, string][] = [
   ['💜', 'Seu apoio paga os servidores e o tempo de desenvolvimento: novas ligas, modos e correções saem mais rápido.'],
 ];
 
-function BlocoComoApoiar() {
-  const [copiado, setCopiado] = useState(false);
+const reais = (v: number) => `R$ ${v.toLocaleString('pt-BR')}`;
+
+/** Os valores do apoio, bem à vista: plano, preço, equivalente por mês e o que vale abaixo do mínimo. */
+function Planos() {
   return (
-    <div className="space-y-3">
-      {LINK_APOIO && (
-        <a className="btn btn-primario btn-grande w-full" href={LINK_APOIO} target="_blank" rel="noopener">
-          Quero apoiar
-        </a>
-      )}
-      {PIX_APOIO && (
-        <div className="rounded-xl border border-white/10 bg-white/[.04] p-3">
-          <p className="etiqueta mb-1">Pix</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="num min-w-0 flex-1 truncate text-lg text-canario">{PIX_APOIO}</code>
-            <button
-              className="btn btn-sec"
-              onClick={() =>
-                void navigator.clipboard?.writeText(PIX_APOIO ?? '').then(
-                  () => setCopiado(true),
-                  () => {},
-                )
-              }
-            >
-              {copiado ? 'Copiado!' : 'Copiar chave'}
-            </button>
-          </div>
-        </div>
-      )}
-      <p className="text-sm text-giz-2">
-        {LINK_APOIO || PIX_APOIO ? 'Depois de apoiar, mande o comprovante com o e-mail da sua conta pela comunidade. O apoio é liberado na sua conta em até 24 horas e vale em todos os aparelhos em que você entrar.' : 'Para apoiar, fale com a gente pela comunidade: combinamos o pagamento e liberamos o apoio na sua conta.'}
-      </p>
-      <LinkComunidade className="btn btn-sec w-full" />
-    </div>
+    <section className="cartao cartao-neon p-5" aria-labelledby="titulo-planos">
+      <h2 id="titulo-planos" className="titulo-placar text-3xl">
+        Quanto apoiar
+      </h2>
+      <p className="mt-1 text-sm text-giz-2">O modo Apoiador é por tempo: escolha quantos meses quer e faça o Pix do valor correspondente.</p>
+      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {PLANOS.map((p) => (
+          <li key={p.meses} className="rounded-2xl border border-white/10 bg-white/[.05] p-4 text-center">
+            <p className="etiqueta">{p.nome} de apoio</p>
+            <p className="num mt-1 text-4xl font-black text-canario">{reais(p.valor)}</p>
+            <p className="text-xs text-giz-3">{p.meses > 1 ? `${reais(Math.round((p.valor / p.meses) * 100) / 100)} por mês` : 'por mês'}</p>
+            {p.nota && <p className="mt-2 inline-block rounded-full bg-canario-suave px-2.5 py-0.5 text-xs font-bold text-canario">{p.nota}</p>}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-giz-2">
+        <p>
+          <b className="text-giz">Outro valor?</b> Cada {reais(VALOR_MINIMO)} vale 1 mês de apoio.
+        </p>
+        <p>
+          <b className="text-giz">Menos de {reais(VALOR_MINIMO)}?</b> Qualquer Pix ajuda e a gente agradece de coração 💜, mas valores abaixo de {reais(VALOR_MINIMO)} (como R$ 0,01) contam como doação e <b className="text-giz">não liberam</b> o modo Apoiador.
+        </p>
+      </div>
+    </section>
   );
 }
 
-/** Página "Apoie o jogo": para que serve o apoio, para onde vai o dinheiro e como apoiar. */
+function Passo({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neon-escuro text-sm font-black text-white">{n}</span>
+      <div className="min-w-0 flex-1 text-sm text-giz-2">{children}</div>
+    </li>
+  );
+}
+
+/** Passo a passo do apoio (só aparece com a conta ligada): Pix com o e-mail na mensagem e o comprovante pelo chat. */
+function BlocoComoApoiar({ email }: { email: string | null }) {
+  const [copiado, setCopiado] = useState(false);
+  const nav = useNavigate();
+  return (
+    <ol className="space-y-4">
+      <Passo n={1}>
+        <p>
+          <b className="text-giz">Escolha o plano e faça o Pix.</b> No campo de mensagem do Pix, escreva o e-mail da sua conta{email ? ':' : '.'}
+        </p>
+        {email && <p className="mt-1 break-all rounded-lg bg-white/[.06] px-2.5 py-1.5 font-semibold text-canario">{email}</p>}
+        {LINK_APOIO && (
+          <a className="btn btn-primario mt-2 w-full" href={LINK_APOIO} target="_blank" rel="noopener">
+            Pagar pelo link
+          </a>
+        )}
+        {PIX_APOIO && (
+          <div className="mt-2 rounded-xl border border-white/10 bg-white/[.04] p-3">
+            <p className="etiqueta mb-1">Chave Pix</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="num min-w-0 flex-1 break-all text-lg text-canario">{PIX_APOIO}</code>
+              <button
+                className="btn btn-sec"
+                onClick={() =>
+                  void navigator.clipboard?.writeText(PIX_APOIO ?? '').then(
+                    () => setCopiado(true),
+                    () => {},
+                  )
+                }
+              >
+                {copiado ? 'Copiado!' : 'Copiar chave'}
+              </button>
+            </div>
+          </div>
+        )}
+        {!LINK_APOIO && !PIX_APOIO && <p className="mt-1 text-giz-3">A forma de pagamento ainda não foi cadastrada. Fale com a gente pelo chat abaixo.</p>}
+      </Passo>
+      <Passo n={2}>
+        <p>
+          <b className="text-giz">Mande o comprovante pelo chat.</b> A conversa já vai com o e-mail da sua conta, e é por ela que a gente responde.
+        </p>
+        <button className="btn btn-claro mt-2 w-full" onClick={() => nav('/suporte?assunto=apoio')}>
+          💬 Enviar comprovante pelo chat
+        </button>
+      </Passo>
+      <Passo n={3}>
+        <p>
+          <b className="text-giz">Pronto!</b> A gente libera em até 24 horas e o 💜 Apoiador aparece no topo do jogo, em qualquer aparelho em que você entrar.
+        </p>
+      </Passo>
+    </ol>
+  );
+}
+
+/** Página "Apoie o jogo": valores, para que serve o apoio, para onde vai o dinheiro e como apoiar. */
 export default function Apoie() {
   const nav = useNavigate();
   const { apoiador, ate } = useApoio();
   const [sessao, setSessao] = useState<{ id: string; nome: string } | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [conta, setConta] = useState(false);
   const recarregar = () => {
     void carregarApoio();
-    void sessaoAtual().then(setSessao);
+    void sessaoAtual().then(async (s) => {
+      setSessao(s);
+      setEmail(s ? await emailDaConta() : null);
+    });
   };
   useEffect(recarregar, []);
+  // quem tem apoio com validade também pode renovar
+  const mostraComoApoiar = !apoiador || !!ate;
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6">
       <button className="btn btn-fantasma" onClick={() => (window.history.state?.idx ? nav(-1) : nav('/'))}>
@@ -92,22 +158,40 @@ export default function Apoie() {
         </div>
       </section>
 
-      <section className="cartao p-5">
-        <h2 className="titulo-placar text-2xl">Para onde vai o dinheiro</h2>
-        <p className="mt-1 text-sm text-giz-2">Custos mensais aproximados dos serviços que mantêm o jogo funcionando (cobrados em dólar):</p>
-        <ul className="mt-3 divide-y divide-white/5">
-          {CUSTOS.map((c) => (
-            <li key={c.item} className="flex items-start gap-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold">{c.item}</div>
-                <div className="text-sm text-giz-3">{c.para}</div>
-              </div>
-              <span className="num shrink-0 font-bold text-canario">{c.valor}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-giz-3">Hoje parte disso roda em planos gratuitos, que têm limites e não podem ser usados em projetos que recebem dinheiro. O apoio permite passar para os planos pagos sem colocar anúncios no meio do jogo.</p>
-      </section>
+      <Planos />
+
+      {mostraComoApoiar && (
+        <section className="cartao p-5" aria-labelledby="titulo-como">
+          <h2 id="titulo-como" className="titulo-placar mb-3 text-2xl">
+            {apoiador ? 'Como renovar' : 'Como apoiar'}
+          </h2>
+          {sessao ? (
+            <>
+              <p className="mb-4 text-sm text-giz-2">
+                O apoio fica na conta <b className="text-giz">{sessao.nome || 'conectada'}</b>. Já apoiou e a gente liberou?{' '}
+                <button className="text-canario underline" onClick={recarregar}>
+                  Atualizar
+                </button>
+              </p>
+              <BlocoComoApoiar email={email} />
+            </>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-giz-2">O apoio fica guardado na sua conta (a mesma das ligas e do ranking), para valer em qualquer aparelho, e é por ela que a gente sabe quem apoiou. Entre ou crie uma conta grátis primeiro; depois a chave Pix aparece aqui.</p>
+              <button className="btn btn-primario btn-grande w-full" onClick={() => setConta(true)}>
+                Entrar ou criar conta
+              </button>
+            </div>
+          )}
+          <p className="mt-4 text-xs text-giz-3">Prefere falar antes de apoiar? Use o chat do jogo ou a comunidade.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button className="btn btn-sec" onClick={() => nav('/suporte')}>
+              💬 Fale com a gente
+            </button>
+            <LinkComunidade className="btn btn-sec" />
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="cartao p-5">
@@ -131,29 +215,23 @@ export default function Apoie() {
         </section>
       </div>
 
-      {!apoiador && (
-        <section className="cartao p-5">
-          <h2 className="titulo-placar mb-3 text-2xl">Como apoiar</h2>
-          {sessao ? (
-            <>
-              <p className="mb-3 text-sm text-giz-2">
-                O apoio fica na conta <b className="text-giz">{sessao.nome || 'conectada'}</b>. Já apoiou e liberamos?{' '}
-                <button className="text-canario underline" onClick={recarregar}>
-                  Atualizar
-                </button>
-              </p>
-              <BlocoComoApoiar />
-            </>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-giz-2">O apoio fica guardado na sua conta (a mesma das ligas e do ranking), para valer em qualquer aparelho. Entre ou crie uma conta grátis primeiro.</p>
-              <button className="btn btn-primario btn-grande w-full" onClick={() => setConta(true)}>
-                Entrar ou criar conta
-              </button>
-            </div>
-          )}
-        </section>
-      )}
+      <section className="cartao p-5">
+        <h2 className="titulo-placar text-2xl">Para onde vai o dinheiro</h2>
+        <p className="mt-1 text-sm text-giz-2">Custos mensais aproximados dos serviços que mantêm o jogo funcionando (cobrados em dólar):</p>
+        <ul className="mt-3 divide-y divide-white/5">
+          {CUSTOS.map((c) => (
+            <li key={c.item} className="flex items-start gap-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold">{c.item}</div>
+                <div className="text-sm text-giz-3">{c.para}</div>
+              </div>
+              <span className="num shrink-0 font-bold text-canario">{c.valor}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-giz-3">Hoje parte disso roda em planos gratuitos, que têm limites e não podem ser usados em projetos que recebem dinheiro. O apoio permite passar para os planos pagos sem colocar anúncios no meio do jogo.</p>
+      </section>
+
       <ModalConta aberto={conta} onFechar={() => setConta(false)} onPronto={recarregar} />
       <Avisos />
     </div>

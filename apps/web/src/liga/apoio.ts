@@ -16,6 +16,21 @@ export const TEMPORADAS_GRATIS = 3;
 export const ANO_INICIAL = 2026;
 /** Sem apoio: carreiras guardadas no aparelho. */
 export const SAVES_GRATIS = 1;
+/** Valores do apoio: o modo Apoiador vale por mês (R$ 10 por mês; 3 e 12 meses têm desconto). */
+export interface PlanoApoio {
+  meses: number;
+  valor: number;
+  nome: string;
+  /** frase curta de destaque (desconto) */
+  nota?: string;
+}
+export const PLANOS: PlanoApoio[] = [
+  { meses: 1, valor: 10, nome: '1 mês' },
+  { meses: 3, valor: 25, nome: '3 meses', nota: 'economiza R$ 5' },
+  { meses: 12, valor: 80, nome: '12 meses', nota: 'economiza R$ 40' },
+];
+/** Abaixo disso o Pix é recebido como doação (agradecemos!), mas não libera o modo Apoiador. */
+export const VALOR_MINIMO = PLANOS[0].valor;
 /** Link de pagamento e chave Pix do apoio (definidos no deploy; sem eles a página manda falar com a gente). */
 export const LINK_APOIO = (import.meta.env.VITE_APOIO_LINK as string | undefined) || null;
 export const PIX_APOIO = (import.meta.env.VITE_APOIO_PIX as string | undefined) || null;

@@ -7,6 +7,7 @@ import { Inicio } from './telas/Inicio';
 import { Carregando } from './ui/comp';
 import { usePresenca } from './liga/telemetria';
 import { carregarApoio } from './liga/apoio';
+import { useResumoSuporte } from './liga/suporte';
 import { JanelaApoio } from './ui/JanelaApoio';
 
 // estrutura do jogo e tela de novo jogo sob demanda: a tela inicial abre só com o essencial
@@ -37,6 +38,7 @@ const Ajustes = lazy(() => import('./telas/Ajustes'));
 const AdminGeral = lazy(() => import('./telas/AdminGeral'));
 const X1 = lazy(() => import('./telas/X1'));
 const Apoie = lazy(() => import('./telas/Apoie'));
+const Suporte = lazy(() => import('./telas/Suporte'));
 // leve e já usada pelo início e pelo painel (aviso de atualização): sem divisão de pacote
 import Novidades from './telas/Novidades';
 
@@ -70,6 +72,8 @@ export function App() {
   const carregado = useJogo((s) => s.carregado);
   const retomando = useRetomarSessao();
   usePresenca();
+  // respostas novas do suporte (aviso 💬 no menu e na tela inicial)
+  useResumoSuporte();
   // status de apoiador da conta (os limites do modo grátis dependem dele)
   useEffect(() => void carregarApoio(), []);
   if (retomando) return <Carregando texto="Retomando seu jogo…" />;
@@ -83,6 +87,7 @@ export function App() {
         <Route path="/novo-atleta" element={<NovoAtleta />} />
         <Route path="/ligas" element={<Ligas />} />
         <Route path="/apoie" element={<Apoie />} />
+        <Route path="/suporte" element={<Suporte />} />
         {/* uma rota só: ao criar a sala o endereço ganha o código sem desmontar a tela */}
         <Route path="/x1/:codigo?" element={<X1 />} />
         <Route path="/convite/:codigo" element={<Ligas />} />

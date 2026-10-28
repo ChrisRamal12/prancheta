@@ -11,6 +11,16 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-29a',
+    data: '29/10/2026',
+    titulo: 'Fale com a gente e valores do apoio',
+    itens: [
+      { area: 'Chat', texto: 'Agora dá para falar direto com a gente: dúvida, problema, sugestão ou comprovante de apoio. É só abrir "Fale com a gente" no menu ou na tela inicial (precisa de conta grátis). A resposta chega na mesma conversa, com um aviso 💬 quando houver novidade.' },
+      { area: 'Apoio', texto: 'A página "Apoie o jogo" mostra os valores logo no topo: R$ 10 por 1 mês, R$ 25 por 3 meses e R$ 80 por 12 meses. Pix abaixo de R$ 10 conta como doação, mas não libera o modo Apoiador.' },
+      { area: 'Passo a passo', texto: 'Ao pagar, escreva o e-mail da sua conta na mensagem do Pix e mande o comprovante pelo chat: a conversa já vai com o seu e-mail e o apoio é liberado em até 24 horas.' },
+    ],
+  },
+  {
     id: '2026-10-28c',
     data: '28/10/2026',
     titulo: 'Coletivas de verdade e o Jornal da Prancheta',

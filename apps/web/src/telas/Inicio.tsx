@@ -14,6 +14,7 @@ import { RankingTecnicos } from '../ui/RankingTecnicos';
 import { BotaoNuvem, CarreiraNaNuvem, useNuvem } from '../ui/Nuvem';
 import { Avisos } from './Layout';
 import { cabeNovaCarreira, pedirApoio, SAVES_GRATIS, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
+import { suporteDisponivel, useSuporte } from '../liga/suporte';
 import meta from '@prancheta/data/seeds/meta.json';
 
 const milhar = (n: number) => n.toLocaleString('pt-BR');
@@ -26,6 +27,7 @@ export function Inicio() {
   const arquivo = useRef<HTMLInputElement>(null);
   const nuvem = useNuvem();
   const apoiador = useApoio((s) => s.apoiador);
+  const respostas = useSuporte((s) => s.naoLidas);
   const atualizar = () => void listarSaves().then(setSaves);
   useEffect(atualizar, []);
   // com a tela já desenhada, adianta o "Novo jogo solo": dados dos jogadores e mundo de 2026 em segundo plano
@@ -50,6 +52,20 @@ export function Inicio() {
   return (
     <div className="relative flex min-h-full flex-col items-center overflow-hidden px-4 py-6 sm:py-10">
       <div className="relative z-10 flex w-full max-w-5xl flex-col items-center gap-6">
+        {respostas > 0 && (
+          <button className="flex w-full items-center gap-3 rounded-2xl border-2 border-canario bg-canario-suave p-3.5 text-left transition hover:-translate-y-0.5" onClick={() => nav('/suporte')} aria-label="Ler resposta do suporte">
+            <span className="text-2xl" aria-hidden>
+              💬
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-placar text-xl font-extrabold uppercase text-canario">
+                {respostas === 1 ? 'Você tem 1 resposta nova' : `Você tem ${respostas} respostas novas`}
+              </span>
+              <span className="block text-sm text-giz-2">O suporte da Prancheta respondeu a sua mensagem.</span>
+            </span>
+            <span className="btn btn-limao">Ler</span>
+          </button>
+        )}
         <header className="flex w-full items-center gap-3">
           <SimboloLogo tamanho={52} className="drop-shadow-[0_0_18px_rgb(124_58_237/0.6)]" />
           <span className="font-placar text-3xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">
@@ -220,6 +236,11 @@ export function Inicio() {
         <button className="btn btn-fantasma text-sm text-brilho" onClick={() => nav('/apoie')}>
           💜 Apoie o jogo
         </button>
+        {suporteDisponivel && (
+          <button className="btn btn-fantasma text-sm" onClick={() => nav('/suporte')}>
+            💬 Fale com a gente
+          </button>
+        )}
         <LinkInstagram className="btn btn-fantasma text-sm" />
         <LinkComunidade className="btn btn-fantasma text-sm" />
         <input

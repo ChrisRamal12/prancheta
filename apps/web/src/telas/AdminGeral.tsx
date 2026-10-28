@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fmtDate } from '@prancheta/engine';
 import { adminLigas, adminResumo, adminSolo, adminUsuario, adminUsuarios, apagarLiga, limparContasTeste, redefinirSenha, souSuperadmin, type CarreiraSolo, type FichaUsuario, type LigaAdmin, type Resumo, type UsuarioAdmin } from '../liga/admin';
 import { textoAgenda } from '../liga/sync';
 import { adminApoiadores, liberarApoiador, removerApoiador, type Apoiador } from '../liga/admin';
+import { atualizarResumo, useSuporte } from '../liga/suporte';
+import { Mensagens } from './AdminSuporte';
 import { Cartao, Carregando, Confirmar, Modal, Vazio } from '../ui/comp';
 import { Escudo } from '../ui/assets';
 import { useJogo } from '../store';
@@ -118,7 +120,9 @@ export default function AdminGeral() {
   const [ligas, setLigas] = useState<LigaAdmin[] | null>(null);
   const [solos, setSolos] = useState<CarreiraSolo[] | null>(null);
   const [verApagadas, setVerApagadas] = useState(false);
-  const [aba, setAba] = useState<'usuarios' | 'ligas' | 'solo'>('usuarios');
+  const [aba, setAba] = useState<'usuarios' | 'ligas' | 'solo' | 'mensagens'>('usuarios');
+  const novasMensagens = useSuporte((s) => s.admin ?? 0);
+  const abas = useRef<HTMLDivElement>(null);
   const [verTeste, setVerTeste] = useState(false);
   const [busca, setBusca] = useState('');
   const [filtroLiga, setFiltroLiga] = useState<'todas' | 'online' | 'offline'>('todas');
@@ -185,6 +189,24 @@ export default function AdminGeral() {
         </button>
       </div>
       <Avisos />
+      {novasMensagens > 0 && aba !== 'mensagens' && (
+        <button
+          className="flex w-full items-center gap-3 rounded-2xl border-2 border-canario bg-canario-suave p-3 text-left"
+          onClick={() => {
+            setAba('mensagens');
+            // as abas ficam no fim da página: leva a tela até elas
+            setTimeout(() => abas.current?.scrollIntoView({ block: 'start' }), 50);
+          }}
+        >
+          <span className="text-2xl" aria-hidden>
+            💬
+          </span>
+          <span className="min-w-0 flex-1 font-placar text-lg font-extrabold uppercase text-canario">
+            {novasMensagens === 1 ? '1 conversa com mensagem nova' : `${novasMensagens} conversas com mensagem nova`}
+          </span>
+          <span className="btn btn-limao">Abrir</span>
+        </button>
+      )}
       <h1 className="titulo-placar text-4xl text-canario">Admin geral</h1>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -220,13 +242,14 @@ export default function AdminGeral() {
         <p className="mt-2 text-xs text-giz-3">Cada navegador conta uma vez por dia, com ou sem conta (o modo solo também). O progresso solo fica no aparelho; o resumo de cada carreira aparece na aba “Carreiras solo”.</p>
       </Cartao>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto" role="tablist">
+      <div ref={abas} className="flex scroll-mt-4 flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto" role="tablist">
           {(
             [
               ['usuarios', `Usuários (${(usuarios ?? []).filter((u) => verTeste || !u.teste).length})`],
               ['ligas', `Ligas (${reais.length})`],
               ['solo', `Carreiras solo (${solosAtivos.length})`],
+              ['mensagens', `💬 Mensagens${novasMensagens ? ` (${novasMensagens} nova${novasMensagens === 1 ? '' : 's'})` : ''}`],
             ] as const
           ).map(([v, t]) => (
             <button key={v} role="tab" aria-selected={aba === v} className={`btn whitespace-normal px-2 py-1.5 text-xs leading-tight sm:px-3 sm:text-sm ${aba === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setAba(v)}>
@@ -234,13 +257,19 @@ export default function AdminGeral() {
             </button>
           ))}
         </div>
-        <input className="campo-input w-full min-w-0 sm:w-auto sm:flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, e-mail, IP, liga, clube" aria-label="Buscar" />
-        <label className="flex items-center gap-1.5 text-xs text-giz-2">
-          <input type="checkbox" checked={verTeste} onChange={(e) => setVerTeste(e.target.checked)} /> mostrar contas de teste
-        </label>
+        {aba !== 'mensagens' && (
+          <>
+            <input className="campo-input w-full min-w-0 sm:w-auto sm:flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, e-mail, IP, liga, clube" aria-label="Buscar" />
+            <label className="flex items-center gap-1.5 text-xs text-giz-2">
+              <input type="checkbox" checked={verTeste} onChange={(e) => setVerTeste(e.target.checked)} /> mostrar contas de teste
+            </label>
+          </>
+        )}
       </div>
 
-      {aba === 'solo' ? (
+      {aba === 'mensagens' ? (
+        <Mensagens onAtualizou={() => void atualizarResumo()} />
+      ) : aba === 'solo' ? (
         <Cartao
           titulo="Carreiras solo"
           acao={
