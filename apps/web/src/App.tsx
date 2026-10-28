@@ -39,6 +39,7 @@ const AdminGeral = lazy(() => import('./telas/AdminGeral'));
 const X1 = lazy(() => import('./telas/X1'));
 const Apoie = lazy(() => import('./telas/Apoie'));
 const Suporte = lazy(() => import('./telas/Suporte'));
+const RankingPagina = lazy(() => import('./telas/RankingPagina'));
 // leve e já usada pelo início e pelo painel (aviso de atualização): sem divisão de pacote
 import Novidades from './telas/Novidades';
 
@@ -88,6 +89,7 @@ export function App() {
         <Route path="/ligas" element={<Ligas />} />
         <Route path="/apoie" element={<Apoie />} />
         <Route path="/suporte" element={<Suporte />} />
+        <Route path="/ranking" element={<RankingPagina />} />
         {/* uma rota só: ao criar a sala o endereço ganha o código sem desmontar a tela */}
         <Route path="/x1/:codigo?" element={<X1 />} />
         <Route path="/convite/:codigo" element={<Ligas />} />

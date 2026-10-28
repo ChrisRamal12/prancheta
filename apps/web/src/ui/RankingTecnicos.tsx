@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { buscarRanking, buscarRankingPontos, criarContaOuEntrar, marcarConvite, podeConvidar, rankingDisponivel, sessaoAtual, type Ranking, type RankingPontos, type Recorte } from '../liga/ranking';
 import { useJogo } from '../store';
 import { Escudo } from './assets';
@@ -12,37 +13,61 @@ const RECORTES: { id: Recorte; nome: string; desc: string }[] = [
   { id: 'carreira', nome: 'Carreira', desc: 'pontos da melhor carreira inteira' },
 ];
 
-/** Lista do ranking por pontos (cada jogo vale pontos: vitória 3, empate 1, bônus por zebra, goleada, jogo continental e títulos). */
+/** Lista do ranking por pontos: pódio com os 3 primeiros e os demais em lista (cada jogo vale pontos; veja /ranking). */
 function ListaPontos({ dados, todos }: { dados: RankingPontos; todos: boolean }) {
   const lista = todos ? dados.top : dados.top.slice(0, 10);
   if (!lista.length) return <p className="py-6 text-center text-sm text-giz-2">Ninguém pontuou neste período ainda. Crie uma conta, jogue e seja o primeiro!</p>;
+  const podio = lista.length >= 3 ? lista.slice(0, 3) : [];
+  const resto = podio.length ? lista.slice(3) : lista;
+  // ordem visual do pódio: 2º, 1º e 3º
+  const ordem = podio.length ? [podio[1], podio[0], podio[2]] : [];
   return (
-    <ol className="divide-y divide-white/5">
-      {lista.map((l) => (
-        <li key={l.pos} className={`flex items-center gap-3 py-2 ${l.eu ? 'rounded-lg bg-neon-suave px-2' : ''}`}>
-          <span className="num w-8 shrink-0 text-center text-lg font-bold text-giz-2">{MEDALHA[l.pos - 1] ?? `${l.pos}º`}</span>
-          {l.clube && <Escudo id={l.clube} cores={['#2a1a48', '#ffffff']} sigla={(l.clube_nome ?? '?').slice(0, 3).toUpperCase()} tamanho={28} />}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">
-              {l.nome}
-              {l.eu && <span className="text-canario"> (você)</span>}
+    <>
+      {podio.length > 0 && (
+        <ol className="mb-3 grid grid-cols-3 items-end gap-2" aria-label="Pódio">
+          {ordem.map((l) => (
+            <li key={l.pos} className={`rounded-2xl border bg-white/[.06] px-2 pb-3 text-center ${l.pos === 1 ? 'border-ouro/70 pt-5 shadow-[0_0_24px_rgb(255_207_74/0.25)]' : 'border-white/10 pt-3'} ${l.eu ? 'ring-2 ring-canario' : ''}`}>
+              <span className={l.pos === 1 ? 'text-4xl' : 'text-3xl'} aria-hidden>
+                {MEDALHA[l.pos - 1]}
+              </span>
+              <span className="mt-1 block truncate text-sm font-semibold">
+                {l.nome}
+                {l.eu ? ' (você)' : ''}
+              </span>
+              <span className="block truncate text-[11px] text-giz-3">{l.clube_nome ?? '—'}</span>
+              <span className={`num mt-1 block font-black text-canario ${l.pos === 1 ? 'text-3xl' : 'text-2xl'}`}>{l.pontos}</span>
+              <span className="block text-[10px] uppercase tracking-wider text-giz-3">pontos</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <ol className="divide-y divide-white/5">
+        {resto.map((l) => (
+          <li key={l.pos} className={`flex items-center gap-3 py-2 ${l.eu ? 'rounded-lg bg-neon-suave px-2' : ''}`}>
+            <span className="num w-8 shrink-0 text-center text-lg font-bold text-giz-2">{MEDALHA[l.pos - 1] ?? `${l.pos}º`}</span>
+            {l.clube && <Escudo id={l.clube} cores={['#2a1a48', '#ffffff']} sigla={(l.clube_nome ?? '?').slice(0, 3).toUpperCase()} tamanho={28} />}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">
+                {l.nome}
+                {l.eu && <span className="text-canario"> (você)</span>}
+              </span>
+              <span className="block truncate text-xs text-giz-3">
+                {l.clube_nome ?? '—'} · {l.ano ?? 2026}
+              </span>
             </span>
-            <span className="block truncate text-xs text-giz-3">
-              {l.clube_nome ?? '—'} · {l.ano ?? 2026}
+            <span className="hidden text-right text-xs text-giz-3 sm:block">
+              {l.v}V {l.e}E {l.d}D
+              <br />
+              {l.titulos ? `${l.titulos} título${l.titulos === 1 ? '' : 's'}` : `${l.jogos} jogos`}
             </span>
-          </span>
-          <span className="hidden text-right text-xs text-giz-3 sm:block">
-            {l.v}V {l.e}E {l.d}D
-            <br />
-            {l.titulos ? `${l.titulos} título${l.titulos === 1 ? '' : 's'}` : `${l.jogos} jogos`}
-          </span>
-          <span className="w-14 shrink-0 text-right">
-            <span className="num block text-lg font-bold text-canario">{l.pontos}</span>
-            <span className="block text-[10px] text-giz-3">pontos</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+            <span className="w-14 shrink-0 text-right">
+              <span className="num block text-lg font-bold text-canario">{l.pontos}</span>
+              <span className="block text-[10px] text-giz-3">pontos</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -58,9 +83,10 @@ function usarRanking() {
 }
 
 /** Ranking de técnicos da tela inicial: top 10 (abre até 50) e convite para criar conta. */
-export function RankingTecnicos() {
+export function RankingTecnicos({ completo = false }: { completo?: boolean }) {
+  const nav = useNavigate();
   const { ranking, sessao, recarregar } = usarRanking();
-  const [todos, setTodos] = useState(false);
+  const [todos, setTodos] = useState(completo);
   const [conta, setConta] = useState(false);
   const [recorte, setRecorte] = useState<Recorte>('semana');
   // undefined = carregando; null = servidor sem o ranking por jogo (mostra o por reputação)
@@ -93,10 +119,10 @@ export function RankingTecnicos() {
   const minhaPos = pontos ? pontos.minha?.pos : ranking.minha?.pos;
   const possivelPos = pontos ? pontos.possivel?.pos : ranking.possivel?.pos;
   return (
-    <section className="cartao w-full max-w-3xl p-4 sm:p-5" aria-labelledby="titulo-ranking">
+    <section className={`cartao cartao-neon w-full p-4 sm:p-5 ${completo ? '' : 'max-w-3xl'}`} aria-labelledby="titulo-ranking">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="titulo-ranking" className="titulo-placar text-2xl text-giz sm:text-3xl">
+          <h2 id="titulo-ranking" className="titulo-placar text-3xl text-giz sm:text-4xl">
             🏆 Ranking de técnicos
           </h2>
           <p className="text-xs text-giz-3">
@@ -127,6 +153,16 @@ export function RankingTecnicos() {
         <button onClick={() => setConta(true)} className="mb-3 w-full rounded-xl border border-canario/50 bg-canario-suave p-3 text-left text-sm transition hover:border-canario">
           {porPontos ? 'Você' : <>Sua carreira com o <b>{ranking.possivel?.clube_nome ?? 'seu clube'}</b></>} ficaria em <b className="text-canario">{possivelPos}º lugar</b>. Crie uma conta grátis para aparecer com o seu nome ›
         </button>
+      )}
+      {sessao && porPontos && !minhaPos && (
+        <p className="mb-3 rounded-xl border border-white/10 bg-white/[.05] p-3 text-sm text-giz-2">
+          Você ainda não pontuou neste período. Jogue com esta conta: os jogos entram no ranking quando o jogo salva (a cada dia avançado ou partida), e a lista atualiza em até 1 minuto.{' '}
+          {!completo && (
+            <button className="text-canario underline" onClick={() => nav('/ranking')}>
+              Como funciona
+            </button>
+          )}
+        </p>
       )}
       {pontos ? (
         <ListaPontos dados={pontos} todos={todos} />
@@ -164,6 +200,11 @@ export function RankingTecnicos() {
       {total > 10 && (
         <button className="btn btn-fantasma mt-2 w-full text-sm" onClick={() => setTodos(!todos)}>
           {todos ? 'Mostrar só o top 10' : `Ver o top ${total}`}
+        </button>
+      )}
+      {!completo && (
+        <button className="btn btn-sec mt-3 w-full" onClick={() => nav('/ranking')}>
+          Ver ranking completo e como pontua ›
         </button>
       )}
       <ModalConta aberto={conta} onFechar={() => setConta(false)} possivel={ranking.possivel ?? null} onPronto={recarregar} />

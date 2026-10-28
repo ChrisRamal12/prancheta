@@ -173,3 +173,55 @@ test('ranking por pontos: abas de semana, temporada e carreira', async ({ page }
   await page.screenshot({ path: 'e2e/capturas/ranking-pontos.png' });
   expect(erros, erros.join('\n')).toEqual([]);
 });
+
+test('ranking e apoio em destaque: atalhos no topo, valores, pódio e página do ranking (celular)', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  const erros = await prepararPagina(page);
+  await page.route('**/rest/v1/rpc/ranking_pontos', async (r) => {
+    const recorte = (r.request().postDataJSON() as { p_recorte: string }).p_recorte;
+    await r.fulfill({ json: pontosDe(recorte) });
+  });
+  await page.addInitScript(() => localStorage.setItem('prancheta-convite-conta', String(Date.now())));
+  const semEstouro = async () => {
+    const m = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const el of document.querySelectorAll('body *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.right > window.innerWidth + 1 && getComputedStyle(el).position !== 'fixed') out.push(`${el.tagName}.${String(el.className).slice(0, 50)} → ${Math.round(r.right)}px`);
+      }
+      return { largura: document.documentElement.scrollWidth, out: out.slice(0, 8) };
+    });
+    expect(m.out, m.out.join('\n')).toEqual([]);
+    expect(m.largura).toBeLessThanOrEqual(390);
+  };
+  await page.goto('/');
+  // atalhos no topo e o cartão de apoio com os valores, logo abaixo do destaque
+  const atalhos = page.getByLabel('Atalhos');
+  await expect(atalhos).toContainText('Ranking', { timeout: 60_000 });
+  await expect(atalhos).toContainText('Apoie');
+  const apoie = page.getByRole('region', { name: 'Apoie o jogo' });
+  await expect(apoie).toContainText('R$ 10');
+  await expect(apoie).toContainText('R$ 25');
+  await expect(apoie).toContainText('R$ 80');
+  await expect(apoie.getByRole('button', { name: /Quero apoiar/ })).toBeVisible();
+  // ranking com pódio
+  const secao = page.getByRole('region', { name: /Ranking de técnicos/ });
+  await expect(secao.getByLabel('Pódio').locator('li')).toHaveCount(3);
+  await expect(secao.getByLabel('Pódio')).toContainText('semana 1');
+  await semEstouro();
+  await page.screenshot({ path: 'e2e/capturas/inicio-destaque.png', fullPage: false });
+  await secao.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'e2e/capturas/ranking-podio.png' });
+
+  // página própria do ranking
+  await atalhos.getByRole('button', { name: /Ranking/ }).click();
+  await expect(page.getByRole('heading', { name: /Ranking de/, level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Como pontua' })).toContainText('Vitória');
+  await expect(page.getByRole('region', { name: 'Minha carreira não aparece' })).toContainText('Precisa estar com a conta');
+  await expect(page.getByRole('region', { name: /Ranking de técnicos/ }).locator('li')).not.toHaveCount(0);
+  await semEstouro();
+  await page.screenshot({ path: 'e2e/capturas/ranking-pagina.png', fullPage: true });
+  expect(erros, erros.join('\n')).toEqual([]);
+  await ctx.close();
+});

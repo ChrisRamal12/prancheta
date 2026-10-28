@@ -76,44 +76,69 @@ export interface ResumoSolo {
 }
 
 const ultimoEnvio = new Map<string, number>();
+/** carreiras cujo resumo já chegou ao servidor nesta sessão (os jogos do ranking só entram depois dele) */
+const registradas = new Set<string>();
 
 /**
  * Resumo da carreira solo para o admin geral (o save continua só no aparelho).
- * No máximo um envio a cada 5 minutos por carreira; erros são ignorados (não atrapalham o jogo).
+ * O resumo vai no máximo a cada 5 minutos por carreira, mas `depois` (os jogos do ranking) roda a cada
+ * salvamento: quem joga e abre o ranking logo em seguida já aparece. Erros são ignorados (não atrapalham o jogo).
  */
 export function reportarSolo(slot: string, dados: ResumoSolo, forcar = false, depois?: () => Promise<void>): void {
   if (!configurado || robo()) return;
   const agora = Date.now();
-  if (!forcar && agora - (ultimoEnvio.get(slot) ?? 0) < 5 * 60_000) return;
+  if (!forcar && agora - (ultimoEnvio.get(slot) ?? 0) < 5 * 60_000) {
+    // o resumo já foi enviado há pouco: os jogos novos não esperam
+    if (depois && registradas.has(slot)) void depois().then(() => {}, () => {});
+    return;
+  }
   ultimoEnvio.set(slot, agora);
   void cliente()
     .then((sb) => sb?.rpc('reportar_solo', { p_visitante: visitante(), p_slot: slot, p_dados: dados }))
     // o ranking por jogo só aceita lançamentos de carreira já registrada: vai depois do resumo
-    .then(() => depois?.())
+    .then(() => {
+      if (!dados.apagada) registradas.add(slot);
+      return depois?.();
+    })
     .then(
       () => {},
       () => {},
     );
 }
 
-/** Lançamentos do ranking por jogo (migração 0010). Só os novos desde o último envio desta carreira; o servidor ignora repetidos. */
-export async function reportarJogos(slot: string, jogos: { id: string; dia: number }[]): Promise<void> {
-  const chave = `prancheta-ranking-enviado-${slot}`;
-  let desde = -1;
+const emVoo = new Set<string>();
+
+function lerEnviados(slot: string): Set<string> {
   try {
-    desde = Number(localStorage.getItem(chave) ?? -1);
+    return new Set(JSON.parse(localStorage.getItem(`prancheta-ranking-ids-${slot}`) ?? '[]') as string[]);
   } catch {
-    /* sem armazenamento: manda tudo (o servidor deduplica) */
+    return new Set();
   }
-  // títulos são lançados com o dia do último jogo da competição: reenvia uma folga de 7 dias
-  const novos = jogos.filter((j) => j.dia >= desde - 7).slice(-120);
+}
+
+/**
+ * Lançamentos do ranking por jogo (migração 0010): só os que ainda não foram enviados desta carreira.
+ * O que já foi fica guardado por id (jogo a jogo); o servidor ignora repetidos, então reenviar nunca duplica.
+ */
+export async function reportarJogos(slot: string, jogos: { id: string; dia: number }[]): Promise<void> {
+  if (emVoo.has(slot)) return;
+  const enviados = lerEnviados(slot);
+  const novos = jogos.filter((j) => !enviados.has(j.id)).slice(-120);
   if (!novos.length) return;
-  const sb = await cliente();
-  const { error } = (await sb?.rpc('reportar_jogos', { p_visitante: visitante(), p_slot: slot, p_jogos: novos })) ?? { error: null };
-  if (error) return; // migração ainda não aplicada ou sem rede: tenta de novo no próximo envio
+  emVoo.add(slot);
   try {
-    localStorage.setItem(chave, String(Math.max(...novos.map((j) => j.dia))));
-  } catch {
-    /* idem */
+    const sb = await cliente();
+    const { error } = (await sb?.rpc('reportar_jogos', { p_visitante: visitante(), p_slot: slot, p_jogos: novos })) ?? { error: null };
+    if (error) return; // migração ainda não aplicada ou sem rede: tenta de novo no próximo salvamento
+    // guarda só o que ainda existe no mundo (jogos de temporadas antigas saem da lista e não precisam ficar aqui)
+    const atuais = new Set(jogos.map((j) => j.id));
+    const guardar = [...enviados, ...novos.map((j) => j.id)].filter((id) => atuais.has(id));
+    try {
+      localStorage.setItem(`prancheta-ranking-ids-${slot}`, JSON.stringify(guardar));
+    } catch {
+      /* sem armazenamento: o servidor deduplica no próximo envio */
+    }
+  } finally {
+    emVoo.delete(slot);
   }
 }

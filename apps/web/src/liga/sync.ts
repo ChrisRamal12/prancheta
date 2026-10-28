@@ -187,7 +187,7 @@ async function enviarSnapshot(turno: number): Promise<void> {
   // o mundo local pode ter avançado ou a liga pode ter sido fechada enquanto esperávamos
   if (!r || liga?.id !== id || turnoLocal !== turno) return;
   const caminho = `${id}/t${(turno / INTERVALO_SNAPSHOT) % 3}.json.gz`;
-  const up = await sb.storage.from('snapshots').upload(caminho, r.blob, { upsert: true, contentType: 'application/gzip' });
+  const up = await sb.storage.from('snapshots').upload(caminho, new Blob([r.blob], { type: 'application/gzip' }), { upsert: true, contentType: 'application/gzip' });
   if (up.error) return;
   const hash = (await motor.hash()) ?? '';
   await sb.from('snapshots').upsert({ league_id: id, turno, caminho, hash, dia: r.dia, criado_por: userId });

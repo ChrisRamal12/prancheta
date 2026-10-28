@@ -27,7 +27,9 @@ function arquivoDoUpload(corpo: Buffer, tipo: string): Buffer {
   const fronteira = /boundary=(.+)$/.exec(tipo)?.[1];
   if (!fronteira) return corpo;
   const partes = corpo.toString('latin1').split(`--${fronteira}`);
-  const arquivo = partes.find((p) => /filename=/.test(p) || /application\/gzip/.test(p)) ?? '';
+  const arquivo = partes.find((p) => /filename=/.test(p) || /application\/(gzip|octet-stream)/.test(p)) ?? '';
+  // o bucket "saves" só aceita gzip: o Storage de verdade recusa outro tipo (foi o erro de octet-stream no celular)
+  expect(/content-type: application\/gzip/i.test(arquivo.split('\r\n\r\n')[0]), 'o arquivo precisa ir como application/gzip').toBe(true);
   const inicio = arquivo.indexOf('\r\n\r\n') + 4;
   return Buffer.from(arquivo.slice(inicio, arquivo.length - 2), 'latin1');
 }

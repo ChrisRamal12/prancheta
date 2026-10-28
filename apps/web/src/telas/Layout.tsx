@@ -128,7 +128,10 @@ export function Layout() {
           ))}
         </nav>
         <div className="mt-auto space-y-0.5 pt-4">
-          <Link to="/apoie" className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-semibold text-brilho transition hover:bg-lousa-3">
+          <Link to="/ranking" className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-semibold text-ouro transition hover:bg-lousa-3">
+            🏆 Ranking de técnicos
+          </Link>
+          <Link to="/apoie" className={`flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-semibold transition ${apoiador ? 'text-brilho hover:bg-lousa-3' : 'bg-neon-escuro text-white shadow-[0_0_18px_rgb(124_58_237/0.55)] hover:bg-neon'}`}>
             💜 {apoiador ? 'Você é apoiador' : 'Apoie o jogo'}
           </Link>
           {suporteDisponivel && (
@@ -227,7 +230,10 @@ export function Layout() {
             {secundarios.map((i) => (
               <LinkNav key={i.to} i={i} onClick={() => setMenu(false)} />
             ))}
-            <Link to="/apoie" onClick={() => setMenu(false)} className="flex min-h-11 w-full items-center rounded-[10px] px-3 py-2 text-sm font-semibold text-brilho">
+            <Link to="/ranking" onClick={() => setMenu(false)} className="flex min-h-11 w-full items-center rounded-[10px] px-3 py-2 text-sm font-semibold text-ouro">
+              🏆 Ranking de técnicos
+            </Link>
+            <Link to="/apoie" onClick={() => setMenu(false)} className={`flex min-h-11 w-full items-center rounded-[10px] px-3 py-2 text-sm font-semibold ${apoiador ? 'text-brilho' : 'bg-neon-escuro text-white'}`}>
               💜 {apoiador ? 'Você é apoiador' : 'Apoie o jogo'}
             </Link>
             {suporteDisponivel && (

@@ -11,6 +11,17 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-29b',
+    data: '29/10/2026',
+    titulo: 'Ranking e apoio em destaque, e duas correções',
+    itens: [
+      { area: 'Ranking', texto: 'O ranking ganhou pódio para os 3 primeiros, uma página própria (🏆 Ranking, no topo da tela inicial e no menu do jogo) e a explicação de como se pontua e do que fazer se a sua carreira não aparecer.' },
+      { area: 'Pontos', texto: 'Corrigido: os jogos da carreira só chegavam ao ranking depois de uns 5 minutos de jogo. Agora entram a cada salvamento (a cada dia avançado ou partida jogada).' },
+      { area: 'Nuvem', texto: 'Corrigido o erro "mime type application/octet-stream is not supported" ao salvar a carreira na conta (☁).' },
+      { area: 'Apoie', texto: 'O convite para apoiar ficou maior e logo abaixo do destaque da tela inicial, já com os valores, e o menu do jogo destaca o botão "Apoie o jogo".' },
+    ],
+  },
+  {
     id: '2026-10-29a',
     data: '29/10/2026',
     titulo: 'Fale com a gente e valores do apoio',

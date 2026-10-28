@@ -13,7 +13,7 @@ import { ConviteComunidade, LinkComunidade, LinkInstagram } from '../ui/social';
 import { RankingTecnicos } from '../ui/RankingTecnicos';
 import { BotaoNuvem, CarreiraNaNuvem, useNuvem } from '../ui/Nuvem';
 import { Avisos } from './Layout';
-import { cabeNovaCarreira, pedirApoio, SAVES_GRATIS, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
+import { cabeNovaCarreira, pedirApoio, PLANOS, SAVES_GRATIS, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
 import { suporteDisponivel, useSuporte } from '../liga/suporte';
 import meta from '@prancheta/data/seeds/meta.json';
 
@@ -66,11 +66,21 @@ export function Inicio() {
             <span className="btn btn-limao">Ler</span>
           </button>
         )}
-        <header className="flex w-full items-center gap-3">
-          <SimboloLogo tamanho={52} className="drop-shadow-[0_0_18px_rgb(124_58_237/0.6)]" />
+        <header className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
+          <SimboloLogo tamanho={44} className="drop-shadow-[0_0_18px_rgb(124_58_237/0.6)]" />
           <span className="font-placar text-3xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">
             Pranch<span className="text-neon-claro">eta</span>
           </span>
+          <nav className="ml-auto flex items-center gap-1.5" aria-label="Atalhos">
+            <button className="btn btn-sec px-3 py-1.5 text-sm" onClick={() => nav('/ranking')}>
+              🏆 Ranking
+            </button>
+            {!apoiador && (
+              <button className="btn btn-primario px-3 py-1.5 text-sm" onClick={() => nav('/apoie')}>
+                💜 Apoie
+              </button>
+            )}
+          </nav>
         </header>
         <section className="relative w-full overflow-hidden rounded-3xl border-2 border-white/10 bg-lousa-2 shadow-[0_10px_30px_rgb(0_0_0/0.45)]" aria-labelledby="hero-titulo">
           {/* campo tático em perspectiva + brilho neon, desenhados em SVG/CSS */}
@@ -125,6 +135,29 @@ export function Inicio() {
             </div>
           </div>
         </section>
+        {!apoiador && (
+          <section className="relative w-full overflow-hidden rounded-3xl border-2 border-neon-claro/60 bg-gradient-to-br from-neon-escuro/60 via-neon-suave to-lousa-2 p-5 shadow-[0_0_36px_rgb(124_58_237/0.4)] sm:p-6" aria-label="Apoie o jogo">
+            <div className="relative max-w-2xl">
+              <p className="pilula">💜 Jogo independente e brasileiro</p>
+              <h2 className="titulo-hero mt-2 text-4xl sm:text-5xl">
+                Ajude a Prancheta a <span className="text-canario">continuar no ar</span>
+              </h2>
+              <p className="mt-2 text-sm text-white/85 sm:text-base">
+                O jogo é grátis, mas os servidores custam todo mês. No modo grátis a carreira vai até {TEMPORADAS_GRATIS} temporadas e cabe {SAVES_GRATIS} carreira neste aparelho. <b className="text-white">Apoiadores pagam a infraestrutura e jogam sem limites.</b>
+              </p>
+              <ul className="mt-3 flex flex-wrap gap-2" aria-label="Valores do apoio">
+                {PLANOS.map((p) => (
+                  <li key={p.meses} className="rounded-full bg-black/30 px-3 py-1 text-sm ring-1 ring-white/15">
+                    <b className="num text-canario">R$ {p.valor}</b> <span className="text-giz-2">· {p.nome}</span>
+                  </li>
+                ))}
+              </ul>
+              <button className="btn btn-limao btn-grande mt-4" onClick={() => nav('/apoie')}>
+                💜 Quero apoiar
+              </button>
+            </div>
+          </section>
+        )}
         <CarreiraNaNuvem saves={saves} nuvem={nuvem} onContinuar={continuar} />
         {/* carreira mais recente em destaque: quem volta ao site acha o jogo salvo na hora */}
         {saves[0] && (
@@ -177,19 +210,6 @@ export function Inicio() {
             <span className="btn btn-sec mt-auto">Jogar X1</span>
           </button>
         </div>
-        {!apoiador && (
-          <section className="flex w-full flex-wrap items-center gap-3 rounded-2xl border border-neon-claro/40 bg-neon-suave/60 p-4" aria-label="Apoie o jogo">
-            <span className="text-2xl" aria-hidden>
-              💜
-            </span>
-            <p className="min-w-0 flex-1 text-sm text-giz-2">
-              <b className="text-giz">O jogo é grátis e independente.</b> No modo grátis a carreira vai até {TEMPORADAS_GRATIS} temporadas e cabe {SAVES_GRATIS} carreira neste aparelho. Apoiadores ajudam a pagar os servidores e jogam sem limites.
-            </p>
-            <button className="btn btn-sec" onClick={() => nav('/apoie')}>
-              Como apoiar
-            </button>
-          </section>
-        )}
         <RankingTecnicos />
         <AvisoNavegadorDeApp />
         <AvisoNovidade />

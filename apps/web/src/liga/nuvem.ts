@@ -76,7 +76,10 @@ export async function enviarParaNuvem(slot: string): Promise<void> {
     const info = await get<SlotInfo>(`slot:${slot}`);
     if (!blob || !info) throw new Error('Save não encontrado neste aparelho.');
     const sb = (await cliente())!;
-    const up = await sb.storage.from(BUCKET).upload(`${uid}/${ARQUIVO}`, blob, { upsert: true, contentType: 'application/gzip' });
+    // o save sai do worker sem tipo (Blob vazio) e o supabase-js usa o tipo do próprio Blob: sem isto o Storage recebe
+    // application/octet-stream e recusa (o bucket só aceita gzip)
+    const arquivo = new Blob([blob], { type: 'application/gzip' });
+    const up = await sb.storage.from(BUCKET).upload(`${uid}/${ARQUIVO}`, arquivo, { upsert: true, contentType: 'application/gzip' });
     if (up.error) throw new Error(`Não foi possível enviar o save: ${up.error.message}`);
     const { error } = await sb.from('saves_nuvem').upsert({
       user_id: uid,
