@@ -1,0 +1,6 @@
+Hinos dos clubes
+
+Coloque aqui um arquivo MP3 por clube, com o id do clube no nome (por exemplo: flamengo.mp3).
+Quando o arquivo existe, ele toca na saida de bola (os primeiros segundos, com fade).
+Sem o arquivo, o jogo toca uma marcha gerada, diferente para cada clube.
+Use somente audio que voce tem licenca para distribuir: os hinos oficiais tem direitos autorais.

@@ -358,7 +358,7 @@ function lesoesTreino(w: WorldState, rng: ReturnType<typeof rngFor>): void {
       if (rng.chance(chanceLesaoTreino(p.cond, c.est.medico, risco))) {
         p.lesao = gerarLesao(rng, c.est.medico, true);
         const hs = humanosDoTime(w, c.id);
-        if (hs.length && p.lesao.dias >= 7) noticia(w, 'lesao', `${p.apelido} se lesiona no treino`, `${p.lesao.tipo}: cerca de ${p.lesao.dias} dias fora.`, { humanos: hs });
+        if (hs.length && p.lesao.dias >= 7) noticia(w, 'lesao', `${p.apelido} se lesiona no treino`, `${p.lesao.tipo}: cerca de ${p.lesao.dias} dias fora.`, { humanos: hs, jogador: p.id });
       }
     }
   }

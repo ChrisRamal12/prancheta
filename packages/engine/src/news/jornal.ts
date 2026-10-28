@@ -86,7 +86,7 @@ function publicar(w: WorldState, c: Club, pauta: Pauta, chave: string, p?: Playe
     if (pauta.forma) p.forma = clamp(p.forma + pauta.forma, 0, 100);
   }
   // humanos: [] = só na aba "Todo o mundo"; do meu clube = também em "Para mim"
-  noticia(w, 'polemica', pauta.titulo, pauta.texto, { times: [c.id], humanos: humanosDoTime(w, c.id), pauta: chave });
+  noticia(w, 'polemica', pauta.titulo, pauta.texto, { times: [c.id], humanos: humanosDoTime(w, c.id), pauta: chave, jogador: p?.id });
 }
 
 /** Todo dia: uma pauta do mundo (às vezes) e, com chance menor, uma sobre o clube de cada técnico humano. */
@@ -120,5 +120,5 @@ export function noticiaHatTrick(w: WorldState, jogador: string, gols: number, ti
   const p = w.players[jogador];
   const c = w.clubs[time];
   if (!p || !c) return;
-  noticia(w, 'polemica', `${p.apelido} faz ${gols} e já pede música no Fantástico`, `Depois dos ${gols} gols pelo ${c.curto}, ${p.apelido} levou a bola do jogo para casa e avisou que vai dormir abraçado com ela.`, { times: [time], humanos: humanosDoTime(w, time) });
+  noticia(w, 'polemica', `${p.apelido} faz ${gols} e já pede música no Fantástico`, `Depois dos ${gols} gols pelo ${c.curto}, ${p.apelido} levou a bola do jogo para casa e avisou que vai dormir abraçado com ela.`, { times: [time], humanos: humanosDoTime(w, time), jogador: p.id });
 }

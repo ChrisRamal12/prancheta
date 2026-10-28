@@ -4,7 +4,7 @@ export type Destaque = 'gol' | 'cartao' | 'chance' | 'info';
 export interface LinhaNarrada {
   txt: string;
   destaque?: Destaque;
-  /** lance menor (falta comum, escanteio, drible…): no máximo um por minuto */
+  /** lance menor (falta comum, escanteio, drible…): a narração não mostra */
   menor?: boolean;
 }
 
@@ -45,7 +45,6 @@ export class Narrador {
   private ultimoGolMin = -99;
   /** chute esperando o desfecho (defesa, fora, bloqueio): sai numa frase só */
   private chutePendente: LinhaNarrada | null = null;
-  private ultimoMenorMin = -1;
   ultimoGol: InfoGol | null = null;
 
   constructor(private input: MatchInput) {}
@@ -76,10 +75,8 @@ export class Narrador {
     if (chute && e.k !== 'gol') {
       r = r ? { txt: `${chute.txt.replace(/[.!]+$/, '')}… ${r.txt.replace(/^…\s*/, '')}`, destaque: chute.destaque ?? r.destaque } : chute;
     }
-    if (r?.menor) {
-      if (this.ultimoMenorMin === e.min) return null;
-      this.ultimoMenorMin = e.min;
-    }
+    // a narração é só o que importa: gols, chances claras, cartões, pênaltis, trocas e os apitos (sem falta comum, passe ou drible)
+    if (!r?.destaque) return null;
     return r;
   }
 

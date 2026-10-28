@@ -560,3 +560,14 @@ input[type='checkbox'] {
 @media (prefers-reduced-motion: reduce) {
   .carta-rapida { animation: none; }
 }
+
+/* faixa de navegação de baixo (celular): arrasta com o dedo, sem barra de rolagem */
+.faixa-arrastavel {
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+}
+.faixa-arrastavel::-webkit-scrollbar {
+  display: none;
+}

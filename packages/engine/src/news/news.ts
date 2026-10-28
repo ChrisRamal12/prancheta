@@ -8,7 +8,7 @@ export function noticia(
   tipo: TipoNoticia,
   titulo: string,
   texto: string,
-  extra: { times?: string[]; humanos?: string[]; pauta?: string } = {},
+  extra: { times?: string[]; humanos?: string[]; pauta?: string; jogador?: string } = {},
 ): Noticia {
   const n: Noticia = { id: nextId(w, 'n'), dia: w.dia, tipo, titulo, texto, ...extra };
   w.noticias.push(n);

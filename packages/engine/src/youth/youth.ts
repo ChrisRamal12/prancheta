@@ -128,7 +128,7 @@ export function atualizarBase(w: WorldState): void {
       const ovr = ratingAt(p.a, p.pos);
       if (humano || ovr >= corte - 4 || p.pot >= corte + 6) {
         promover(w, club, pid);
-        if (humano) noticia(w, 'base', `${p.apelido} sobe ao profissional`, `Aos ${idade} anos, ${p.apelido} estourou a idade da base e foi integrado ao elenco principal.`, { humanos: humanosDoTime(w, club.id) });
+        if (humano) noticia(w, 'base', `${p.apelido} sobe ao profissional`, `Aos ${idade} anos, ${p.apelido} estourou a idade da base e foi integrado ao elenco principal.`, { humanos: humanosDoTime(w, club.id), jogador: p.id });
       } else dispensar(w, club, pid);
     }
     // limite de 32 na base: dispensa os piores

@@ -430,7 +430,7 @@ export function executarTransferencia(w: WorldState, o: Oferta): void {
   const hs = [...new Set([...humanosDoTime(w, comprador.id), ...(vendedor ? humanosDoTime(w, vendedor.id) : []), ...(atl ? [atl] : [])])];
   if (hs.length || valor >= 40_000_000) {
     const de = vendedor ? `do ${vendedor.curto}` : 'livre no mercado';
-    noticia(w, 'mercado', `${comprador.curto} contrata ${p.apelido}`, `${p.apelido} chega ${de}${valor ? ` por ${fmtDinheiro(valor)}` : ''}. Contrato até ${yearOf(p.contrato.fim)}.`, { times: [comprador.id, ...(vendedor ? [vendedor.id] : [])], humanos: hs });
+    noticia(w, 'mercado', `${comprador.curto} contrata ${p.apelido}`, `${p.apelido} chega ${de}${valor ? ` por ${fmtDinheiro(valor)}` : ''}. Contrato até ${yearOf(p.contrato.fim)}.`, { times: [comprador.id, ...(vendedor ? [vendedor.id] : [])], humanos: hs, jogador: p.id });
   }
 }
 

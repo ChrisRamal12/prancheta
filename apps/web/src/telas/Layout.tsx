@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SimboloLogo } from '../ui/Logo';
 import { IndicadorSalvamento } from '../ui/Salvamento';
 import { LinkComunidade, LinkInstagram } from '../ui/social';
@@ -78,6 +78,7 @@ export function Layout() {
   const apoiador = useApoio((s) => s.apoiador);
   const respostas = useSuporte((s) => s.naoLidas);
   const [menu, setMenu] = useState(false);
+  const faixa = useRef<HTMLDivElement>(null);
   const nav = useNavigate();
   const { pathname } = useLocation();
   // o menu "Mais" fecha ao trocar de tela (inclusive pelo botão voltar) e com Esc
@@ -85,6 +86,10 @@ export function Layout() {
   // tela nova começa do topo (no celular a rolagem da tela anterior escondia o começo da próxima)
   useEffect(() => {
     window.scrollTo(0, 0);
+    // a faixa de baixo mostra a tela atual (sem mexer na rolagem da página)
+    const f = faixa.current;
+    const ativo = f?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (f && ativo) f.scrollTo({ left: Math.max(0, ativo.offsetLeft - (f.clientWidth - ativo.clientWidth) / 2), behavior: 'smooth' });
   }, [pathname]);
   useEffect(() => {
     if (!menu) return;
@@ -97,7 +102,6 @@ export function Layout() {
   const principais = atleta ? PRINCIPAIS_ATLETA : PRINCIPAIS;
   const grupos = atleta ? GRUPOS_ATLETA : modo === 'liga' ? [{ nome: 'Liga', itens: [ITEM_LIGA] }, ...GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => i.to !== '/editor') }))] : GRUPOS;
   const secundarios = grupos.flatMap((g) => g.itens).filter((i) => !principais.includes(i));
-  const naSecundaria = secundarios.some((i) => pathname === i.to || pathname.startsWith(i.to + '/'));
   return (
     <div className="flex min-h-full">
       {/* barra lateral (desktop) */}
@@ -208,14 +212,17 @@ export function Layout() {
       </div>
       {/* barra inferior (mobile) */}
       <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-neon-claro/30 bg-lousa/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden ${foco ? 'hidden' : ''}`} aria-label="Navegação principal">
-        <div className="mx-auto grid max-w-lg grid-cols-6">
-          {principais.map((i) => (
-            <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex flex-col items-center gap-1 pb-2 pt-2.5 font-placar text-[12px] font-bold uppercase tracking-wide ${isActive ? 'text-canario' : 'text-white/55'}`}>
-              <Icone nome={i.icone} />
-              {i.nome}
-            </NavLink>
-          ))}
-          <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} className={`flex flex-col items-center gap-1 pb-2 pt-2.5 font-placar text-[12px] font-bold uppercase tracking-wide ${menu || naSecundaria ? 'text-canario' : 'text-white/55'}`}>
+        <div className="mx-auto flex max-w-2xl items-stretch">
+          {/* faixa que se arrasta com o dedo: as telas principais e as outras, todas a um toque */}
+          <div ref={faixa} className="faixa-arrastavel flex min-w-0 flex-1 snap-x overflow-x-auto overscroll-x-contain" aria-label="Telas do jogo (arraste para ver mais)">
+            {[...principais, ...secundarios].map((i) => (
+              <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex w-[4.6rem] shrink-0 snap-start flex-col items-center gap-1 pb-2 pt-2.5 text-center font-placar text-[12px] font-bold uppercase leading-tight tracking-wide ${isActive ? 'text-canario' : 'text-white/55'}`}>
+                <Icone nome={i.icone} />
+                <span className="w-full truncate px-0.5">{i.nome.split(',')[0].replace('História do mundo', 'História').replace('Jogo e salvamento', 'Jogo').replace('Editor de elencos', 'Editor')}</span>
+              </NavLink>
+            ))}
+          </div>
+          <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} className={`flex w-[4.2rem] shrink-0 flex-col items-center gap-1 border-l border-white/10 pb-2 pt-2.5 font-placar text-[12px] font-bold uppercase tracking-wide ${menu ? 'text-canario' : 'text-white/55'}`}>
             <span className="relative">
               <Icone nome="mais" />
               {respostas > 0 && <span className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-canario ring-2 ring-lousa" aria-label="mensagem nova do suporte" />}

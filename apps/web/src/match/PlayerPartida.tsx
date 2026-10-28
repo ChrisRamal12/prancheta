@@ -3,7 +3,7 @@ import { FORMACOES, NOMES_FORMACAO, ratingAt, slotsDe, type AcaoAtleta, type For
 import { Coreografia, type Quadro } from './coreografia';
 import { Narrador, minutoTexto, type InfoGol } from './narracao';
 import { ASPECTO, animarEfeitos, desenharCampo, soltarConfete, type Efeitos } from './campo';
-import { SomPartida } from './som';
+import { SomPartida, gravarVoz, vozLigada } from './som';
 import { Modal } from '../ui/comp';
 import { CartaoLance, ListaLances, EfeitoMudancas, novaMudanca, type Mudanca } from './feedback';
 
@@ -62,6 +62,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
   fx.current.foco = foco;
   const som = useRef<SomPartida | null>(null);
   const [comSom, setComSom] = useState(() => new SomPartida().ligado);
+  const [comVoz, setComVoz] = useState(vozLigada);
   const [golTela, setGolTela] = useState<(InfoGol & { chave: number }) | null>(null);
   // depois do gol a imagem segura um pouco na comemoração
   const seguraAte = useRef(0);
@@ -244,12 +245,24 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
       const t = e.tm === 0 ? input.casa : input.fora;
       soltarConfete(fx.current, e.tm === 0 ? 1 : 0, t.cores);
       sp?.gol();
+      if (!pularComemoracao.current) {
+        // o narrador grita o gol e a torcida de quem marcou puxa o canto
+        if (info) sp?.grito(`Gol! Gol! Gol de ${info.autor}! ${t.nome}, ${info.placar[0]} a ${info.placar[1]}!`);
+        setTimeout(() => sp?.canto(e.tm), 2400);
+      }
       if (info && !pularComemoracao.current) {
         setGolTela({ ...info, chave: performance.now() });
         seguraAte.current = performance.now() + 2600;
       }
     } else if (e.k === 'chute' && (e.v ?? 0) > 0.28) sp?.chance();
-    else if (e.k === 'inicio' || e.k === 'reinicio') sp?.apito();
+    else if (e.k === 'inicio' || e.k === 'reinicio') {
+      sp?.apito();
+      // na saída de bola, a marcha do mandante e depois o canto da torcida
+      if (e.k === 'inicio') {
+        sp?.hino(input.casa.id);
+        setTimeout(() => sp?.canto(0), 9000);
+      }
+    }
     else if (e.k === 'intervalo' || e.k === 'fim') sp?.apito(true);
   }
   useEffect(() => {
@@ -431,6 +444,18 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
               }}
             >
               {comSom ? '🔊' : '🔇'}
+            </button>
+            <button
+              className="btn btn-sec px-2.5 py-1.5"
+              aria-label={comVoz ? 'Desligar a voz do narrador' : 'Ligar a voz do narrador'}
+              aria-pressed={comVoz}
+              title={comVoz ? 'Narrador grita os gols' : 'Narrador mudo'}
+              onClick={() => {
+                gravarVoz(!comVoz);
+                setComVoz(!comVoz);
+              }}
+            >
+              {comVoz ? '🎙' : '🚫'}
             </button>
             <button className="btn btn-sec px-2.5 py-1.5" onClick={() => void alternarCheia()} aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'} title={cheia ? 'Sair da tela cheia' : 'Tela cheia (gire o celular)'}>
               {cheia ? '✕' : '⛶'}

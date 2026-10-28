@@ -11,6 +11,17 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-30a',
+    data: '30/10/2026',
+    titulo: 'Jornal com imagens, menu arrastável e jogo com som de estádio',
+    itens: [
+      { area: 'Jornal', texto: 'As notícias agora têm imagem: foto do jogador e escudo do clube na manchete e nos cartões, com uma ilustração por editoria quando não há foto.' },
+      { area: 'Menu', texto: 'No celular, o menu de baixo se arrasta com o dedo e mostra todas as telas (Base, Jornal, Calendário…), não só as cinco primeiras.' },
+      { area: 'Partida', texto: 'Narração enxuta, no estilo melhores momentos: só gols, chances claras, cartões, pênaltis, trocas e os apitos. Chega de falta comum e passe de lado.' },
+      { area: 'Som', texto: 'O narrador grita o gol (🎙 liga e desliga), a torcida puxa o "olê, olê" depois do gol e cada clube tem a sua marcha na saída de bola.' },
+    ],
+  },
+  {
     id: '2026-10-29b',
     data: '29/10/2026',
     titulo: 'Ranking e apoio em destaque, e duas correções',

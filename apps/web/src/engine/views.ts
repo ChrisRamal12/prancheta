@@ -625,7 +625,18 @@ function noticias(w: WorldState, h: string, a: { todas?: boolean; limite?: numbe
   return lista
     .slice(-(a.limite ?? 80))
     .reverse()
-    .map((n) => ({ ...n, data: fmtDate(n.dia, { ano: false }), minha: !!n.humanos?.includes(h) }));
+    .map((n) => {
+      // imagem da notícia: a foto do jogador em destaque e o escudo do clube
+      const p = n.jogador ? w.players[n.jogador] : undefined;
+      const c = n.times?.map((t) => w.clubs[t]).find(Boolean) ?? (p?.clube ? w.clubs[p.clube] : undefined);
+      return {
+        ...n,
+        data: fmtDate(n.dia, { ano: false }),
+        minha: !!n.humanos?.includes(h),
+        foto: p ? { id: p.asset, nac: p.nac } : null,
+        clube: c ? { asset: c.asset, cores: c.cores, sigla: c.sigla, curto: c.curto } : null,
+      };
+    });
 }
 
 /** Resumo dia a dia de um avanço (tela "Passando os dias"): meus jogos, movimento do mundo, notícias e transferências. */

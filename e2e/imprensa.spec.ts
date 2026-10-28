@@ -29,7 +29,7 @@ test('coletiva de imprensa e jornal com polêmicas', async ({ page }) => {
   for (let q = 0; q < 3; q++) {
     const pergunta = coletiva.getByRole('button').filter({ hasNotText: /respostas anteriores/ }).last();
     if (!(await pergunta.isVisible().catch(() => false))) break;
-    await pergunta.click();
+    await pergunta.click({ timeout: 8_000 }).catch(() => {}); // a última resposta encerra a coletiva e o botão some no meio do clique
     await expect(coletiva.getByLabel('Impacto da resposta').first()).toBeVisible();
     if (await coletiva.getByText('Coletiva encerrada').isVisible().catch(() => false)) break;
   }

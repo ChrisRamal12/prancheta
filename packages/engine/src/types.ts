@@ -733,6 +733,8 @@ export interface Noticia {
   /** relevante para estes times/humanos */
   times?: string[];
   humanos?: string[];
+  /** jogador em destaque (a foto vai na manchete do jornal) */
+  jogador?: string;
   /** pauta do jornal que gerou a notícia (para não repetir a mesma piada em seguida) */
   pauta?: string;
 }
