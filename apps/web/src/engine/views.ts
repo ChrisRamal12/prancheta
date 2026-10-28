@@ -1001,6 +1001,45 @@ function rankingTreinadores(w: WorldState) {
     .sort((a, b) => b.pontos - a.pontos);
 }
 
+/** Disputa entre os amigos da liga: confronto direto (clube contra clube de dois humanos) e os últimos jogos de cada um. */
+function disputaLiga(w: WorldState) {
+  const donos = new Map<string, { humano: string; nome: string }>();
+  for (const h of Object.values(w.humans)) {
+    const c = w.coaches[h.coach];
+    if (!c || h.atleta) continue;
+    if (c.clube) donos.set(c.clube, { humano: h.id, nome: c.nome });
+    if (c.selecao) donos.set(c.selecao, { humano: h.id, nome: c.nome });
+  }
+  const dupla = new Map<string, { a: string; b: string; nomeA: string; nomeB: string; vA: number; vB: number; e: number; golsA: number; golsB: number; ultimo?: { dia: number; txt: string } }>();
+  const recentes: { dia: number; data: string; txt: string; humanos: string[] }[] = [];
+  for (const f of Object.values(w.fixtures)) {
+    if (!f.res) continue;
+    const dc = donos.get(f.casa);
+    const df = donos.get(f.fora);
+    if (!dc && !df) continue;
+    const txt = `${nomeTime(w, f.casa)} ${f.res.gc} × ${f.res.gf} ${nomeTime(w, f.fora)}`;
+    recentes.push({ dia: f.dia, data: fmtDate(f.dia, { ano: false }), txt, humanos: [dc?.humano, df?.humano].filter((x): x is string => !!x) });
+    if (!dc || !df || dc.humano === df.humano) continue;
+    // o par é sempre guardado na mesma ordem (pelo id do humano)
+    const [A, B] = dc.humano < df.humano ? [dc, df] : [df, dc];
+    const chave = `${A.humano}|${B.humano}`;
+    const d = dupla.get(chave) ?? { a: A.humano, b: B.humano, nomeA: A.nome, nomeB: B.nome, vA: 0, vB: 0, e: 0, golsA: 0, golsB: 0 };
+    const golsDoA = A.humano === dc.humano ? f.res.gc : f.res.gf;
+    const golsDoB = A.humano === dc.humano ? f.res.gf : f.res.gc;
+    d.golsA += golsDoA;
+    d.golsB += golsDoB;
+    if (golsDoA > golsDoB) d.vA++;
+    else if (golsDoB > golsDoA) d.vB++;
+    else d.e++;
+    if (!d.ultimo || f.dia >= d.ultimo.dia) d.ultimo = { dia: f.dia, txt: `${txt}${f.res.pc !== undefined ? ` (pên. ${f.res.pc}–${f.res.pf})` : ''}` };
+    dupla.set(chave, d);
+  }
+  return {
+    confrontos: [...dupla.values()].sort((x, y) => x.nomeA.localeCompare(y.nomeA)),
+    recentes: recentes.sort((x, y) => y.dia - x.dia).slice(0, 12),
+  };
+}
+
 function historico(w: WorldState) {
   const art = Object.entries(w.historico.artilheirosTodos)
     .sort((a, b) => b[1].gols - a[1].gols)
@@ -1180,6 +1219,7 @@ export const VIEWS = {
   rankingFifa,
   carreira,
   rankingTreinadores,
+  disputaLiga,
   historico,
   transferencias,
   clubes,

@@ -11,6 +11,16 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-30b',
+    data: '30/10/2026',
+    titulo: 'Liga entre amigos mais divertida e mais dilemas para o jogador',
+    itens: [
+      { area: 'Liga', texto: 'Novo botão "📲 Convidar amigos": abre o compartilhamento do celular (ou o WhatsApp) com o link da liga e o código.' },
+      { area: 'Liga', texto: 'Confronto direto entre amigos: quando dois treinadores da liga se enfrentam, o retrospecto de vitórias, empates e gols fica na sala da liga, junto com os jogos recentes dos clubes de vocês.' },
+      { area: 'Jogador', texto: 'Oito dilemas novos na carreira de jogador: capa de revista, mentoria a um garoto da base, polêmica com o árbitro, rumor do exterior, torcida na saída do CT, comercial de TV, pênaltis e apoio a um colega lesionado. Cada escolha muda moral, fama e a confiança do técnico.' },
+    ],
+  },
+  {
     id: '2026-10-30a',
     data: '30/10/2026',
     titulo: 'Jornal com imagens, menu arrastável e jogo com som de estádio',

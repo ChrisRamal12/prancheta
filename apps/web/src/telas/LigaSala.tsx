@@ -182,6 +182,7 @@ export default function LigaSala() {
   const l = useLiga();
   const nav = useNavigate();
   const { dados: ranking } = useView('rankingTreinadores');
+  const { dados: disputa } = useView('disputaLiga');
   const [expulsarId, setExpulsarId] = useState<string | null>(null);
   const [apagarLigaAberto, setApagarLigaAberto] = useState(false);
   const liga = l.liga;
@@ -203,6 +204,22 @@ export default function LigaSala() {
               }}
             >
               Copiar link
+            </button>
+            <button
+              className="btn btn-primario px-2 py-1 text-xs"
+              onClick={async () => {
+                const texto = `Bora jogar a liga "${liga.nome}" na Prancheta! Entre pelo link (código ${liga.codigo}):`;
+                // celular: abre a folha de compartilhar; sem ela, vai direto para o WhatsApp
+                if (typeof navigator.share === 'function') {
+                  try {
+                    await navigator.share({ title: 'Prancheta', text: texto, url: link });
+                  } catch {
+                    /* cancelou */
+                  }
+                } else window.open(`https://wa.me/?text=${encodeURIComponent(`${texto} ${link}`)}`, '_blank', 'noopener');
+              }}
+            >
+              📲 Convidar amigos
             </button>
             {'Notification' in window && Notification.permission === 'default' && (
               <button className="btn btn-fantasma px-2 py-1 text-xs" onClick={() => Notification.requestPermission()}>
@@ -290,6 +307,43 @@ export default function LigaSala() {
               </li>
             ))}
           </ol>
+        </Cartao>
+        <Cartao titulo="⚔ Confronto direto entre amigos">
+          {disputa?.confrontos.length ? (
+            <ul className="space-y-2 text-sm">
+              {disputa.confrontos.map((c) => (
+                <li key={`${c.a}|${c.b}`} className="rounded-xl bg-white/[.04] p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <b className="min-w-0 truncate">{c.nomeA}</b>
+                    <span className="num shrink-0 rounded-lg bg-black/40 px-2 py-0.5 font-bold text-canario" aria-label={`${c.vA} vitórias, ${c.e} empates, ${c.vB} vitórias`}>
+                      {c.vA} · {c.e} · {c.vB}
+                    </span>
+                    <b className="min-w-0 truncate text-right">{c.nomeB}</b>
+                  </div>
+                  <p className="mt-1 text-xs text-giz-3">
+                    Gols: {c.golsA} × {c.golsB}
+                    {c.ultimo ? ` · último: ${c.ultimo.txt}` : ''}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-giz-2">Ainda não houve duelo entre dois treinadores da liga. Quando os clubes de vocês se enfrentarem, o retrospecto aparece aqui (vitórias · empates · vitórias).</p>
+          )}
+        </Cartao>
+        <Cartao titulo="Jogos dos amigos">
+          {disputa?.recentes.length ? (
+            <ul className="divide-y divide-white/5 text-sm">
+              {disputa.recentes.map((r, i) => (
+                <li key={i} className="flex gap-3 py-1.5">
+                  <span className="num w-12 shrink-0 text-giz-3">{r.data}</span>
+                  <span className="min-w-0">{r.txt}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-giz-2">Os resultados dos clubes de vocês aparecem aqui assim que a primeira rodada for jogada.</p>
+          )}
         </Cartao>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-sec" onClick={() => ressincronizar()}>

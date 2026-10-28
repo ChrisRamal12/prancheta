@@ -194,6 +194,31 @@ describe('carreira de jogador (beta)', () => {
     expect(evento, 'nenhuma escolha em ~3 meses').toBe(true);
   });
 
+  it('escolhas da vida: os dilemas novos aparecem, todas as opções resolvem e a carreira segue determinística', () => {
+    const vistos = new Set<string>();
+    const rodar = (seed: number) => {
+      const { w } = novoAtleta(seed);
+      const at = w.humans.u1.atleta!;
+      at.fama = 40; // libera os dilemas que dependem de fama
+      let seq = 10;
+      for (let i = 0; i < 45; i++) {
+        processarTurno(w, [], { maxDias: 7 });
+        if (at.evento) {
+          vistos.add(at.evento.id);
+          const opcao = (seq++ + at.evento.opcoes.length) % at.evento.opcoes.length;
+          const r = aplicarComando(w, { seq, humano: 'u1', cmd: { tipo: 'atleta_escolha', opcao } });
+          expect(r.ok, `${at.evento?.id}: ${r.msg}`).toBe(true);
+        }
+      }
+      return hashValue(w);
+    };
+    const h1 = rodar(32);
+    // mesma semente e mesmas escolhas: mesmo mundo
+    expect(rodar(32)).toBe(h1);
+    const novos = ['capa', 'mentoria', 'arbitro', 'sondagem', 'amigo_lesionado', 'fas', 'comercial', 'penalti_decisivo'];
+    expect(novos.filter((id) => vistos.has(id)).length, `dilemas novos vistos: ${[...vistos].join(', ')}`).toBeGreaterThanOrEqual(2);
+  }, 180_000);
+
   it('pênalti: o atleta cobrador escolhe o canto ao vivo e o replay com a escolha dá o mesmo jogo', () => {
     const { w, pid } = novoAtleta(29, 'serieD');
     const p = w.players[pid];

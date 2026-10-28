@@ -1,6 +1,6 @@
 import type { CarreiraAtleta, EventoAtleta, Human, Player, WorldState } from '../types';
 import { clamp, dpow } from '../core/math';
-import { toCivil } from '../core/date';
+import { ageAt, toCivil } from '../core/date';
 import { rngFor, type Rng } from '../core/rng';
 import { PESOS_VET, ratingAt, roundSalario } from '../player/attributes';
 import { noticia, fmtDinheiro } from '../news/news';
@@ -431,6 +431,158 @@ const EVENTOS: DefEvento[] = [
       p.lesao.dias = Math.max(1, p.lesao.dias - 4);
       ajustar(w, at, p, { conf: 4 });
       return 'Deu certo: você volta antes e o técnico valorizou a entrega.';
+    },
+  },
+  {
+    id: 'capa',
+    peso: ({ at }) => {
+      const j = at.jogos.at(-1);
+      return j && ((j.nota ?? 0) >= 8 || j.g >= 2) ? 2.5 : 0;
+    },
+    montar: () => ({
+      titulo: 'Convite para a capa de uma revista',
+      texto: 'Depois da última atuação, uma revista esportiva quer você na capa e um ensaio de fotos no dia de folga.',
+      opcoes: [{ texto: 'Fazer o ensaio', dica: 'fama e moral, mas gasta a folga' }, { texto: 'Recusar e focar no treino', dica: 'o técnico gosta' }],
+    }),
+    escolher: ({ w, at, p }, o) => {
+      if (o === 0) {
+        ajustar(w, at, p, { fama: 4, moral: 3, cond: -4 });
+        return 'A capa fez sucesso e seus seguidores dispararam.';
+      }
+      ajustar(w, at, p, { conf: 3 });
+      return 'Você ficou no CT. O técnico anotou a postura.';
+    },
+  },
+  {
+    id: 'mentoria',
+    peso: ({ w, p }) => (ageAt(p.nasc, w.dia) >= 26 ? 0.9 : 0),
+    montar: () => ({
+      titulo: 'Garoto da base pede conselhos',
+      texto: 'Um jovem da base, ansioso por espaço, te procurou depois do treino para pedir dicas de posicionamento.',
+      opcoes: [{ texto: 'Ficar e ensinar', dica: 'moral e boa imagem no vestiário' }, { texto: 'Dizer que está sem tempo' }],
+    }),
+    escolher: ({ w, at, p }, o) => {
+      if (o === 0) {
+        ajustar(w, at, p, { moral: 4, conf: 2, fama: 1 });
+        return 'O garoto agradeceu em público. O elenco comentou que você é um líder.';
+      }
+      ajustar(w, at, p, { moral: -1 });
+      return 'O garoto entendeu, mas ficou um clima estranho.';
+    },
+  },
+  {
+    id: 'arbitro',
+    peso: ({ at }) => (at.jogos.at(-1)?.resultado === 'D' ? 1.8 : 0.2),
+    montar: () => ({
+      titulo: 'Lance polêmico com o árbitro',
+      texto: 'Você reclamou muito de uma marcação no último jogo e o vídeo rodou a internet. A federação pode abrir um processo.',
+      opcoes: [{ texto: 'Pedir desculpas publicamente', dica: 'evita punição' }, { texto: 'Sustentar o que disse', dica: 'torcida apoia, mas é arriscado' }],
+    }),
+    escolher: ({ w, at, p, rng }, o) => {
+      if (o === 0) {
+        ajustar(w, at, p, { conf: 3, fama: -1 });
+        return 'Você pediu desculpas e o caso morreu ali.';
+      }
+      if (rng.chance(0.45)) {
+        ajustar(w, at, p, { conf: -5, moral: -3, fama: 1 });
+        return 'A federação multou você e o clube ficou irritado.';
+      }
+      ajustar(w, at, p, { fama: 3, moral: 2 });
+      return 'Nada aconteceu e a torcida adorou a atitude.';
+    },
+  },
+  {
+    id: 'sondagem',
+    peso: ({ at }) => ((at.fama ?? 0) >= 25 ? 1.2 : 0),
+    montar: () => ({
+      titulo: 'Rumor de interesse do exterior',
+      texto: 'Um jornal europeu publicou que você está na mira de um grande clube. A imprensa quer saber se você vai ficar.',
+      opcoes: [{ texto: 'Dizer que está aberto a propostas', dica: 'fama, mas o clube estranha' }, { texto: 'Declarar amor ao clube', dica: 'o técnico e a torcida adoram' }, { texto: 'Deixar o empresário falar' }],
+    }),
+    escolher: ({ w, at, p }, o) => {
+      if (o === 0) {
+        ajustar(w, at, p, { fama: 4, moral: 2, conf: -3 });
+        return 'A fala rendeu manchetes e deixou a diretoria desconfiada.';
+      }
+      if (o === 1) {
+        ajustar(w, at, p, { conf: 5, moral: 3, fama: 1 });
+        return 'A torcida fez barulho nas redes e o técnico elogiou a postura.';
+      }
+      ajustar(w, at, p, { fama: 1 });
+      return 'O empresário disse que “há conversas, mas nada oficial”.';
+    },
+  },
+  {
+    id: 'amigo_lesionado',
+    peso: () => 0.6,
+    montar: () => ({
+      titulo: 'Companheiro se lesiona feio',
+      texto: 'Um colega de quarto rompeu o ligamento no treino. Ele está abatido e pediu para você aparecer.',
+      opcoes: [{ texto: 'Passar a tarde com ele', dica: 'moral do grupo sobe' }, { texto: 'Mandar uma mensagem de apoio' }],
+    }),
+    escolher: ({ w, at, p }, o) => {
+      if (o === 0) {
+        ajustar(w, at, p, { moral: 3, conf: 2, cond: -3 });
+        return 'Vocês conversaram horas. Ele disse que vai voltar mais forte.';
+      }
+      ajustar(w, at, p, { moral: 1 });
+      return 'Ele agradeceu a mensagem.';
+    },
+  },
+  {
+    id: 'fas',
+    peso: ({ at }) => ((at.fama ?? 0) >= 12 ? 1 : 0.3),
+    montar: () => ({
+      titulo: 'Torcida te espera na saída do CT',
+      texto: 'Uma multidão de torcedores aguarda você com camisas e bolas para autografar.',
+      opcoes: [{ texto: 'Parar e atender a todos', dica: 'fama sobe, mas o dia fica longo' }, { texto: 'Acenar e seguir direto para casa' }],
+    }),
+    escolher: ({ w, at, p }, o) => {
+      if (o === 0) {
+        ajustar(w, at, p, { fama: 3, moral: 4, cond: -3 });
+        return 'Você ficou quase uma hora. As fotos viralizaram.';
+      }
+      ajustar(w, at, p, { fama: -1 });
+      return 'Alguns torcedores reclamaram nas redes.';
+    },
+  },
+  {
+    id: 'comercial',
+    peso: ({ at }) => ((at.fama ?? 0) >= 18 ? 1 : 0),
+    montar: ({ at }) => ({
+      titulo: 'Comercial de TV na folga',
+      texto: 'Uma rede de lojas da região quer você num comercial. A gravação toma o dia inteiro de folga.',
+      opcoes: [{ texto: 'Gravar o comercial', dica: 'cachê na conta, corpo cansado' }, { texto: 'Recusar e descansar' }],
+      dados: { cache: roundSalario(valorPatrocinio(at.fama ?? 0, false) * 1.5) },
+    }),
+    escolher: ({ w, at, p }, o, ev) => {
+      if (o === 0) {
+        const cache = Number(ev.dados?.cache ?? 0);
+        ajustar(w, at, p, { saldo: cache, fama: 2, cond: -6 });
+        return `Cachê de ${fmtDinheiro(cache)} na conta. O comercial foi ao ar na semana seguinte.`;
+      }
+      ajustar(w, at, p, { cond: 4 });
+      return 'Você recuperou as energias.';
+    },
+  },
+  {
+    id: 'penalti_decisivo',
+    peso: ({ at }) => (at.jogos.length >= 5 ? 0.7 : 0),
+    montar: () => ({
+      titulo: 'Quem bate o próximo pênalti?',
+      texto: 'O capitão pergunta quem quer ser o cobrador oficial do time daqui para a frente.',
+      opcoes: [{ texto: 'Assumir a responsabilidade', dica: 'arriscado: pode render gols ou críticas' }, { texto: 'Deixar para outro' }],
+    }),
+    escolher: ({ w, at, p, rng }, o) => {
+      if (o === 0) {
+        if (rng.chance(0.6)) {
+          ajustar(w, at, p, { conf: 3, moral: 4, fama: 1 });
+          return 'O grupo confiou em você e o técnico gostou da personalidade.';
+        }
+        ajustar(w, at, p, { moral: -3, conf: -1 });
+        return 'Na primeira cobrança no treino você errou três seguidas. Ficou a piada no vestiário.';
+      }
+      return 'Outro companheiro assumiu a cobrança.';
     },
   },
 ];
