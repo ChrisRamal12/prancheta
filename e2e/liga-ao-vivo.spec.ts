@@ -11,14 +11,18 @@ test.skip(!temSupabase, 'Supabase não configurado');
 /** Está no dia do confronto direto? (o card do painel mostra o botão só quando o adversário também é humano) */
 async function noDuelo(p: Page): Promise<boolean> {
   await p.goto('/#/jogo');
+  // isVisible() não espera a tela carregar: waitFor espera um pouco e só então desiste
   return p
     .getByRole('button', { name: /Jogar ao vivo com o amigo/ })
-    .isVisible({ timeout: 4000 })
-    .catch(() => false);
+    .waitFor({ state: 'visible', timeout: 6000 })
+    .then(
+      () => true,
+      () => false,
+    );
 }
 
 test('liga: dois técnicos jogam a mesma partida ao vivo e a rodada registra o jogo', async ({ browser }) => {
-  test.setTimeout(2_400_000);
+  test.setTimeout(1_500_000);
   const admin = await novoTreinador(browser, 'Admin Ao Vivo');
   await admin.getByRole('button', { name: 'Nova liga' }).click();
   await admin.getByLabel('Nome da liga').fill('Liga Ao Vivo E2E');
@@ -31,22 +35,29 @@ test('liga: dois técnicos jogam a mesma partida ao vivo e a rodada registra o j
   const amigo = await novoTreinador(browser, 'Amigo Ao Vivo');
   await amigo.getByPlaceholder('Ex.: 3F9A1C2B').fill(codigo);
   await amigo.getByRole('button', { name: 'Entrar na liga' }).click();
-  await escolherTime(amigo, 'Fluminense');
+  await escolherTime(amigo, 'Vasco da Gama');
   await amigo.goto('/#/liga');
 
-  // avança a liga (o admin força) até um dia em que Flamengo e Fluminense se enfrentam (o calendário depende da semente da liga)
+  // avança a liga (o admin força) até um dia em que Flamengo e Vasco se enfrentam (o calendário depende da semente da liga)
   let achou = false;
-  for (let i = 0; i < 160 && !achou; i++) {
+  for (let i = 0; i < 40 && !achou; i++) {
     await admin.goto('/#/liga');
     const antes = await turno(admin).textContent();
     await admin.getByRole('button', { name: 'Forçar avanço' }).click({ timeout: 120_000 });
     await expect(turno(admin)).not.toHaveText(antes ?? '', { timeout: 180_000 });
     if (await noDuelo(admin)) {
-      await expect(turno(amigo)).toHaveText((await turno(admin).textContent()) ?? '', { timeout: 180_000 });
-      achou = await noDuelo(amigo);
+      // o amigo recebe o mesmo turno um instante depois: espera o botão aparecer no painel dele
+      await amigo.goto('/#/jogo');
+      achou = await amigo
+        .getByRole('button', { name: /Jogar ao vivo com o amigo/ })
+        .waitFor({ state: 'visible', timeout: 90_000 })
+        .then(
+          () => true,
+          () => false,
+        );
     }
   }
-  expect(achou, 'Flamengo e Fluminense não se enfrentaram nas rodadas simuladas').toBe(true);
+  expect(achou, 'Flamengo e Vasco não se enfrentaram nas rodadas simuladas').toBe(true);
 
   // os dois abrem a partida ao vivo
   await admin.getByRole('button', { name: /Jogar ao vivo com o amigo/ }).click();
@@ -66,8 +77,8 @@ test('liga: dois técnicos jogam a mesma partida ao vivo e a rodada registra o j
   await expect(fim(amigo)).toBeVisible();
 
   // a rodada avança com o jogo registrado pelos dois: o resultado oficial é o mesmo nos dois aparelhos
-  const antes = await turno(admin).textContent();
   await admin.goto('/#/liga');
+  const antes = await turno(admin).textContent();
   await admin.getByRole('button', { name: 'Forçar avanço' }).click({ timeout: 120_000 });
   await expect(turno(admin)).not.toHaveText(antes ?? '', { timeout: 180_000 });
   await expect(admin.getByText(/divergên|dessincron/i)).toHaveCount(0);

@@ -65,6 +65,9 @@ export interface SalaX1 {
 export async function entrarSala(codigo: string, papel: Papel, aoReceber: (m: MsgX1) => void, aoPresenca: (papeis: Papel[]) => void, aoStatus?: (ok: boolean) => void): Promise<SalaX1> {
   const { exigirSupabase } = await import('./supabase');
   const sb = exigirSupabase();
+  // o cliente reaproveita um canal de mesmo nome já assinado (ex.: a tela montada duas vezes): sem limpar, falha com
+  // "cannot add presence callbacks after subscribe()". Remove o antigo antes de criar o novo.
+  for (const antigo of sb.getChannels()) if (antigo.topic === `realtime:x1-${codigo}`) await sb.removeChannel(antigo).catch(() => {});
   const canal: RealtimeChannel = sb.channel(`x1-${codigo}`, { config: { broadcast: { self: false, ack: false }, presence: { key: papel } } });
   canal.on('broadcast', { event: 'x1' }, ({ payload }) => aoReceber(payload as MsgX1));
   canal.on('presence', { event: 'sync' }, () => aoPresenca(Object.keys(canal.presenceState()) as Papel[]));
