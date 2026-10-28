@@ -221,7 +221,7 @@ export default function AdminGeral() {
       </Cartao>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1.5" role="tablist">
+        <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto" role="tablist">
           {(
             [
               ['usuarios', `Usuários (${(usuarios ?? []).filter((u) => verTeste || !u.teste).length})`],
@@ -229,12 +229,12 @@ export default function AdminGeral() {
               ['solo', `Carreiras solo (${solosAtivos.length})`],
             ] as const
           ).map(([v, t]) => (
-            <button key={v} role="tab" aria-selected={aba === v} className={`btn px-3 py-1.5 text-sm ${aba === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setAba(v)}>
+            <button key={v} role="tab" aria-selected={aba === v} className={`btn whitespace-normal px-2 py-1.5 text-xs leading-tight sm:px-3 sm:text-sm ${aba === v ? 'btn-primario' : 'btn-sec'}`} onClick={() => setAba(v)}>
               {t}
             </button>
           ))}
         </div>
-        <input className="campo-input min-w-0 flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, e-mail, IP, liga, clube" aria-label="Buscar" />
+        <input className="campo-input w-full min-w-0 sm:w-auto sm:flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, e-mail, IP, liga, clube" aria-label="Buscar" />
         <label className="flex items-center gap-1.5 text-xs text-giz-2">
           <input type="checkbox" checked={verTeste} onChange={(e) => setVerTeste(e.target.checked)} /> mostrar contas de teste
         </label>
@@ -272,7 +272,7 @@ export default function AdminGeral() {
                   <span className="text-xs text-giz-2">
                     {c.jogos} jogos · {c.aproveitamento}% · {c.titulos} títulos · rep {c.rep}
                   </span>
-                  <span className="w-full text-xs text-giz-3 sm:w-auto">
+                  <span className="w-full break-all text-xs text-giz-3 sm:w-auto sm:break-normal">
                     {c.email ?? 'sem conta'} · IP {c.ip ?? '—'} · começou {haQuanto(c.criado)} · jogou {haQuanto(c.atualizado)}
                   </span>
                 </li>
@@ -307,12 +307,12 @@ export default function AdminGeral() {
                     }}
                   >
                     <Ponto on={u.online} />
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 max-sm:basis-[calc(100%-1.5rem)]">
                       <b className="block truncate">{u.nome}</b>
-                      <span className="block truncate text-xs text-giz-3">{u.email}</span>
+                      <span className="block break-all text-xs text-giz-3 sm:truncate">{u.email}</span>
                     </span>
-                    <span className="text-xs text-giz-2">IP {u.ip ?? '—'}</span>
-                    <span className="w-24 text-right text-xs text-giz-3">{haQuanto(u.ultimo_visto ?? u.ultimo_login)}</span>
+                    <span className="break-all text-xs text-giz-2 max-sm:pl-5">IP {u.ip ?? '—'}</span>
+                    <span className="text-xs text-giz-3 max-sm:pl-5 sm:w-24 sm:text-right">{haQuanto(u.ultimo_visto ?? u.ultimo_login)}</span>
                     <span className="chip text-xs">{u.ligas} liga(s)</span>
                   </button>
                 </li>
@@ -343,7 +343,7 @@ export default function AdminGeral() {
                 <li key={l.id} className="rounded-xl bg-lousa-3 p-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <Ponto on={l.online} />
-                    <b className="min-w-0 flex-1 truncate">{l.nome}</b>
+                    <b className="min-w-0 flex-1 max-sm:basis-[calc(100%-1.5rem)] sm:truncate">{l.nome}</b>
                     <span className="chip text-xs">{fmtDate(l.dia)}</span>
                     <span className="chip text-xs">turno {l.turno}</span>
                     <button className="btn btn-fantasma px-2 py-1 text-xs text-tijolo" onClick={() => setApagar(l)}>
@@ -355,9 +355,9 @@ export default function AdminGeral() {
                   </div>
                   <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                     {l.membros.map((m) => (
-                      <li key={m.user_id} className={`flex min-w-0 items-center gap-2 text-xs ${m.ativo ? '' : 'opacity-50'}`}>
+                      <li key={m.user_id} className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${m.ativo ? '' : 'opacity-50'}`}>
                         <Ponto on={m.online} />
-                        <b className="shrink-0">{m.nome}</b>
+                        <b className="min-w-0 break-words">{m.nome}</b>
                         {m.clube ? <Time id={m.clube} /> : <span className="text-giz-3">sem clube</span>}
                         {m.selecao && <span className="text-giz-3">· {m.selecao}</span>}
                         {!m.ativo && <span className="text-tijolo">(saiu/expulso)</span>}
@@ -374,7 +374,7 @@ export default function AdminGeral() {
       <Modal aberto={!!ficha} onFechar={() => (setFicha(null), setSenha(null))} titulo={ficha?.u.nome} largo>
         {ficha && (
           <div className="space-y-4 text-sm">
-            <div className="grid gap-1 sm:grid-cols-2">
+            <div className="grid gap-1 break-all sm:grid-cols-2 sm:break-normal">
               <span>
                 <span className="etiqueta">E-mail</span> {ficha.u.email}
               </span>
