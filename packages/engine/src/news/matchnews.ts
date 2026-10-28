@@ -2,6 +2,7 @@ import type { Competition, Fixture, WorldState } from '../types';
 import { atletasDoTime } from '../career/atleta-base';
 import { fmtInt, humanosDoTime, noticia, nomeTime } from './news';
 import { rngFor } from '../core/rng';
+import { noticiaHatTrick } from './jornal';
 
 function placar(w: WorldState, f: Fixture): string {
   const r = f.res!;
@@ -34,4 +35,14 @@ export function noticiaResultado(w: WorldState, f: Fixture, comp: Competition): 
   const mvp = r.mvp ? w.players[r.mvp]?.apelido : undefined;
   const texto = `${comp.curto} — ${placar(w, f)}. ${autores.length ? `Gols: ${autores.join(', ')}.` : 'Sem gols.'}${mvp ? ` Destaque: ${mvp}.` : ''} Público: ${fmtInt(r.publico)}.`;
   noticia(w, 'resultado', titulo, texto, { times: [f.casa, f.fora], humanos });
+  // hat-trick vira resenha
+  const porJogador = new Map<string, { n: number; time: string }>();
+  for (const g of r.gols) {
+    if (g.contra) continue;
+    const t = g.time === 0 ? f.casa : f.fora;
+    const x = porJogador.get(g.jogador) ?? { n: 0, time: t };
+    x.n++;
+    porJogador.set(g.jogador, x);
+  }
+  for (const [id, x] of porJogador) if (x.n >= 3) noticiaHatTrick(w, id, x.n, x.time);
 }

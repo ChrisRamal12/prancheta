@@ -1,4 +1,5 @@
-import type { Club, Coach, Competition, Entrevista, Fixture, Meta, Nation, OfertaEmprego, WorldState } from '../types';
+import type { Club, Coach, Competition, Fixture, Meta, Nation, OfertaEmprego, WorldState } from '../types';
+import { aplicarResposta, gerarColetiva } from './imprensa';
 import { clamp, sigmoid } from '../core/math';
 import { rngFor, type Rng } from '../core/rng';
 import { nextId, groupStandings, faseAlcancada } from '../competition/progress';
@@ -362,57 +363,19 @@ export function isNationHuman(w: WorldState, id: string): boolean {
 function gerarEntrevistaTalvez(w: WorldState, coach: Coach, f: Fixture, time: string, resultado: number): void {
   const rng = rngFor(w.seed, f.id, 'entrevista', time);
   const comp = w.comps[f.comp];
-  const relevante = f.classico || comp.importancia >= 4 || rng.chance(0.18);
+  const relevante = f.classico || comp.importancia >= 4 || rng.chance(0.35);
   if (!relevante || !coach.humano) return;
+  // uma coletiva por vez: a anterior precisa ser respondida
   if (w.entrevistas.some((e) => e.humano === coach.humano && e.respondida === undefined)) return;
-  const adv = nomeTime(w, f.casa === time ? f.fora : f.casa);
-  let pergunta: string;
-  let opcoes: Entrevista['opcoes'];
-  if (resultado > 0) {
-    pergunta = `Professor, a vitória sobre o ${adv} muda o patamar do time?`;
-    opcoes = [
-      { texto: 'O grupo merece todos os elogios. Trabalho de todos.', efeito: { elenco: 4, torcida: 1, diretoria: 1, imprensa: 2, rep: 0.2 } },
-      { texto: 'Ainda não fizemos nada. Pés no chão.', efeito: { elenco: 1, torcida: 0, diretoria: 2, imprensa: 1, rep: 0.1 } },
-      { texto: 'Somos favoritos ao título, sem dúvida.', efeito: { elenco: 2, torcida: 4, diretoria: -1, imprensa: -2, rep: 0.3 } },
-    ];
-  } else if (resultado < 0) {
-    pergunta = `A derrota para o ${adv} preocupa? O seu cargo está ameaçado?`;
-    opcoes = [
-      { texto: 'Assumo a responsabilidade. A culpa é minha.', efeito: { elenco: 3, torcida: 1, diretoria: 0, imprensa: 2, rep: 0 } },
-      { texto: 'Alguns jogadores precisam render mais.', efeito: { elenco: -5, torcida: 2, diretoria: 1, imprensa: 0, rep: -0.1 } },
-      { texto: 'A arbitragem decidiu o jogo.', efeito: { elenco: 1, torcida: 3, diretoria: -1, imprensa: -4, rep: -0.2 } },
-    ];
-  } else {
-    pergunta = `Empate com o ${adv}: resultado justo?`;
-    opcoes = [
-      { texto: 'Faltou capricho na finalização, vamos corrigir.', efeito: { elenco: 1, torcida: 1, diretoria: 1, imprensa: 1, rep: 0 } },
-      { texto: 'Ponto importante fora de casa / contra time forte.', efeito: { elenco: 2, torcida: -1, diretoria: 1, imprensa: 0, rep: 0 } },
-      { texto: 'Prefiro não comentar.', efeito: { elenco: 0, torcida: -1, diretoria: 0, imprensa: -3, rep: -0.1 } },
-    ];
-  }
-  w.entrevistas.push({ id: nextId(w, 'ent'), humano: coach.humano, dia: w.dia, pergunta, opcoes });
-  if (w.entrevistas.length > 80) w.entrevistas.splice(0, w.entrevistas.length - 80);
+  gerarColetiva(w, coach, f, time, resultado, rng);
 }
 
-export function responderEntrevista(w: WorldState, humano: string, id: string, opcao: number): boolean {
+/** Resposta do técnico; devolve a reação (null se a pergunta não vale). */
+export function responderEntrevista(w: WorldState, humano: string, id: string, opcao: number): string | null {
   const e = w.entrevistas.find((x) => x.id === id && x.humano === humano);
-  if (!e || e.respondida !== undefined || !e.opcoes[opcao]) return false;
+  if (!e || e.respondida !== undefined || !e.opcoes[opcao]) return null;
   e.respondida = opcao;
-  const h = w.humans[humano];
-  const coach = w.coaches[h.coach];
-  const ef = e.opcoes[opcao].efeito;
-  coach.rel.elenco = clamp(coach.rel.elenco + ef.elenco, 0, 100);
-  coach.rel.torcida = clamp(coach.rel.torcida + ef.torcida, 0, 100);
-  coach.rel.diretoria = clamp(coach.rel.diretoria + ef.diretoria, 0, 100);
-  coach.rel.imprensa = clamp(coach.rel.imprensa + ef.imprensa, 0, 100);
-  coach.rep = clamp(coach.rep + ef.rep, 1, 99);
-  const club = coach.clube ? w.clubs[coach.clube] : undefined;
-  if (club) {
-    club.diretoria.confianca = clamp(club.diretoria.confianca + ef.diretoria, 0, 100);
-    club.organizada.humor = clamp(club.organizada.humor + ef.torcida * 1.5, 0, 100);
-    for (const p of elencoProfissional(w, club.id)) p.moral = clamp(p.moral + ef.elenco * 0.6, 5, 100);
-  }
-  return true;
+  return aplicarResposta(w, e, opcao).reacao ?? 'Resposta registrada.';
 }
 
 export function aceitarEmprego(w: WorldState, humano: string, id: string): boolean {

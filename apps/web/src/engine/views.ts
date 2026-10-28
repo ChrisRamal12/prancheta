@@ -620,8 +620,8 @@ function hojeNoMundo(w: WorldState) {
   return ids.map((id) => w.fixtures[id]).filter((f) => f?.res && w.comps[f.comp]?.importancia >= 3).slice(0, 30).map((f) => fixtureView(w, f));
 }
 
-function noticias(w: WorldState, h: string, a: { todas?: boolean; limite?: number }) {
-  const lista = w.noticias.filter((n) => a.todas || !n.humanos || n.humanos.includes(h) || n.tipo === 'titulo');
+function noticias(w: WorldState, h: string, a: { todas?: boolean; limite?: number; polemicas?: boolean }) {
+  const lista = w.noticias.filter((n) => (a.polemicas ? n.tipo === 'polemica' : a.todas || !n.humanos || n.humanos.includes(h) || n.tipo === 'titulo'));
   return lista
     .slice(-(a.limite ?? 80))
     .reverse()
@@ -735,7 +735,11 @@ function caixaEntrada(w: WorldState, h: string) {
     .sort((x, y) => y.criada - x.criada);
   return {
     ofertas,
-    entrevistas: w.entrevistas.filter((e) => e.humano === h).slice(-10).reverse(),
+    entrevistas: w.entrevistas
+      .filter((e) => e.humano === h)
+      .slice(-12)
+      .reverse()
+      .map((e) => ({ ...e, jogadorNome: e.jogador ? (w.players[e.jogador]?.apelido ?? null) : null, data: fmtDate(e.dia, { ano: false }) })),
     empregos: w.empregos.filter((e) => e.humano === h).slice(-10).reverse().map((e) => ({ ...e, timeNome: nomeTime(w, e.time), rep: w.clubs[e.time]?.rep ?? w.nations[e.time]?.rep ?? 0 })),
     saf: club?.propostaSAF ?? null,
   };

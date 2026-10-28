@@ -31,7 +31,7 @@ const PRINCIPAIS: ItemNav[] = [
 const GRUPOS: { nome: string; itens: ItemNav[] }[] = [
   { nome: 'Clube', itens: [PRINCIPAIS[0], PRINCIPAIS[1], PRINCIPAIS[2], { to: '/base', nome: 'Base', icone: 'base' }, { to: '/clube', nome: 'Clube, CT e finanças', icone: 'clube' }] },
   { nome: 'Competições', itens: [PRINCIPAIS[3], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }] },
-  { nome: 'Gestão', itens: [PRINCIPAIS[4], { to: '/selecao', nome: 'Seleção', icone: 'selecao' }, { to: '/carreira', nome: 'Carreira', icone: 'carreira' }, { to: '/noticias', nome: 'Notícias', icone: 'noticias' }] },
+  { nome: 'Gestão', itens: [PRINCIPAIS[4], { to: '/selecao', nome: 'Seleção', icone: 'selecao' }, { to: '/carreira', nome: 'Carreira', icone: 'carreira' }, { to: '/noticias', nome: 'Jornal', icone: 'noticias' }] },
   { nome: 'Mundo', itens: [{ to: '/historico', nome: 'História do mundo', icone: 'historia' }, { to: '/editor', nome: 'Editor de elencos', icone: 'editor' }, { to: '/ajustes', nome: 'Jogo e salvamento', icone: 'salvar' }, { to: '/novidades', nome: 'Novidades', icone: 'noticias' }] },
 ];
 
@@ -47,7 +47,7 @@ const PRINCIPAIS_ATLETA: ItemNav[] = [
 ];
 const GRUPOS_ATLETA: { nome: string; itens: ItemNav[] }[] = [
   { nome: 'Carreira', itens: [PRINCIPAIS_ATLETA[0], PRINCIPAIS_ATLETA[1], PRINCIPAIS_ATLETA[2], PRINCIPAIS_ATLETA[3]] },
-  { nome: 'Competições', itens: [PRINCIPAIS_ATLETA[4], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }, { to: '/noticias', nome: 'Notícias', icone: 'noticias' }] },
+  { nome: 'Competições', itens: [PRINCIPAIS_ATLETA[4], { to: '/calendario', nome: 'Calendário', icone: 'calendario' }, { to: '/noticias', nome: 'Jornal', icone: 'noticias' }] },
   { nome: 'Mundo', itens: [{ to: '/historico', nome: 'História do mundo', icone: 'historia' }, { to: '/ajustes', nome: 'Jogo e salvamento', icone: 'salvar' }, { to: '/novidades', nome: 'Novidades', icone: 'noticias' }] },
 ];
 

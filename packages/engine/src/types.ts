@@ -722,7 +722,7 @@ export interface Transferencia {
 
 // ───────────────────────── Notícias e caixa de entrada ─────────────────────────
 
-export type TipoNoticia = 'resultado' | 'mercado' | 'lesao' | 'carreira' | 'selecao' | 'titulo' | 'torcida' | 'diretoria' | 'base' | 'geral' | 'imprensa';
+export type TipoNoticia = 'resultado' | 'mercado' | 'lesao' | 'carreira' | 'selecao' | 'titulo' | 'torcida' | 'diretoria' | 'base' | 'geral' | 'imprensa' | 'polemica';
 
 export interface Noticia {
   id: string;
@@ -733,6 +733,27 @@ export interface Noticia {
   /** relevante para estes times/humanos */
   times?: string[];
   humanos?: string[];
+  /** pauta do jornal que gerou a notícia (para não repetir a mesma piada em seguida) */
+  pauta?: string;
+}
+
+export interface EfeitoEntrevista {
+  elenco: number;
+  torcida: number;
+  diretoria: number;
+  imprensa: number;
+  rep: number;
+}
+
+export interface OpcaoEntrevista {
+  texto: string;
+  efeito: EfeitoEntrevista;
+  /** como a sala/o vestiário reagiu (aparece depois de responder) */
+  reacao?: string;
+  /** resposta que vira manchete no jornal */
+  manchete?: string;
+  /** moral do jogador citado na pergunta */
+  jogador?: number;
 }
 
 export interface Entrevista {
@@ -740,8 +761,16 @@ export interface Entrevista {
   humano: string;
   dia: Day;
   pergunta: string;
-  opcoes: { texto: string; efeito: { elenco: number; torcida: number; diretoria: number; imprensa: number; rep: number } }[];
+  opcoes: OpcaoEntrevista[];
   respondida?: number;
+  /** perguntas da mesma coletiva (2 ou 3, em sequência) */
+  coletiva?: string;
+  /** assunto: resultado, arbitragem, jogador, diretoria… */
+  tema?: string;
+  /** jogador citado (a resposta mexe na moral dele) */
+  jogador?: string;
+  /** posição na coletiva (1, 2, 3) e total */
+  ordem?: [number, number];
 }
 
 export interface OfertaEmprego {

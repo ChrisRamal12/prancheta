@@ -1,5 +1,5 @@
 import type React from 'react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { SairCarreira } from '../ui/SairCarreira';
 import { Link, useNavigate } from 'react-router-dom';
 import { useJogo } from '../store';
@@ -7,7 +7,7 @@ import { useView } from '../ui/hooks';
 import { Barra, Cartao, Carregando, Vazio } from '../ui/comp';
 import { Escudo, Bandeira } from '../ui/assets';
 import { dinheiro } from '../ui/format';
-import type { FixtureView, TimeRef } from '../engine/views';
+import type { FixtureView, TimeRef, ViewData } from '../engine/views';
 import { DiaDeJogo } from './DiaDeJogo';
 import { CartaoDoDia } from './CartaoDoDia';
 import { AvisoNovidade } from './Novidades';
@@ -181,12 +181,126 @@ function Linha({ rotulo, v, para }: { rotulo: string; v: number; para: string })
   );
 }
 
+const TEMAS: Record<string, string> = {
+  goleada: 'Goleada',
+  classico: 'Clássico',
+  vitoria: 'Vitória',
+  derrota: 'Derrota',
+  empate: 'Empate',
+  destaque: 'Destaque do jogo',
+  pior: 'Atuação ruim',
+  expulsao: 'Expulsão',
+  sequencia_ruim: 'Fase ruim',
+  sequencia_boa: 'Boa fase',
+  diretoria: 'Diretoria',
+  torcida: 'Torcida',
+  mercado: 'Mercado',
+  rival: 'Rival',
+};
+
+type EfeitoEnt = { elenco: number; torcida: number; diretoria: number; imprensa: number; rep: number };
+
+/** Impacto de uma resposta: setas para elenco, torcida, diretoria, imprensa, reputação e o jogador citado. */
+export function ImpactoResposta({ efeito, jogador, nomeJogador }: { efeito: EfeitoEnt; jogador?: number; nomeJogador?: string | null }) {
+  const itens: [string, number, string][] = [
+    ['Elenco', efeito.elenco, ''],
+    ['Torcida', efeito.torcida, ''],
+    ['Diretoria', efeito.diretoria, ''],
+    ['Imprensa', efeito.imprensa, ''],
+    ['Reputação', Math.round(efeito.rep * 10) / 10, ''],
+    ...(jogador && nomeJogador ? ([[nomeJogador, jogador, 'moral']] as [string, number, string][]) : []),
+  ];
+  return (
+    <ul className="flex flex-wrap gap-1.5" aria-label="Impacto da resposta">
+      {itens
+        .filter(([, v]) => v !== 0)
+        .map(([nome, v, suf]) => (
+          <li key={nome} className={`num rounded-full px-2.5 py-0.5 text-xs font-bold ${v > 0 ? 'bg-grama-suave text-grama' : 'bg-tijolo-suave text-tijolo'}`}>
+            {v > 0 ? '▲' : '▼'} {nome}
+            {suf ? ` (${suf})` : ''} {v > 0 ? '+' : ''}
+            {String(v).replace('.', ',')}
+          </li>
+        ))}
+    </ul>
+  );
+}
+
+/** Coletiva: uma pergunta por vez; depois de cada resposta aparecem a reação e o impacto. */
+function Coletiva({ entrevistas }: { entrevistas: ViewData<'caixaEntrada'>['entrevistas'] }) {
+  const comando = useJogo((s) => s.comando);
+  const [ultima, setUltima] = useState<{ reacao: string; efeito: EfeitoEnt; jogador?: number; nomeJogador?: string | null } | null>(null);
+  const [historico, setHistorico] = useState(false);
+  // a lista vem do mais novo para o mais velho: a próxima pergunta é a não respondida mais antiga
+  const pendente = [...entrevistas].reverse().find((e) => e.respondida === undefined);
+  const respondidas = entrevistas.filter((e) => e.respondida !== undefined);
+  if (!pendente && !ultima && !respondidas.length) return null;
+  return (
+    <div className="linha-lista space-y-2.5 p-3.5" aria-label="Coletiva de imprensa">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="etiqueta">🎙 Coletiva de imprensa{pendente?.ordem ? ` · pergunta ${pendente.ordem[0]} de ${pendente.ordem[1]}` : ''}</span>
+        {pendente?.tema && <span className="rounded-full bg-neon-suave px-2 py-0.5 text-[11px] font-bold uppercase text-brilho">{TEMAS[pendente.tema] ?? pendente.tema}</span>}
+      </div>
+      {ultima && (
+        <div className="rounded-lg border border-white/10 bg-black/25 p-2.5">
+          <p className="mb-1.5 text-sm">{ultima.reacao}</p>
+          <ImpactoResposta efeito={ultima.efeito} jogador={ultima.jogador} nomeJogador={ultima.nomeJogador} />
+        </div>
+      )}
+      {pendente && (
+        <>
+          <p className="text-sm italic">“{pendente.pergunta}”</p>
+          <div className="flex flex-col gap-1.5">
+            {pendente.opcoes.map((o, i) => (
+              <button
+                key={i}
+                className="btn btn-sec h-auto justify-start whitespace-normal py-2 text-left font-sans text-sm normal-case tracking-normal"
+                onClick={async () => {
+                  const r = await comando({ tipo: 'entrevista', id: pendente.id, opcao: i }, { silencioso: true });
+                  if (r.ok) setUltima({ reacao: r.msg, efeito: o.efeito, jogador: o.jogador, nomeJogador: pendente.jogadorNome });
+                }}
+              >
+                {o.texto}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {!pendente && ultima && <p className="text-xs text-giz-3">Coletiva encerrada. As manchetes saem no jornal.</p>}
+      {respondidas.length > 0 && (
+        <div>
+          <button className="text-xs text-giz-3 underline" onClick={() => setHistorico((x) => !x)} aria-expanded={historico}>
+            {historico ? 'Esconder' : 'Ver'} respostas anteriores
+          </button>
+          {historico && (
+            <ul className="mt-2 space-y-2">
+              {respondidas.slice(0, 8).map((e) => {
+                const o = e.opcoes[e.respondida!];
+                return (
+                  <li key={e.id} className="rounded-lg bg-black/20 p-2 text-xs">
+                    <div className="text-giz-3">
+                      {e.data} · {TEMAS[e.tema ?? ''] ?? 'Coletiva'}
+                    </div>
+                    <div className="italic text-giz-2">“{e.pergunta}”</div>
+                    <div className="mb-1 font-semibold">→ {o.texto}</div>
+                    <ImpactoResposta efeito={o.efeito} jogador={o.jogador} nomeJogador={e.jogadorNome} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CaixaEntrada() {
   const { dados } = useView('caixaEntrada');
   const comando = useJogo((s) => s.comando);
   const nav = useNavigate();
   if (!dados) return null;
   const entrevista = dados.entrevistas.find((e) => e.respondida === undefined);
+  const temColetiva = dados.entrevistas.length > 0;
   const empregos = dados.empregos.filter((e) => e.status === 'pendente');
   const recebidas = dados.ofertas.filter((o) => o.recebida && o.status === 'pendente');
   const negociando = dados.ofertas.filter((o) => !o.recebida && o.aguardaHumano === 'comprador');
@@ -195,19 +309,7 @@ function CaixaEntrada() {
     <Cartao titulo="Caixa de entrada">
       {vazio && <Vazio>Nada pendente. Bom trabalho, professor.</Vazio>}
       <div className="space-y-3">
-        {entrevista && (
-          <div className="linha-lista p-3.5">
-            <div className="etiqueta mb-1">Coletiva de imprensa</div>
-            <p className="mb-2 text-sm italic">“{entrevista.pergunta}”</p>
-            <div className="flex flex-col gap-1.5">
-              {entrevista.opcoes.map((o, i) => (
-                <button key={i} className="btn btn-sec justify-start text-left text-sm" onClick={() => comando({ tipo: 'entrevista', id: entrevista.id, opcao: i })}>
-                  {o.texto}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {temColetiva && <Coletiva entrevistas={dados.entrevistas} />}
         {empregos.map((e) => (
           <div key={e.id} className="rounded-xl bg-canario/10 p-3">
             <div className="etiqueta mb-1 text-canario">Proposta de trabalho</div>

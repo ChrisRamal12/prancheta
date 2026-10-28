@@ -37,6 +37,8 @@ export * from './career/atleta-vida';
 export * from './career/atleta-metas';
 export * from './career/ranking';
 export * from './career/vestiario';
+export * from './career/imprensa';
+export * from './news/jornal';
 export * from './news/news';
 export * from './world/matchday';
 export * from './world/day';

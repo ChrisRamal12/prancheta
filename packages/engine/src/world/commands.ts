@@ -282,7 +282,10 @@ export function aplicarComando(w: WorldState, env: ComandoEnviado): ResultadoCom
       return r.ok ? OK(r.msg) : ERRO(r.msg);
     }
     case 'entrevista':
-      return responderEntrevista(w, humano, cmd.id, cmd.opcao) ? OK('Resposta registrada.') : ERRO('Entrevista inválida.');
+    {
+      const reacao = responderEntrevista(w, humano, cmd.id, cmd.opcao);
+      return reacao ? OK(reacao) : ERRO('Entrevista inválida.');
+    }
     case 'emprego':
       if (cmd.aceitar) return aceitarEmprego(w, humano, cmd.id) ? OK('Você aceitou a proposta!') : ERRO('Não foi possível aceitar.');
       return recusarEmprego(w, humano, cmd.id) ? OK('Proposta recusada.') : ERRO('Proposta inválida.');

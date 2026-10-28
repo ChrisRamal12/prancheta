@@ -11,6 +11,17 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-10-28c',
+    data: '28/10/2026',
+    titulo: 'Coletivas de verdade e o Jornal da Prancheta',
+    itens: [
+      { area: 'Coletiva', texto: 'Depois dos jogos, a coletiva tem 2 ou 3 perguntas sobre o que aconteceu: goleada, clássico, o destaque e o pior em campo, expulsão, fase boa ou ruim, diretoria, organizada, mercado e até provocação do rival. São 3 ou 4 respostas, do discurso de manual à resposta que vira meme.' },
+      { area: 'Impacto', texto: 'Cada resposta mostra na hora a reação da sala e o que mudou: elenco, torcida, diretoria, imprensa, reputação e a moral do jogador citado. Dá para rever as respostas anteriores com o impacto de cada uma.' },
+      { area: 'Manchetes', texto: 'As respostas mais fortes viram manchete no jornal.' },
+      { area: 'Jornal', texto: 'As notícias viraram o Jornal da Prancheta: manchete do dia, editorias e a aba "Resenha e polêmicas", com as fofocas dos jogadores e técnicos (GPS que leva ao CT do rival, chuteira cor-de-rosa, diretoria que garante o técnico "até o próximo jogo", pedido de música no Fantástico…). É tudo ficção e sempre no tom de resenha.' },
+    ],
+  },
+  {
     id: '2026-10-28b',
     data: '28/10/2026',
     titulo: 'Vestiário, apoiadores e mais rostos',
