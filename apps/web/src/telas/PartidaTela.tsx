@@ -14,9 +14,8 @@ import { TimeMini } from './Painel';
 import { DiaDeJogo } from './DiaDeJogo';
 import { useLiga } from '../liga/ligaStore';
 import { ResultadoJogo, Sumula } from './ResultadoJogo';
-import { LigaAoVivo } from './LigaAoVivo';
 
-type Estado = { modo: 'pre' } | { modo: 'amigo' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 | null } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null; lances: LanceAtleta[] } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number>; lances: LanceAtleta[] };
+type Estado = { modo: 'pre' } | { modo: 'aovivo'; sim: MatchSim; input: MatchInput; meuTime: 0 | 1 | null } | { modo: 'fimAoVivo'; input: MatchInput; eventos: MatchEvent[]; out: MatchOutput | null; lances: LanceAtleta[] } | { modo: 'replay'; input: MatchInput; eventos: MatchEvent[]; notas: Record<string, number>; minutos: Record<string, number>; lances: LanceAtleta[] };
 
 export default function PartidaTela() {
   const { id } = useParams();
@@ -35,8 +34,7 @@ export default function PartidaTela() {
   // vindo do card "Hoje tem jogo" do painel: ?iniciar=aovivo|simular já dispara a ação escolhida
   const [params, setParams] = useSearchParams();
   const iniciar = params.get('iniciar');
-  const pedirAmigo = iniciar === 'amigo';
-  const aoVivo = estado.modo === 'aovivo' || estado.modo === 'amigo';
+  const aoVivo = estado.modo === 'aovivo';
   // jogo ao vivo: esconde a navegação (um toque errado descartaria a partida) e avisa antes de fechar a aba
   useEffect(() => {
     if (!aoVivo) return;
@@ -49,13 +47,6 @@ export default function PartidaTela() {
       window.removeEventListener('beforeunload', avisar);
     };
   }, [aoVivo]);
-
-  // vindo do painel pelo botão "Jogar ao vivo com o amigo"
-  useEffect(() => {
-    if (!pedirAmigo || modoJogo !== 'liga') return;
-    setEstado({ modo: 'amigo' });
-    setParams({}, { replace: true });
-  }, [pedirAmigo, modoJogo, setParams]);
 
   const meuLado = useMemo<0 | 1 | null>(() => {
     if (!dados || !r) return null;
@@ -143,18 +134,6 @@ export default function PartidaTela() {
     }
   }
 
-  if (estado.modo === 'amigo' && meuLado !== null)
-    return (
-      <LigaAoVivo
-        f={f}
-        meuLado={meuLado}
-        onSair={() => setEstado({ modo: 'pre' })}
-        onConcluida={() => {
-          setEstado({ modo: 'pre' });
-          nav('/jogo');
-        }}
-      />
-    );
   if (estado.modo === 'aovivo') {
     return (
       <div className="space-y-3">
@@ -231,7 +210,6 @@ export default function PartidaTela() {
         alvo={alvoTatica}
         ocupado={ocupado}
         onAoVivo={jogarAoVivo}
-        onAmigo={modoJogo === 'liga' ? () => setEstado({ modo: 'amigo' }) : undefined}
         onSimular={simular}
         onTatica={() => nav(alvoTatica === 'selecao' ? '/tatica-selecao' : '/tatica')}
         iniciar={iniciar === 'aovivo' || iniciar === 'simular' ? iniciar : undefined}

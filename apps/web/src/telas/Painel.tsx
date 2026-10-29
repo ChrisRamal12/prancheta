@@ -65,7 +65,6 @@ export function LinhaJogo({ f, onClick }: { f: FixtureView; onClick?: () => void
 function ProximoJogo() {
   const r = useJogo((s) => s.resumo);
   const ocupado = useJogo((s) => s.ocupado);
-  const modo = useJogo((s) => s.modo);
   const nav = useNavigate();
   const p = r?.proximo;
   const hoje = !!p && r?.jogoHoje === p.id;
@@ -80,7 +79,6 @@ function ProximoJogo() {
         alvo={alvo}
         ocupado={!!ocupado}
         onAoVivo={() => nav(`/partida/${p.id}?iniciar=aovivo`)}
-        onAmigo={modo === 'liga' ? () => nav(`/partida/${p.id}?iniciar=amigo`) : undefined}
         onSimular={() => nav(`/partida/${p.id}?iniciar=simular`)}
         onTatica={() => nav(alvo === 'selecao' ? '/tatica-selecao' : '/tatica')}
       />

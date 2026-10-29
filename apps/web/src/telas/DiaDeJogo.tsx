@@ -90,7 +90,6 @@ export function DiaDeJogo({
   alvo,
   ocupado,
   onAoVivo,
-  onAmigo,
   onSimular,
   onTatica,
   iniciar,
@@ -101,8 +100,6 @@ export function DiaDeJogo({
   alvo: 'clube' | 'selecao';
   ocupado: boolean;
   onAoVivo: () => void;
-  /** liga: o adversário também é um técnico humano da liga (jogo ao vivo com os dois) */
-  onAmigo?: () => void;
   onSimular: () => void;
   onTatica: () => void;
   /** ação já escolhida em outra tela (card do painel) */
@@ -196,11 +193,6 @@ export function DiaDeJogo({
       <button className="btn btn-primario mt-4 w-full py-4 text-lg" onClick={onAoVivo} disabled={ocupado}>
         ▶ Jogar e assistir
       </button>
-      {onAmigo && f.casa.humano && f.fora.humano && (
-        <button className="btn btn-limao mt-2 w-full py-3 text-base" onClick={onAmigo} disabled={ocupado}>
-          ⚔ Jogar ao vivo com o amigo
-        </button>
-      )}
       <div className="mt-2 grid grid-cols-2 gap-2">
         {aguardando ? (
           <button className="btn btn-sec py-3 text-grama" onClick={() => void liga.marcarPronto(false)} title="Toque para desmarcar">
