@@ -190,7 +190,12 @@ export function DiaDeJogo({
           </select>
         </label>
       </div>
-      <button className="btn btn-primario mt-4 w-full py-4 text-lg" onClick={onAoVivo} disabled={ocupado}>
+      {modoJogo === 'liga' && f.casa.humano && f.fora.humano && (
+        <p className="mt-4 rounded-xl border border-ouro/50 bg-black/30 p-3 text-sm text-giz-2" role="note">
+          ⚔ <b className="text-ouro">Duelo entre amigos.</b> O adversário também é um técnico da liga e joga no aparelho dele. Se você assistir, verá o jogo sem as mudanças que ele fizer, então o <b>resultado oficial pode ser diferente</b> do que você viu. O resultado que vale sai quando a rodada avançar, com as escolhas dos dois.
+        </p>
+      )}
+      <button className="btn btn-primario mt-3 w-full py-4 text-lg" onClick={onAoVivo} disabled={ocupado}>
         ▶ Jogar e assistir
       </button>
       <div className="mt-2 grid grid-cols-2 gap-2">
