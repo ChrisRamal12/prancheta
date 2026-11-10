@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COTAS_LEILAO, FORMACOES, poolLeilao, LeilaoElencos, MatchSim, ORCAMENTO_LEILAO, VAGAS_LEILAO, avancarCamp, createWorld, escalarLeilao, fichaLeilao, iniciarCamp, inputCamp, mundoSintetico, poolDraft, registrarJogo, rngFor, rodadaFechada, setorDe, tabelaCamp, vencedorJogo, type EstadoCamp, type FormatoCamp, type ParticipanteLeilao } from '../src/index';
+import { COTAS_LEILAO, EXTENSAO_LANCE_MS, FORMACOES, PRAZO_LANCE_MS, poolLeilao, prazoAposLance, LeilaoElencos, MatchSim, ORCAMENTO_LEILAO, VAGAS_LEILAO, avancarCamp, createWorld, escalarLeilao, fichaLeilao, iniciarCamp, inputCamp, mundoSintetico, poolDraft, registrarJogo, rngFor, rodadaFechada, setorDe, tabelaCamp, vencedorJogo, type EstadoCamp, type FormatoCamp, type ParticipanteLeilao } from '../src/index';
 
+import { ofertaSetor } from '../src/index';
 const pool = poolDraft(createWorld(mundoSintetico(71)), 'mundial', true);
 const tecnicos = (n: number): ParticipanteLeilao[] => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, nome: `Técnico ${i}`, bot: true, saldo: 0 }) as ParticipanteLeilao);
 
@@ -21,6 +22,64 @@ function rodarBots(l: LeilaoElencos, seed: string) {
 }
 
 describe('leilão de elencos', () => {
+  it('perto do fim, um lance só soma 3 s (não reinicia os 10 s); com tempo de sobra, o relógio volta a 10 s', () => {
+    const agora = 1_000_000;
+    expect(prazoAposLance(agora + 10_000, agora)).toBe(agora + PRAZO_LANCE_MS);
+    expect(prazoAposLance(agora + 8_000, agora), '8 s + 3 s passa de 10: fica em 10').toBe(agora + 10_000);
+    expect(prazoAposLance(agora + 5_000, agora)).toBe(agora + 5_000 + EXTENSAO_LANCE_MS);
+    expect(prazoAposLance(agora + 1_000, agora), 'no último segundo: só 4 s, não 10').toBe(agora + 4_000);
+    expect(prazoAposLance(agora - 500, agora), 'tempo já esgotado: 3 s').toBe(agora + 3_000);
+  });
+
+  it('só vão a leilão jogadores de posições que alguém ainda precisa: sobrando só o goleiro, só vêm goleiros', () => {
+    const l = new LeilaoElencos(pool, 'mundo', tecnicos(2), 'goleiro');
+    const d = l.exportar();
+    // os dois técnicos fecham o time inteiro, exceto o t0, que ainda precisa de goleiro
+    const fake = (n: number, pos: 'ZAG' | 'MC' | 'ATA', i: number) => ({ carta: { ...d.estado.lote!.carta, id: `falso-${n}-${i}`, pos }, preco: 0 });
+    const sem = (n: number, goleiro: boolean) => {
+      const out = [] as ReturnType<typeof fake>[];
+      for (let i = 0; i < COTAS_LEILAO.DEF; i++) out.push(fake(n, 'ZAG', i));
+      for (let i = 0; i < COTAS_LEILAO.MEI; i++) out.push(fake(n, 'MC', i));
+      for (let i = 0; i < COTAS_LEILAO.ATA; i++) out.push(fake(n, 'ATA', i));
+      if (!goleiro) return out;
+      out.push({ carta: { ...d.estado.lote!.carta, id: `falso-${n}-gol`, pos: 'GOL' }, preco: 0 });
+      return out;
+    };
+    d.estado.tecnicos[0].elenco = sem(0, false);
+    d.estado.tecnicos[1].elenco = sem(1, true);
+    const l2 = LeilaoElencos.importar(d);
+    expect(l2.demanda()).toEqual({ GOL: 1, DEF: 0, MEI: 0, ATA: 0 });
+    for (let i = 0; i < 12; i++) {
+      l2.fecharLote(); // ninguém quer: o próximo sai da fila
+      expect(l2.estado.lote?.carta.pos, `lote ${i + 1}`).toBe('GOL');
+    }
+  });
+
+  it('com vários técnicos, todo lote é de uma posição que alguém ainda precisa e tem dinheiro para comprar', () => {
+    const l = new LeilaoElencos(pool, 'mundo', tecnicos(8), 'inteligente');
+    const rng = rngFor('bots-inteligentes');
+    let lotes = 0;
+    while (!l.estado.fim) {
+      expect(++lotes).toBeLessThan(2000);
+      const lote = l.estado.lote!;
+      expect(l.demanda()[setorDe(lote.carta.pos)], `${lote.carta.pos} no lote ${l.estado.n}`).toBeGreaterThan(0);
+      for (let v = 0; v < 300 && !l.decidido(); v++)
+        for (const t of l.estado.tecnicos) {
+          const x = l.decisaoBot(t.id, rng);
+          if (x === null) l.passar(t.id);
+          else l.lance(t.id, x);
+        }
+      l.fecharLote();
+    }
+    // quase todo o time saiu de lote de verdade (poucos completados de graça no fim)
+    const compras = l.estado.tecnicos.flatMap((t) => t.elenco).filter((c) => c.preco > 0).length;
+    expect(compras).toBeGreaterThan(l.estado.vagasTotal * 0.8);
+    expect(l.estado.vagasRestam).toBe(0);
+  });
+
+  it('há bem mais jogadores que vagas em cada posição', () => {
+    for (const s of ['GOL', 'DEF', 'MEI', 'ATA'] as const) expect(ofertaSetor(8, s)).toBeGreaterThanOrEqual(8 * COTAS_LEILAO[s] * 2.5);
+  });
   it('Brasileirão traz só jogadores das Séries A e B; Mundo, os melhores do mundo', () => {
     const w = createWorld(mundoSintetico(73));
     const ab = new Set(Object.values(w.clubs).filter((c) => c.pais === 'BRA' && (c.divisao === 'A' || c.divisao === 'B')).map((c) => c.curto));

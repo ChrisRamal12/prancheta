@@ -66,6 +66,11 @@ test('leilão contra bots: lances, time de 11, campeonato assistido e campeão',
   await a.page.getByRole('button', { name: 'Começar o leilão' }).click();
   await expect(a.page.getByLabel('Jogador em leilão')).toBeVisible({ timeout: 120_000 });
   await expect(a.page.getByLabel('Seu saldo')).toHaveText('R$ 100');
+  // o campinho mostra o time e onde o jogador em leilão entraria; o contador de segundos aparece
+  await expect(a.page.getByRole('img', { name: 'Campo do meu time' })).toBeVisible();
+  await expect(a.page.locator('[data-vaga="alvo"]').first()).toBeVisible();
+  await expect(a.page.getByTestId('onde-entra')).toContainText(/entra em/);
+  await expect(a.page.getByLabel('Segundos restantes')).toHaveText(/^\d+s/);
   // o aviso de vendido aparece e some sozinho
   const lance1 = a.page.getByRole('button', { name: 'Dar lance de 1 reais' });
   if (await lance1.isEnabled().catch(() => false)) await lance1.click();
@@ -96,7 +101,9 @@ test.describe('leilão online (sala no servidor)', () => {
     }
   });
   test.afterAll(() => {
-    if (servidor.pid) spawn('taskkill', ['/pid', String(servidor.pid), '/T', '/F'], { shell: true });
+    // o npx abre um node filho: encerra quem estiver ouvindo a porta (taskkill do pai não alcança o filho)
+    spawn('powershell', ['-NoProfile', '-Command', 'Get-NetTCPConnection -LocalPort 5299 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }']);
+    servidor.kill();
   });
 
   test('dois aparelhos: disputa de lance, partidas que começam juntas e o mesmo campeão', async ({ browser }) => {
@@ -118,9 +125,16 @@ test.describe('leilão online (sala no servidor)', () => {
     await expect(b.page.getByLabel('Maior lance')).toHaveText('R$ 0', { timeout: 10_000 });
     await a.page.getByRole('button', { name: 'Dar lance de 1 reais' }).click();
     await expect(b.page.getByLabel('Maior lance')).toHaveText('R$ 1', { timeout: 5000 });
+    // quem está levando fica bem evidente: verde para mim, laranja para o outro
+    await expect(a.page.getByLabel('Jogador em leilão')).toHaveAttribute('data-levando', 'eu');
+    await expect(a.page.getByText('Você está levando!')).toBeVisible();
+    await expect(b.page.getByLabel('Jogador em leilão')).toHaveAttribute('data-levando', 'outro');
     await b.page.getByRole('button', { name: 'Dar lance de 2 reais' }).click();
     await expect(a.page.getByLabel('Maior lance')).toHaveText('R$ 2', { timeout: 5000 });
     await expect(a.page.getByText('Beto Leilão está levando')).toBeVisible();
+    await expect(a.page.getByLabel('Jogador em leilão')).toHaveAttribute('data-levando', 'outro');
+    await expect(a.page.getByRole('alert').filter({ hasText: 'Cobriram o seu lance!' })).toBeVisible({ timeout: 3000 });
+    await expect(b.page.getByLabel('Jogador em leilão')).toHaveAttribute('data-levando', 'eu');
     await a.page.getByRole('button', { name: 'Passar', exact: true }).click();
     await expect(b.page.getByLabel('Seu saldo')).toHaveText('R$ 98', { timeout: 15_000 });
     await expect(a.page.getByLabel('Seu saldo')).toHaveText('R$ 100');
@@ -152,7 +166,7 @@ test.describe('leilão online (sala no servidor)', () => {
     await a.page.getByLabel('Número de bots').fill('2');
     await a.page.getByRole('button', { name: 'Começar o leilão' }).click();
     await expect(b.page.getByLabel('Jogador em leilão')).toBeVisible({ timeout: 120_000 });
-    const lote = async () => Number((await b.page.getByText(/^🔨 Lote \d+ de/).textContent())!.match(/Lote (\d+)/)![1]);
+    const lote = async () => Number((await b.page.getByText(/^🔨 Lote \d+/).textContent())!.match(/Lote (\d+)/)![1]);
     const antes = await lote();
     await a.ctx.close();
     // sem o dono, os lotes seguem andando (prazos e bots no servidor) e o convidado ainda dá lance

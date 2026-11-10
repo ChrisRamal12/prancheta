@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { COTAS_LEILAO, FORMACOES, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SetorLeilao, type Tatica } from '@prancheta/engine';
+import { COTAS_LEILAO, FORMACOES, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type CompraLeilao, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SetorLeilao, type Tatica } from '@prancheta/engine';
 import { motor } from '../engine/client';
 import { codigoValido } from '../liga/x1';
 import { criarSala, entrarNaSala, identidade, leilaoOnline, salaLocal, type AcaoCliente, type ConexaoSala, type RespostaSala } from '../liga/leilaoSala';
@@ -458,6 +458,53 @@ function Moldura({ children, compacta = false }: { children: ReactNode; compacta
   );
 }
 
+const SLOTS_433 = FORMACOES['4-3-3'];
+
+/** Distribui o time nas vagas do 4-3-3: primeiro quem tem a posição exata, depois qualquer um do mesmo setor. */
+function encaixar(elenco: CompraLeilao[]): (CompraLeilao | null)[] {
+  const livres = [...elenco];
+  const out: (CompraLeilao | null)[] = SLOTS_433.map(() => null);
+  SLOTS_433.forEach((sl, i) => {
+    const k = livres.findIndex((c) => c.carta.pos === sl.pos);
+    if (k >= 0) out[i] = livres.splice(k, 1)[0];
+  });
+  SLOTS_433.forEach((sl, i) => {
+    if (out[i]) return;
+    const k = livres.findIndex((c) => setorDe(c.carta.pos) === setorDe(sl.pos));
+    if (k >= 0) out[i] = livres.splice(k, 1)[0];
+  });
+  return out;
+}
+
+/** O meu time em campo (4-3-3): quem já comprei, as vagas que faltam e, piscando, onde o jogador em leilão entraria. */
+function Campinho({ elenco, setor }: { elenco: CompraLeilao[]; setor: SetorLeilao | null }) {
+  const vagas = encaixar(elenco);
+  return (
+    <div className="relative mx-auto aspect-[68/100] w-full max-w-[250px] overflow-hidden rounded-xl border border-white/15 bg-gradient-to-b from-[#14532d] to-[#15803d]" role="img" aria-label="Campo do meu time">
+      <div className="absolute inset-x-[7%] bottom-[3%] top-[3%] rounded-sm border border-white/30" />
+      <div className="absolute inset-x-[7%] top-1/2 border-t border-white/30" />
+      <div className="absolute left-1/2 top-1/2 aspect-square w-[24%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30" />
+      <div className="absolute inset-x-[28%] bottom-[3%] h-[13%] border border-b-0 border-white/30" />
+      <div className="absolute inset-x-[28%] top-[3%] h-[13%] border border-t-0 border-white/30" />
+      {SLOTS_433.map((sl, i) => {
+        const c = vagas[i];
+        const alvo = !c && setor !== null && setor === setorDe(sl.pos);
+        return (
+          <div key={i} className="absolute flex w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${(sl.y / 68) * 100}%`, top: `${100 - (sl.x / 90) * 100}%` }}>
+            <span
+              className={`num flex h-8 w-8 items-center justify-center rounded-full text-xs font-black ${c ? 'bg-canario text-lousa shadow' : alvo ? 'animate-pulse bg-white/30 text-white ring-2 ring-canario' : 'border border-dashed border-white/50 bg-black/20 text-white/70'}`}
+              data-vaga={c ? 'cheia' : alvo ? 'alvo' : 'aberta'}
+            >
+              {c ? c.carta.ovr : sl.pos}
+            </span>
+            {c && <span className="mt-0.5 max-w-full truncate text-[9px] font-bold leading-none text-white drop-shadow">{c.carta.nome.split(' ').slice(-1)[0]}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao; prazoAte: number; meuId: string; onLance: (valor: number) => void; onPassar: () => void }) {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
@@ -478,6 +525,32 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
     return () => clearTimeout(t);
   }, [ultimoId]);
 
+  // se eu liderava e alguém cobriu, avisa por um instante
+  const liderAtual = e.lote?.lider ?? null;
+  const liderAntes = useRef<string | null>(null);
+  const [cobriram, setCobriram] = useState(false);
+  useEffect(() => {
+    const antes = liderAntes.current;
+    liderAntes.current = liderAtual;
+    if (antes === meuId && liderAtual && liderAtual !== meuId) {
+      setCobriram(true);
+      const t = setTimeout(() => setCobriram(false), 1800);
+      return () => clearTimeout(t);
+    }
+  }, [liderAtual, meuId]);
+  // quando um lance soma tempo (perto do fim), mostra quanto
+  const loteId = e.lote?.carta.id;
+  const prazoVisto = useRef<{ lote?: string; prazo: number }>({ prazo: prazoAte });
+  const [mais, setMais] = useState<number | null>(null);
+  useEffect(() => {
+    const v = prazoVisto.current;
+    prazoVisto.current = { lote: loteId, prazo: prazoAte };
+    if (v.lote !== loteId || prazoAte - v.prazo < 800) return;
+    setMais(Math.round((prazoAte - v.prazo) / 1000));
+    const t = setTimeout(() => setMais(null), 1200);
+    return () => clearTimeout(t);
+  }, [prazoAte, loteId]);
+
   const euNaSala = e.tecnicos.find((t) => t.id === meuId);
   if (!euNaSala) return <p className="cartao p-6 text-center text-giz-2">Este leilão já começou sem você. Peça ao dono da sala para abrir outro.</p>;
   const eu = euNaSala;
@@ -495,10 +568,10 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="pilula">🔨 Lote {e.n} de {e.total}</p>
+        <p className="pilula">🔨 Lote {e.n} · faltam {e.vagasRestam} de {e.vagasTotal} vagas</p>
         <p className="font-placar text-xl font-extrabold uppercase">Seu saldo: <span className="num text-canario" aria-label="Seu saldo">R$ {eu.saldo}</span></p>
       </div>
-      <section className="cartao cartao-neon relative overflow-hidden p-4" aria-label="Jogador em leilão">
+      <section className={`cartao cartao-neon relative overflow-hidden p-4 transition ${lider ? 'ring-4 ring-[#22c55e] shadow-[0_0_44px_#22c55e99]' : l?.lider ? 'ring-2 ring-[#f59e0b]/70' : ''}`} aria-label="Jogador em leilão" data-levando={lider ? 'eu' : l?.lider ? 'outro' : 'ninguem'}>
         {flash && (
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-[62%] flex-col items-center justify-center bg-black/80 text-center" role="status">
             <p className="titulo-hero text-5xl text-canario">{flash.para ? 'Vendido!' : 'Ninguém quis'}</p>
@@ -512,11 +585,24 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
               <div className="min-w-[180px] text-center">
                 <p className="etiqueta">Maior lance</p>
                 <p className="num text-6xl font-black text-canario" aria-label="Maior lance">R$ {l.lance}</p>
-                <p className="mt-1 min-h-6 font-semibold">{l.lider ? (lider ? 'Você está levando!' : `${nomeDe(l.lider)} está levando`) : 'Ninguém deu lance'}</p>
+                {cobriram && !lider && <p className="mt-2 animate-pulse rounded-xl bg-tijolo px-3 py-2 font-placar text-xl font-extrabold uppercase text-white" role="alert">Cobriram o seu lance!</p>}
+                {lider ? (
+                  <p className="mt-2 animate-pulse rounded-xl bg-[#22c55e] px-3 py-2 font-placar text-2xl font-extrabold uppercase text-lousa">Você está levando!</p>
+                ) : l.lider ? (
+                  <p className="mt-2 rounded-xl bg-[#f59e0b]/20 px-3 py-1.5 font-semibold text-[#fbbf24]">{nomeDe(l.lider)} está levando</p>
+                ) : (
+                  <p className="mt-2 min-h-6 font-semibold text-giz-2">Ninguém deu lance</p>
+                )}
               </div>
             </div>
-            <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Tempo do lance" aria-valuemin={0} aria-valuemax={10} aria-valuenow={seg}>
-              <div className={`h-full rounded-full ${seg <= 3 ? 'bg-tijolo' : 'bg-canario'}`} style={{ width: `${Math.min(100, (ms / PRAZO_LANCE_MS) * 100)}%` }} />
+            <div className="mt-3 flex items-center gap-3">
+              <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Tempo do lance" aria-valuemin={0} aria-valuemax={10} aria-valuenow={seg}>
+                <div className={`h-full rounded-full ${seg <= 3 ? 'bg-tijolo' : 'bg-canario'}`} style={{ width: `${Math.min(100, (ms / PRAZO_LANCE_MS) * 100)}%` }} />
+              </div>
+              <span className={`num relative min-w-[3.4rem] text-right text-4xl font-black leading-none ${seg <= 3 ? 'animate-pulse text-tijolo' : 'text-canario'}`} aria-label="Segundos restantes">
+                {seg}s
+                {mais !== null && <span className="absolute -top-4 right-0 text-sm font-extrabold text-[#22c55e]">+{mais}s</span>}
+              </span>
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {valores.map((v, i) => (
@@ -533,6 +619,18 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <section className="cartao p-3" aria-label="Meu time">
           <h3 className="titulo-placar mb-2 text-lg">Meu time ({eu.elenco.length}/{VAGAS_LEILAO})</h3>
+          <Campinho elenco={eu.elenco} setor={l ? setorDe(l.carta.pos) : null} />
+          {l && (
+            <p className="mb-2 mt-1.5 text-center text-xs text-giz-2" data-testid="onde-entra">
+              {temVaga ? (
+                <>
+                  <b className="text-canario">{l.carta.nome}</b> ({l.carta.pos}) entra em <b>{NOME_SETOR[setorDe(l.carta.pos)].toLowerCase()}</b>: faltam {vagas[setorDe(l.carta.pos)]} no seu time
+                </>
+              ) : (
+                <>Você já fechou {NOME_SETOR[setorDe(l.carta.pos)].toLowerCase()}: este jogador não entra no seu time</>
+              )}
+            </p>
+          )}
           <p className="mb-2 flex flex-wrap gap-1.5 text-xs">
             {(Object.keys(vagas) as SetorLeilao[]).map((s) => <span key={s} className="chip">{NOME_SETOR[s]}: faltam {vagas[s]}</span>)}
           </p>

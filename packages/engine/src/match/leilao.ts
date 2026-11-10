@@ -7,12 +7,19 @@ import { rngFor, type Rng } from '../core/rng';
 
 /**
  * Leilão de elencos: de 2 a 16 técnicos, R$ 100 para cada um. Os jogadores vão a leilão um de cada vez, com
- * 10 segundos a cada lance; quem dá o maior lance leva. Dinheiro que sobra não vale nada e, no fim, as vagas
- * abertas são completadas de graça com os piores jogadores do banco. Depois os times disputam um campeonato.
- * Quem conduz é o aparelho do dono da sala (os outros só veem o estado e mandam os lances).
+ * até 10 segundos por lance (perto do fim, cada lance soma só 3 s); quem dá o maior lance leva. Só vão a leilão
+ * jogadores das posições que alguém ainda precisa. Dinheiro que sobra não vale nada e, quem ficar sem dinheiro,
+ * completa o time de graça com os piores do banco. Depois os times disputam um campeonato.
  */
 export const ORCAMENTO_LEILAO = 100;
 export const PRAZO_LANCE_MS = 10_000;
+/** perto do fim, cada lance soma só isto ao que resta (o relógio nunca passa de PRAZO_LANCE_MS) */
+export const EXTENSAO_LANCE_MS = 3000;
+
+/** Novo prazo do lote depois de um lance: soma 3 s ao que resta, sem passar dos 10 s (não reinicia o relógio). */
+export function prazoAposLance(prazo: number, agora: number): number {
+  return agora + Math.min(PRAZO_LANCE_MS, Math.max(0, prazo - agora) + EXTENSAO_LANCE_MS);
+}
 export const MIN_TECNICOS_LEILAO = 2;
 export const MAX_TECNICOS_LEILAO = 16;
 
@@ -28,8 +35,6 @@ export type ModoLeilao = 'brasileirao' | 'mundo';
 export function poolLeilao(w: WorldState, modo: ModoLeilao): CartaDraft[] {
   return modo === 'mundo' ? poolDraft(w, 'mundial') : poolDraft(w, 'brasileirao', false, ['A', 'B']);
 }
-/** quantos jogadores a mais que as vagas vão a leilão (para sempre haver escolha) */
-const FOLGA_LOTES = 1.3;
 
 export function setorDe(pos: Pos): SetorLeilao {
   if (pos === 'GOL') return 'GOL';
@@ -84,9 +89,11 @@ export interface EventoLeilao {
 export interface EstadoLeilao {
   modo: ModoLeilao;
   fim: boolean;
-  /** número do lote atual (1-based) e quantos existem */
+  /** número do lote atual (1-based) */
   n: number;
-  total: number;
+  /** vagas de time ainda abertas (somando todos os técnicos) e o total de vagas do leilão */
+  vagasRestam: number;
+  vagasTotal: number;
   lote: LoteLeilao | null;
   tecnicos: TecnicoLeilao[];
   /** últimos jogadores que saíram (mais novo primeiro) */
@@ -103,11 +110,13 @@ export interface ParticipanteLeilao {
 export interface DadosLeilao {
   estado: EstadoLeilao;
   cartas: CartaDraft[];
-  fila: string[];
+  fila: Record<SetorLeilao, string[]>;
   resto: Record<SetorLeilao, string[]>;
   cortes: [number, number, number];
   ovrMin: number;
   ovrMax: number;
+  seed: string;
+  lotesMax: number;
 }
 
 function embaralhar<T>(l: T[], rng: Rng): T[] {
@@ -120,15 +129,29 @@ function embaralhar<T>(l: T[], rng: Rng): T[] {
 
 const SETORES = Object.keys(COTAS_LEILAO) as SetorLeilao[];
 
+/** Quantos jogadores de cada setor vão a leilão: bem mais que as vagas, para sempre haver escolha. */
+export function ofertaSetor(tecnicos: number, s: SetorLeilao): number {
+  return Math.ceil(tecnicos * COTAS_LEILAO[s] * 2.5) + 4;
+}
+/** Quantos ficam guardados para completar de graça no fim (os piores do banco). */
+export function sobrasSetor(tecnicos: number, s: SetorLeilao): number {
+  return tecnicos * COTAS_LEILAO[s] + 4;
+}
+/** cada lote sem comprador volta para o fim da fila do setor; depois disso o leilão fecha mesmo assim */
+const VOLTAS_MAX = 4;
+
 export class LeilaoElencos {
   estado: EstadoLeilao;
   private porId = new Map<string, CartaDraft>();
-  private fila: CartaDraft[] = [];
+  /** quem ainda vai a leilão em cada setor (embaralhado): os lotes saem daqui, só dos setores que alguém ainda precisa */
+  private fila: Record<SetorLeilao, CartaDraft[]> = { GOL: [], DEF: [], MEI: [], ATA: [] };
   /** não leiloados, do melhor para o pior: as sobras saem do fim */
   private resto: Record<SetorLeilao, CartaDraft[]> = { GOL: [], DEF: [], MEI: [], ATA: [] };
   private cortes: [number, number, number];
   private ovrMin: number;
   private ovrMax: number;
+  private seed: string;
+  private lotesMax: number;
 
   constructor(pool: CartaDraft[], modo: ModoLeilao, participantes: ParticipanteLeilao[], seed: string) {
     if (participantes.length < MIN_TECNICOS_LEILAO || participantes.length > MAX_TECNICOS_LEILAO) throw new Error(`O leilão aceita de ${MIN_TECNICOS_LEILAO} a ${MAX_TECNICOS_LEILAO} técnicos.`);
@@ -136,23 +159,27 @@ export class LeilaoElencos {
     const n = ordenado.length;
     const ovrEm = (f: number) => ordenado[Math.min(n - 1, Math.floor(n * f))]?.ovr ?? 0;
     this.cortes = [ovrEm(0.03), ovrEm(0.15), ovrEm(0.45)];
-    for (const c of ordenado) this.porId.set(c.id, c);
+    const t = participantes.length;
+    const rng = rngFor('leilao', seed);
     for (const s of SETORES) {
       const doSetor = ordenado.filter((c) => setorDe(c.pos) === s);
-      const qtd = Math.min(doSetor.length, Math.ceil(participantes.length * COTAS_LEILAO[s] * FOLGA_LOTES) + 2);
-      this.fila.push(...doSetor.slice(0, qtd));
+      const qtd = Math.min(doSetor.length, ofertaSetor(t, s));
+      this.fila[s] = embaralhar(doSetor.slice(0, qtd), rng);
       // as sobras saem do fim (os piores): basta guardar o que pode faltar, e o estado cabe no servidor
-      this.resto[s] = doSetor.slice(qtd).slice(-(participantes.length * COTAS_LEILAO[s] + 4));
+      this.resto[s] = doSetor.slice(qtd).slice(-sobrasSetor(t, s));
     }
-    this.porId = new Map([...this.fila, ...SETORES.flatMap((s) => this.resto[s])].map((c) => [c.id, c]));
-    embaralhar(this.fila, rngFor('leilao', seed));
-    this.ovrMin = Math.min(...this.fila.map((c) => c.ovr));
-    this.ovrMax = Math.max(...this.fila.map((c) => c.ovr));
+    this.porId = new Map(SETORES.flatMap((s) => [...this.fila[s], ...this.resto[s]]).map((c) => [c.id, c]));
+    const oferta = SETORES.flatMap((s) => this.fila[s]);
+    this.ovrMin = Math.min(...oferta.map((c) => c.ovr));
+    this.ovrMax = Math.max(...oferta.map((c) => c.ovr));
+    this.seed = seed;
+    this.lotesMax = t * VAGAS_LEILAO * VOLTAS_MAX + 20;
     this.estado = {
       modo,
       fim: false,
       n: 0,
-      total: this.fila.length,
+      vagasRestam: t * VAGAS_LEILAO,
+      vagasTotal: t * VAGAS_LEILAO,
       lote: null,
       tecnicos: participantes.map((p) => ({ id: p.id, nome: p.nome, bot: p.bot, saldo: ORCAMENTO_LEILAO, elenco: [] })),
       historico: [],
@@ -163,14 +190,16 @@ export class LeilaoElencos {
   /** Tudo o que o leilão precisa para continuar depois (o servidor guarda isto entre uma chamada e outra). */
   exportar(): DadosLeilao {
     const ids = (l: CartaDraft[]) => l.map((c) => c.id);
-    return { estado: this.estado, cartas: [...this.porId.values()], fila: ids(this.fila), resto: { GOL: ids(this.resto.GOL), DEF: ids(this.resto.DEF), MEI: ids(this.resto.MEI), ATA: ids(this.resto.ATA) }, cortes: this.cortes, ovrMin: this.ovrMin, ovrMax: this.ovrMax };
+    const por = (m: Record<SetorLeilao, CartaDraft[]>) => ({ GOL: ids(m.GOL), DEF: ids(m.DEF), MEI: ids(m.MEI), ATA: ids(m.ATA) });
+    return { estado: this.estado, cartas: [...this.porId.values()], fila: por(this.fila), resto: por(this.resto), cortes: this.cortes, ovrMin: this.ovrMin, ovrMax: this.ovrMax, seed: this.seed, lotesMax: this.lotesMax };
   }
 
   static importar(d: DadosLeilao): LeilaoElencos {
     const l = Object.create(LeilaoElencos.prototype) as LeilaoElencos;
     const porId = new Map(d.cartas.map((c) => [c.id, c]));
     const cartas = (ids: string[]) => ids.map((id) => porId.get(id)).filter((c): c is CartaDraft => !!c);
-    Object.assign(l, { estado: d.estado, porId, fila: cartas(d.fila), resto: { GOL: cartas(d.resto.GOL), DEF: cartas(d.resto.DEF), MEI: cartas(d.resto.MEI), ATA: cartas(d.resto.ATA) }, cortes: d.cortes, ovrMin: d.ovrMin, ovrMax: d.ovrMax });
+    const por = (m: Record<SetorLeilao, string[]>) => ({ GOL: cartas(m.GOL), DEF: cartas(m.DEF), MEI: cartas(m.MEI), ATA: cartas(m.ATA) });
+    Object.assign(l, { estado: d.estado, porId, fila: por(d.fila), resto: por(d.resto), cortes: d.cortes, ovrMin: d.ovrMin, ovrMax: d.ovrMax, seed: d.seed, lotesMax: d.lotesMax });
     return l;
   }
 
@@ -195,41 +224,63 @@ export class LeilaoElencos {
     return !!l && t.id !== l.lider && t.saldo > l.lance && this.vagas(t)[setorDe(l.carta.pos)] > 0;
   }
 
-  private abre(c: CartaDraft): boolean {
-    const s = setorDe(c.pos);
-    return this.estado.tecnicos.some((t) => t.saldo >= 1 && this.vagas(t)[s] > 0);
+  /** Quantos jogadores ainda faltam em cada setor, contando só os técnicos que ainda têm dinheiro para comprar. */
+  demanda(): Record<SetorLeilao, number> {
+    const d: Record<SetorLeilao, number> = { GOL: 0, DEF: 0, MEI: 0, ATA: 0 };
+    for (const t of this.estado.tecnicos) {
+      if (t.saldo < 1) continue;
+      const v = this.vagas(t);
+      for (const s of SETORES) d[s] += Math.max(0, v[s]);
+    }
+    return d;
   }
 
   private registrar(ev: EventoLeilao): void {
     this.estado.historico = [ev, ...this.estado.historico].slice(0, 8);
   }
 
+  /**
+   * Próximo jogador: só de um setor que alguém ainda precisa (e na proporção do que falta em cada um), então
+   * nunca aparece quem ninguém pode levar. Se só o meu time ainda precisa de goleiro, só vêm goleiros.
+   */
   private proximo(): void {
     const e = this.estado;
     e.lote = null;
-    while (this.fila.length) {
-      const c = this.fila.shift()!;
-      e.n++;
-      if (this.abre(c)) {
-        e.lote = { carta: this.leve(c), lance: 0, lider: null, passaram: [] };
-        return;
+    e.vagasRestam = e.tecnicos.reduce((s, t) => s + VAGAS_LEILAO - t.elenco.length, 0);
+    while (e.n < this.lotesMax) {
+      const d = this.demanda();
+      const aptos = SETORES.filter((s) => d[s] > 0 && (this.fila[s].length > 0 || this.resto[s].length > 0));
+      if (!aptos.length) break;
+      const rng = rngFor('lote', this.seed, e.n);
+      let r = rng.next() * aptos.reduce((s, x) => s + d[x], 0);
+      let setor = aptos[aptos.length - 1];
+      for (const s of aptos) {
+        r -= d[s];
+        if (r < 0) {
+          setor = s;
+          break;
+        }
       }
+      const c = this.fila[setor].shift() ?? this.resto[setor].shift()!;
+      e.n++;
+      e.lote = { carta: this.leve(c), lance: 0, lider: null, passaram: [] };
+      return;
     }
     this.encerrar();
   }
 
-  /** Vagas que ninguém comprou: de graça, os piores jogadores que não foram a leilão. */
+  /** Quem ficou sem dinheiro (ou sem jogador para a vaga): de graça, os piores jogadores do banco. */
   private encerrar(): void {
     const e = this.estado;
     for (const t of e.tecnicos) {
       const v = this.vagas(t);
       for (const s of SETORES)
         for (let i = 0; i < v[s]; i++) {
-          const c = this.resto[s].pop();
+          const c = this.resto[s].pop() ?? this.fila[s].pop();
           if (c) t.elenco.push({ carta: this.leve(c), preco: 0 });
         }
     }
-    e.n = e.total;
+    e.vagasRestam = e.tecnicos.reduce((s, t) => s + VAGAS_LEILAO - t.elenco.length, 0);
     e.fim = true;
   }
 
@@ -268,11 +319,9 @@ export class LeilaoElencos {
       t.saldo -= l.lance;
       t.elenco.push({ carta: l.carta, preco: l.lance });
     } else {
-      // ninguém quis: volta para as sobras, no lugar certo (o melhor primeiro)
+      // ninguém quis: volta para o fim da fila do setor (pode aparecer de novo mais tarde)
       const c = this.porId.get(l.carta.id)!;
-      const lista = this.resto[setorDe(c.pos)];
-      const i = lista.findIndex((x) => x.ovr < c.ovr);
-      lista.splice(i < 0 ? lista.length : i, 0, c);
+      this.fila[setorDe(c.pos)].push(c);
     }
     this.registrar({ carta: l.carta, para: t?.id ?? null, preco: t ? l.lance : 0 });
     this.proximo();

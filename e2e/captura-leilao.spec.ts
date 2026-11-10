@@ -62,12 +62,29 @@ test('leilão com bots: cenas do vídeo', async ({ browser }) => {
     const fechou = page.getByRole('heading', { name: 'Time fechado!' });
     const t0 = agora();
     let marcou = false;
+    // momentos-chave, marcados quando acontecem (cada um vira um clipe): [segundos antes, segundos depois]
+    const marca = (id: string, antes: number, depois: number) => {
+      if (segs[id]) return;
+      segs[id] = [Math.max(0, agora() - antes), agora() + depois];
+      salvar();
+    };
+    const marcos = async () => {
+      if (!segs.m_levando && (await lote.getAttribute('data-levando').catch(() => null)) === 'eu') marca('m_levando', 0.4, 4.6);
+      if (!segs.m_cobriram && (await page.getByRole('alert').filter({ hasText: 'Cobriram o seu lance!' }).isVisible().catch(() => false))) marca('m_cobriram', 0.8, 3);
+      if (!segs.m_vendido && (await page.getByRole('status').filter({ hasText: /Vendido!/ }).isVisible().catch(() => false))) marca('m_vendido', 0.4, 3.2);
+      if (!segs.m_campinho && (await page.locator('[data-vaga="cheia"]').count().catch(() => 0)) >= 4) marca('m_campinho', 0, 4.5);
+      if (!segs.m_tempo) {
+        const s = Number(((await page.getByLabel('Segundos restantes').textContent().catch(() => '')) ?? '').replace(/\D/g, ''));
+        if (s >= 1 && s <= 3) marca('m_tempo', 1.2, 3.2);
+      }
+    };
     for (let i = 0; i < 12_000 && !(await fechou.isVisible().catch(() => false)); i++) {
       if (!marcou && agora() - t0 > 75) {
         segs.lances = [t0, agora()];
         salvar();
         marcou = true;
       }
+      if (agora() - t0 < 240) await marcos();
       const lance = page.getByRole('button', { name: /^Dar lance de \d+ reais$/ }).and(page.locator(':enabled')).first();
       if (await lance.isVisible().catch(() => false)) {
         // com calma para o lance aparecer no vídeo

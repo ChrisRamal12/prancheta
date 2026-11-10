@@ -65,7 +65,8 @@ describe('sala do leilão no servidor', () => {
     expect(sv.chamar('ana', 'ta', { t: 'lance', n, valor: 3 })).toBeNull();
     sv.passar(4000);
     expect(sv.chamar('beto', 'tb', { t: 'lance', n, valor: 5 })).toBeNull();
-    expect(sv.sala.prazo - sv.agora).toBe(10_000);
+    // 4 s depois do primeiro lance sobram 6 s; o lance soma 3 s e o relógio fica em 9 s (não volta a 10)
+    expect(sv.sala.prazo - sv.agora).toBe(9_000);
     // os bots podem cobrir na mesma hora; Ana não lidera mais
     expect(['beto', 'bot-0', 'bot-1']).toContain(sv.sala.leilao!.estado.lote!.lider);
     expect(sv.sala.leilao!.estado.lote!.lance).toBeGreaterThanOrEqual(5);
@@ -120,6 +121,26 @@ describe('sala do leilão no servidor', () => {
       expect(sv.sala.camp!.rodadas[rodada].jogos.every((j) => j.res)).toBe(true);
     }
     expect(sv.sala.camp!.campeao).not.toBeNull();
+  });
+
+  it('lance no último segundo só soma 3 s ao que resta', () => {
+    const sv = servidor(novaSala('RSTVW', { id: 'ana', nome: 'Ana', token: 'ta' }, 1_000_000, 's4'));
+    sv.chamar('beto', 'tb', { t: 'entrar', nome: 'Beto' });
+    sv.chamar('ana', 'ta', { t: 'config', cfg: { modo: 'mundo', formato: 'mata' }, bots: 0 });
+    sv.chamar('ana', 'ta', { t: 'comecar', pool });
+    const n = sv.sala.leilao!.estado.n;
+    // os dois dão sinal até faltar 1 s (para não contarem como ausentes)
+    for (let i = 0; i < 9; i++) {
+      sv.passar(1000);
+      sv.chamar('ana', 'ta', { t: 'sinal' });
+      sv.chamar('beto', 'tb', { t: 'sinal' });
+    }
+    expect(sv.sala.prazo - sv.agora).toBe(1_000);
+    expect(sv.chamar('ana', 'ta', { t: 'lance', n, valor: 2 })).toBeNull();
+    expect(sv.sala.prazo - sv.agora, '1 s restante + 3 s').toBe(4_000);
+    sv.passar(2000);
+    expect(sv.chamar('beto', 'tb', { t: 'lance', n, valor: 3 })).toBeNull();
+    expect(sv.sala.prazo - sv.agora, '2 s restantes + 3 s').toBe(5_000);
   });
 
   it('quem sai da sala não segura o leilão nem a rodada', () => {

@@ -2,7 +2,7 @@ import type { Formacao, Tatica } from '../types';
 import type { MatchInput } from './types';
 import { FORMACOES } from './formations';
 import { aplicarAjuste, type CartaDraft, type EscolhaDraft } from './draft';
-import { COTAS_LEILAO, LeilaoElencos, MAX_TECNICOS_LEILAO, PRAZO_LANCE_MS, setorDe, avancarCamp, escalarLeilao, fichaLeilao, iniciarCamp, inputCamp, registrarJogo, type DadosLeilao, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type ModoLeilao, type ParticipanteLeilao, type ResultadoCamp } from './leilao';
+import { LeilaoElencos, MAX_TECNICOS_LEILAO, PRAZO_LANCE_MS, ofertaSetor, prazoAposLance, setorDe, sobrasSetor, avancarCamp, escalarLeilao, fichaLeilao, iniciarCamp, inputCamp, registrarJogo, type DadosLeilao, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type ModoLeilao, type ParticipanteLeilao, type ResultadoCamp } from './leilao';
 import { rngFor } from '../core/rng';
 
 /**
@@ -158,7 +158,7 @@ export function aplicarAcao(s: SalaLeilao, id: string, token: string, a: AcaoSal
     return null;
   }
   if (!autenticar(s, id, token)) return 'Você não está nesta sala.';
-  s.visto[id] = agora;
+  if (agora - (s.visto[id] ?? 0) > 2000) s.visto[id] = agora;
   switch (a.t) {
     case 'sinal':
       return null;
@@ -192,9 +192,8 @@ export function aplicarAcao(s: SalaLeilao, id: string, token: string, a: AcaoSal
       if (a.n !== l.estado.n) return null;
       if (!l.lance(id, a.valor)) return null;
       s.leilao = l.exportar();
-      const prox = s.proxBot;
-      reiniciarLote(s, agora);
-      s.proxBot = prox;
+      s.prazo = prazoAposLance(s.prazo, agora);
+      s.decididoEm = null;
       return null;
     }
     case 'passo': {
@@ -280,7 +279,7 @@ function tempoLeilao(s: SalaLeilao, agora: number): void {
     if (querem.length) {
       const b = querem[Math.floor(rng.next() * querem.length)];
       if (l.lance(b.id, b.valor)) {
-        s.prazo = agora + PRAZO_LANCE_MS;
+        s.prazo = prazoAposLance(s.prazo, agora);
         s.decididoEm = null;
       }
     }
@@ -368,11 +367,10 @@ export function recortarPool(pool: CartaDraft[], tecnicos: number): CartaDraft[]
   const out: CartaDraft[] = [];
   for (const s of ['GOL', 'DEF', 'MEI', 'ATA'] as const) {
     const doSetor = ordenado.filter((c) => setorDe(c.pos) === s);
-    const lotes = Math.ceil(tecnicos * COTAS_LEILAO[s] * 1.3) + 2;
-    const sobras = tecnicos * COTAS_LEILAO[s] + 4;
-    out.push(...doSetor.slice(0, lotes), ...doSetor.slice(lotes).slice(-sobras));
+    const lotes = ofertaSetor(tecnicos, s);
+    out.push(...doSetor.slice(0, lotes), ...doSetor.slice(lotes).slice(-sobrasSetor(tecnicos, s)));
   }
-  // os cortes de raridade usam o banco inteiro: guarda alguns de cada faixa para que fiquem iguais
+  // os cortes de raridade usam o banco inteiro: guarda uma carta de cada corte para que fiquem iguais
   const n = ordenado.length;
   for (const f of [0.03, 0.15, 0.45]) {
     const c = ordenado[Math.min(n - 1, Math.floor(n * f))];
