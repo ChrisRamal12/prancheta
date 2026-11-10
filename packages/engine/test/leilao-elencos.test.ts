@@ -35,7 +35,7 @@ describe('leilão de elencos', () => {
     const l = new LeilaoElencos(pool, 'mundo', tecnicos(2), 'goleiro');
     const d = l.exportar();
     // os dois técnicos fecham o time inteiro, exceto o t0, que ainda precisa de goleiro
-    const fake = (n: number, pos: 'ZAG' | 'MC' | 'ATA', i: number) => ({ carta: { ...d.estado.lote!.carta, id: `falso-${n}-${i}`, pos }, preco: 0 });
+    const fake = (n: number, pos: 'ZAG' | 'MC' | 'ATA' | 'GOL', i: number) => ({ carta: { ...d.estado.lote!.carta, id: `falso-${n}-${i}`, pos }, preco: 0 });
     const sem = (n: number, goleiro: boolean) => {
       const out = [] as ReturnType<typeof fake>[];
       for (let i = 0; i < COTAS_LEILAO.DEF; i++) out.push(fake(n, 'ZAG', i));
