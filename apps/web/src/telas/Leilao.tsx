@@ -545,7 +545,8 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
   useEffect(() => {
     const v = prazoVisto.current;
     prazoVisto.current = { lote: loteId, prazo: prazoAte };
-    if (v.lote !== loteId || prazoAte - v.prazo < 800) return;
+    // só mostra quando o lance somou tempo de verdade (2 s ou mais); +1 s é o relógio voltando aos 10 s
+    if (v.lote !== loteId || prazoAte - v.prazo < 1500) return;
     setMais(Math.round((prazoAte - v.prazo) / 1000));
     const t = setTimeout(() => setMais(null), 1200);
     return () => clearTimeout(t);
@@ -558,7 +559,8 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
   const vagas = { ...COTAS_LEILAO };
   for (const c of eu.elenco) vagas[setorDe(c.carta.pos)]--;
   const nomeDe = (id: string | null) => e.tecnicos.find((t) => t.id === id)?.nome ?? '';
-  const ms = Math.max(0, prazoAte - agora);
+  // nunca passa dos 10 s (o relógio daqui pode estar até 100 ms atrasado em relação à resposta do servidor)
+  const ms = Math.min(PRAZO_LANCE_MS, Math.max(0, prazoAte - agora));
   const seg = Math.ceil(ms / 1000);
   const temVaga = !!l && vagas[setorDe(l.carta.pos)] > 0;
   const lider = l?.lider === meuId;
