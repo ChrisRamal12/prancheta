@@ -209,6 +209,15 @@ export function Inicio() {
             <span className="text-sm leading-relaxed text-giz-2">Enfrente outro técnico ao vivo: cada um escolhe um clube e mexe no time durante o jogo, cada um no seu aparelho.</span>
             <span className="btn btn-sec mt-auto">Jogar X1</span>
           </button>
+          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/leilao')}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-neon-suave text-2xl">🔨</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="titulo-placar text-3xl text-giz">Leilão</span>
+              <span className="rounded-md bg-canario px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-lousa">Novo</span>
+            </span>
+            <span className="text-sm leading-relaxed text-giz-2">R$ 100 para cada técnico: dê lances nos jogadores, monte o elenco e dispute o campeonato com até 16 na sala.</span>
+            <span className="btn btn-sec mt-auto">Entrar no leilão</span>
+          </button>
         </div>
         <RankingTecnicos />
         <AvisoNavegadorDeApp />

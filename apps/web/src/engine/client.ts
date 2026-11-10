@@ -1,4 +1,4 @@
-import type { CartaDraft, Comando, ComandoEnviado, Formacao, MatchInput, ModoDraft, ResultadoTurno, Tatica, TeamSheet, WorldState } from '@prancheta/engine';
+import type { CartaDraft, Comando, ComandoEnviado, Formacao, MatchInput, ModoDraft, ModoLeilao, ResultadoTurno, Tatica, TeamSheet, WorldState } from '@prancheta/engine';
 import type { NomeView, ViewData } from './views';
 
 type Pendente = { resolve: (v: any) => void; reject: (e: Error) => void };
@@ -54,6 +54,10 @@ class MotorClient {
   /** X1 draft: banco de cartas do modo. */
   poolDraft(modo: ModoDraft) {
     return this.call<CartaDraft[]>('poolDraft', { modo });
+  }
+
+  poolLeilao(modo: ModoLeilao) {
+    return this.call<CartaDraft[]>('poolLeilao', { modo });
   }
 
   /** Baixa os dados e monta um mundo de 2026 em segundo plano (para o "Novo jogo solo" abrir rápido). */

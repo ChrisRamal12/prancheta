@@ -15,7 +15,7 @@ export function aberturaMs(e: EstadoDraft): number {
 const NOME_RARIDADE: Record<Raridade, string> = { lenda: 'Lenda', ouro: 'Ouro', prata: 'Prata', bronze: 'Bronze' };
 
 /** Figurinha de um jogador (frente da carta). */
-export function Figurinha({ c, r, menor = false }: { c: CartaDraft; r: Raridade; menor?: boolean }) {
+export function Figurinha({ c, r, menor = false }: { c: Pick<CartaDraft, 'nome' | 'pos' | 'ovr' | 'nac' | 'clube' | 'idade' | 'asset'>; r: Raridade; menor?: boolean }) {
   return (
     <div className={`figurinha figurinha-${r} ${menor ? 'figurinha-menor' : ''}`}>
       {r === 'lenda' && <span className="figurinha-foil" aria-hidden />}

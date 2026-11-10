@@ -22,7 +22,8 @@
     "import:escudos": "tsx scripts/import/escudos-apifootball.ts",
     "import:desempenho": "tsx scripts/import/desempenho.ts",
     "temporada:humanos": "tsx scripts/temporada-humanos.ts",
-    "icones": "tsx scripts/gerar-icones.ts"
+    "icones": "tsx scripts/gerar-icones.ts",
+    "build:funcao-leilao": "node scripts/funcao-leilao.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

@@ -24,6 +24,10 @@ interface Props {
    * vão para o lockstep, que os aplica nos dois aparelhos no mesmo passo. Sem pausa, velocidade nem "ir para o fim".
    */
   lockstep?: LockstepX1;
+  /** começa sozinho, em 2x (a rodada de outros técnicos depende desta partida acabar) */
+  autoIniciar?: boolean;
+  /** velocidade com que a partida começa (o leilão começa em 4x) */
+  velInicial?: 1 | 2 | 4;
 }
 
 const ACOES: Record<Exclude<AcaoAtleta, 'auto'>, [string, string]> = {
@@ -38,13 +42,13 @@ const ACOES: Record<Exclude<AcaoAtleta, 'auto'>, [string, string]> = {
   canto_dir: ['↗️', 'Canto direito'],
 };
 
-export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim, foco, lockstep }: Props) {
+export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, statsFinais, onFim, foco, lockstep, autoIniciar = false, velInicial }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const coreo = useRef<Coreografia>(new Coreografia(input));
   const relogio = useRef(0);
-  const [vel, setVel] = useState(lockstep ? 2 : 1);
-  const [pausado, setPausado] = useState(modo === 'aovivo' && !lockstep);
+  const [vel, setVel] = useState<number>(velInicial ?? (lockstep || autoIniciar ? 2 : 1));
+  const [pausado, setPausado] = useState(modo === 'aovivo' && !lockstep && !autoIniciar);
   // X1: a imagem alcançou a última fronteira e espera os comandos do adversário
   const [esperando, setEsperando] = useState(false);
   const [melhores, setMelhores] = useState(false);
@@ -216,7 +220,7 @@ export function PlayerPartida({ input, modo, eventos, sim, meuTime = null, stats
           for (let i = narrado.current + 1; i <= q.idx; i++) {
             const e = c.eventos[i];
             // no X1 o intervalo não para (um técnico parado travaria o outro): os ajustes ficam no painel
-            if (e.k === 'intervalo' && modo === 'aovivo' && !lockstep && !intervaloVisto.current) {
+            if (e.k === 'intervalo' && modo === 'aovivo' && !lockstep && !autoIniciar && !intervaloVisto.current) {
               intervaloVisto.current = true;
               setPausado(true);
               setIntervalo(true);

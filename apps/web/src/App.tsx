@@ -37,6 +37,7 @@ const LigaSala = lazy(() => import('./telas/LigaSala'));
 const Ajustes = lazy(() => import('./telas/Ajustes'));
 const AdminGeral = lazy(() => import('./telas/AdminGeral'));
 const X1 = lazy(() => import('./telas/X1'));
+const Leilao = lazy(() => import('./telas/Leilao'));
 const Apoie = lazy(() => import('./telas/Apoie'));
 const Suporte = lazy(() => import('./telas/Suporte'));
 const RankingPagina = lazy(() => import('./telas/RankingPagina'));
@@ -92,6 +93,7 @@ export function App() {
         <Route path="/ranking" element={<RankingPagina />} />
         {/* uma rota só: ao criar a sala o endereço ganha o código sem desmontar a tela */}
         <Route path="/x1/:codigo?" element={<X1 />} />
+        <Route path="/leilao/:codigo?" element={<Leilao />} />
         <Route path="/convite/:codigo" element={<Ligas />} />
         <Route path="/admin-geral" element={<AdminGeral />} />
         <Route path="/novidades" element={<Novidades />} />

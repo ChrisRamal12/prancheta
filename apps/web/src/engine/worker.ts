@@ -4,13 +4,14 @@ import {
   createWorld,
   fichaX1,
   poolDraft,
+  poolLeilao,
   hashValue,
   montarInput,
   processarTurno,
   type ComandoEnviado,
   type Comando,
   type Formacao,
-  type ModoDraft,
+  type ModoDraft, type ModoLeilao,
   type Tatica,
   type WorldState,
 } from '@prancheta/engine';
@@ -110,6 +111,11 @@ const handlers: Record<string, (args: any) => unknown | Promise<unknown>> = {
   poolDraft(a: { modo: ModoDraft }) {
     if (!base) throw new Error('Mundo não carregado.');
     return poolDraft(base, a.modo);
+  },
+  /** Leilão: Brasileirão (Séries A e B) ou Mundo. */
+  poolLeilao(a: { modo: ModoLeilao }) {
+    if (!base) throw new Error('Mundo não carregado.');
+    return poolLeilao(base, a.modo);
   },
   /**
    * Save/cache comprimido gerado aqui no worker: converter ~25 MB de estado em texto na tela principal

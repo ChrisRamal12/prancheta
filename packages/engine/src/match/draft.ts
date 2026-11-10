@@ -56,8 +56,9 @@ export const DRAFT_POR_TIME = DRAFT_TITULARES + DRAFT_RESERVAS;
 const CARTAS_POR_PACOTE = 5;
 
 /** Banco de jogadores reais do modo (sem base e aposentados; os gerados só entram se faltar jogador real). */
-export function poolDraft(w: WorldState, modo: ModoDraft, comGerados = false): CartaDraft[] {
-  const clubesA = modo === 'brasileirao' ? new Set(Object.values(w.clubs).filter((c) => c.pais === 'BRA' && c.divisao === 'A').map((c) => c.id)) : null;
+/** `divisoes`: no Brasileirão, de quais séries vêm os jogadores (o X1 usa só a A; o leilão, A e B). */
+export function poolDraft(w: WorldState, modo: ModoDraft, comGerados = false, divisoes: string[] = ['A']): CartaDraft[] {
+  const clubesA = modo === 'brasileirao' ? new Set(Object.values(w.clubs).filter((c) => c.pais === 'BRA' && !!c.divisao && divisoes.includes(c.divisao)).map((c) => c.id)) : null;
   const out: CartaDraft[] = [];
   for (const p of Object.values(w.players)) {
     if (p.aposentado || (p.gerado && !comGerados) || p.base || !p.clube) continue;
@@ -67,7 +68,7 @@ export function poolDraft(w: WorldState, modo: ModoDraft, comGerados = false): C
     out.push({ id: p.id, nome: p.apelido, pos: p.pos, posSec: p.posSec, ovr, nac: p.nac, clube: w.clubs[p.clube]?.curto ?? '', idade: ageAt(p.nasc, w.dia), asset: p.asset, a: p.a.map((x) => Math.round(x * 10) / 10), temp: p.pers.temp, pres: p.pers.pres });
   }
   // mundo sem dados reais (ou modo com poucos): completa com os gerados
-  if (out.length < 200 && !comGerados) return poolDraft(w, modo, true);
+  if (out.length < 200 && !comGerados) return poolDraft(w, modo, true, divisoes);
   return out.sort((x, y) => y.ovr - x.ovr || (x.id < y.id ? -1 : 1));
 }
 
