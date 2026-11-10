@@ -17,6 +17,8 @@ export const NOVIDADES: Atualizacao[] = [
     itens: [
       { area: 'Leilão', texto: 'Cada técnico começa com R$ 100 e os jogadores vão a leilão um de cada vez. Cada lance dá mais 10 segundos e quem der o maior lance leva. Cada um fecha um time de 11 (1 goleiro, 4 defensores, 3 meias e 3 atacantes), e o que sobrar não vale nada.' },
       { area: 'Modos', texto: 'Brasileirão, só com jogadores das Séries A e B, ou Mundo, com os melhores jogadores do planeta.' },
+      { area: 'Salas', texto: 'Ao criar a sala, escolha: pública (aparece na lista de salas abertas, e qualquer um entra) ou só com o link. Dá para compartilhar pelo celular ou pelo WhatsApp, e o dono pode mudar isso na sala de espera.' },
+      { area: 'Tela inicial', texto: 'A tela inicial agora destaca o Leilão, com um exemplo ao vivo, e agrupa os modos de jogo: com a galera, ao vivo, ou sozinho.' },
       { area: 'Sala', texto: 'Crie a sala, mande o link no grupo e jogue com até 16 técnicos, cada um no seu aparelho. Faltou gente? Complete com bots ou treine sozinho, sem internet.' },
       { area: 'Campeonato', texto: 'Com os elencos fechados, a sala disputa mata-mata, pontos corridos ou os dois. Antes de cada rodada dá para mudar a formação e a postura, e dá para assistir ao seu jogo ao vivo.' },
       { area: 'Rostos', texto: 'Mais jogadores do futebol brasileiro ganharam foto.' },

@@ -1,4 +1,4 @@
-import { aplicarAcao, avancarTempo, autenticar, inputsDaRodada, novaSala, privado, publico, type AcaoSala, type MatchInput, type PrivadoSala, type PublicoSala, type SalaLeilao } from '@prancheta/engine';
+import { aplicarAcao, avancarTempo, autenticar, inputsDaRodada, novaSala, privado, publico, type AcaoSala, type MatchInput, type PrivadoSala, type PublicoSala, type SalaAberta, type SalaLeilao } from '@prancheta/engine';
 
 /**
  * Conexão com a sala do leilão. Online: a função `leilao` do Supabase guarda a sala e aplica as regras com o
@@ -29,7 +29,7 @@ const URL_FUNCAO = URL_LOCAL ?? (URL_SB ? `${URL_SB}/functions/v1/leilao` : unde
 
 export const leilaoOnline = !!URL_FUNCAO && (!!URL_LOCAL || !!CHAVE);
 
-async function postar(corpo: Record<string, unknown>): Promise<RespostaSala> {
+async function enviar(corpo: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (!URL_FUNCAO) throw new Error('O leilão online precisa do servidor do jogo, que não está configurado nesta versão.');
   let r: Response;
   try {
@@ -41,9 +41,21 @@ async function postar(corpo: Record<string, unknown>): Promise<RespostaSala> {
   } catch {
     throw new Error('Sem conexão com o servidor do leilão. Verifique a internet.');
   }
-  const j = (await r.json().catch(() => ({}))) as Partial<RespostaSala> & { erro?: string };
-  if (!r.ok || !j.publico) throw new Error(j.erro ?? 'Falha no servidor do leilão.');
+  const j = (await r.json().catch(() => ({}))) as Record<string, unknown> & { erro?: string };
+  if (!r.ok) throw new Error(j.erro ?? 'Falha no servidor do leilão.');
+  return j;
+}
+
+async function postar(corpo: Record<string, unknown>): Promise<RespostaSala> {
+  const j = (await enviar(corpo)) as Partial<RespostaSala> & { erro?: string };
+  if (!j.publico) throw new Error(j.erro ?? 'Falha no servidor do leilão.');
   return j as RespostaSala;
+}
+
+/** Salas públicas abertas agora (ainda não começaram e o dono está na tela). */
+export async function listarSalas(id: string, token: string): Promise<SalaAberta[]> {
+  const j = await enviar({ id, token, acao: { t: 'listar' } });
+  return Array.isArray(j.salas) ? (j.salas as SalaAberta[]) : [];
 }
 
 async function escutar(codigo: string, cb: (p: PublicoSala) => void): Promise<() => Promise<void>> {
@@ -73,8 +85,8 @@ function conexaoOnline(codigo: string, id: string, token: string): ConexaoSala {
 }
 
 /** Cria uma sala online; quem cria é o dono. */
-export async function criarSala(id: string, token: string, nome: string): Promise<{ conexao: ConexaoSala; resposta: RespostaSala }> {
-  const resposta = await postar({ id, token, acao: { t: 'criar', nome } });
+export async function criarSala(id: string, token: string, nome: string, publica = false): Promise<{ conexao: ConexaoSala; resposta: RespostaSala }> {
+  const resposta = await postar({ id, token, acao: { t: 'criar', nome, publica } });
   return { conexao: conexaoOnline(resposta.publico.codigo, id, token), resposta };
 }
 

@@ -154,6 +154,44 @@ test.describe('leilão online (sala no servidor)', () => {
     await b.ctx.close();
   });
 
+  test('sala pública aparece na lista de salas abertas e a privada não; dá para compartilhar', async ({ browser }) => {
+    test.setTimeout(240_000);
+    const criar = async (nome: string, publica: boolean) => {
+      const x = await aparelho(browser, nome);
+      await x.page.goto('/#/leilao');
+      if (publica) await x.page.getByRole('group', { name: 'Quem pode entrar' }).getByRole('button', { name: 'Qualquer um' }).click();
+      await x.page.getByRole('button', { name: 'Criar sala' }).click();
+      await expect(x.page.getByLabel('Técnicos na sala')).toContainText(nome, { timeout: 60_000 });
+      return x;
+    };
+    const aberta = await criar('Dona Pública', true);
+    const fechada = await criar('Dono Privado', false);
+    // a sala mostra se é pública ou privada e oferece compartilhar
+    await expect(aberta.page.getByText(/Sala pública: aparece na lista/)).toBeVisible();
+    await expect(fechada.page.getByText(/Sala privada: só entra quem tiver o link/)).toBeVisible();
+    await expect(aberta.page.getByRole('button', { name: 'Compartilhar' })).toBeVisible();
+    await expect(aberta.page.getByRole('button', { name: 'Copiar convite' })).toBeVisible();
+
+    // quem chega na entrada do leilão vê só a pública, e entra por ela
+    const visitante = await aparelho(browser, 'Visitante Live');
+    await visitante.page.goto('/#/leilao');
+    const lista = visitante.page.getByLabel('Salas abertas');
+    await expect(lista).toContainText('Sala de Dona Pública', { timeout: 30_000 });
+    await expect(lista).not.toContainText('Dono Privado');
+    await expect(lista.getByRole('button', { name: /^Entrar na sala de/ })).toHaveCount(1);
+    await visitante.page.getByRole('button', { name: 'Entrar na sala de Dona Pública' }).click();
+    await expect(visitante.page.getByLabel('Técnicos na sala')).toContainText('Dona Pública', { timeout: 30_000 });
+    await expect(aberta.page.getByLabel('Técnicos na sala')).toContainText('Visitante Live', { timeout: 30_000 });
+
+    // a dona torna a sala privada: ela some da lista para quem ainda não entrou
+    const outro = await aparelho(browser, 'Outro Visitante');
+    await aberta.page.getByRole('group', { name: 'Quem pode entrar' }).getByRole('button', { name: 'Só com o link' }).click();
+    await outro.page.goto('/#/leilao');
+    await expect(outro.page.getByLabel('Salas abertas')).toContainText(/Nenhuma sala pública aberta/, { timeout: 30_000 });
+    expect([...aberta.erros, ...fechada.erros, ...visitante.erros, ...outro.erros], 'sem erros na página').toEqual([]);
+    for (const x of [aberta, fechada, visitante, outro]) await x.ctx.close();
+  });
+
   test('o dono fecha o navegador e o leilão continua para os outros', async ({ browser }) => {
     test.setTimeout(300_000);
     const a = await aparelho(browser, 'Dono Some');

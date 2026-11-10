@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { apagarSave, baixarSave, carregarSaveNoMotor, importarSaveArquivo, listarSaves, type SlotInfo } from '../persist';
 import { useJogo } from '../store';
 import { Confirmar } from '../ui/comp';
-import { Icone } from '../ui/icones';
 import { InicioInfo } from './InicioInfo';
+import { HeroLeilao, ModosDeJogo } from './InicioModos';
 import { motor } from '../engine/client';
 import { AvisoNovidade } from './Novidades';
 import { SimboloLogo } from '../ui/Logo';
@@ -15,9 +15,6 @@ import { BotaoNuvem, CarreiraNaNuvem, useNuvem } from '../ui/Nuvem';
 import { Avisos } from './Layout';
 import { cabeNovaCarreira, pedirApoio, PLANOS, SAVES_GRATIS, TEMPORADAS_GRATIS, useApoio } from '../liga/apoio';
 import { suporteDisponivel, useSuporte } from '../liga/suporte';
-import meta from '@prancheta/data/seeds/meta.json';
-
-const milhar = (n: number) => n.toLocaleString('pt-BR');
 
 export function Inicio() {
   const nav = useNavigate();
@@ -82,59 +79,26 @@ export function Inicio() {
             )}
           </nav>
         </header>
-        <section className="relative w-full overflow-hidden rounded-3xl border-2 border-white/10 bg-lousa-2 shadow-[0_10px_30px_rgb(0_0_0/0.45)]" aria-labelledby="hero-titulo">
-          {/* campo tático em perspectiva + brilho neon, desenhados em SVG/CSS */}
-          <div
-            className="absolute inset-0"
-            aria-hidden
-            style={{
-              background:
-                'radial-gradient(70% 90% at 85% 15%, rgb(168 85 247 / 0.5), transparent 60%), radial-gradient(45% 55% at 75% 100%, rgb(163 230 53 / 0.16), transparent 70%)',
-            }}
-          />
-          <svg className="pointer-events-none absolute -right-24 top-1/2 hidden w-[620px] -translate-y-1/2 opacity-[0.18] md:block" viewBox="0 0 1100 620" fill="none" stroke="#e9d5ff" strokeWidth="3" aria-hidden style={{ transform: 'translateY(-50%) perspective(900px) rotateX(48deg) rotateZ(-14deg)' }}>
-            <rect x="1" y="1" width="1098" height="618" rx="8" />
-            <path d="M550 1v618" />
-            <circle cx="550" cy="310" r="90" />
-            <rect x="1" y="160" width="170" height="300" />
-            <rect x="929" y="160" width="170" height="300" />
-          </svg>
-          <div className="absolute inset-0 bg-gradient-to-t from-lousa via-lousa/70 to-lousa/20 md:bg-[linear-gradient(100deg,rgb(11_6_20/0.97)_0%,rgb(11_6_20/0.88)_40%,rgb(76_29_149/0.3)_72%,rgb(11_6_20/0.1)_100%)]" aria-hidden />
-          <div className="relative max-w-xl px-5 py-8 sm:px-8 md:py-12 lg:px-12">
-            <p className="pilula">
-              <span className="h-2 w-2 rounded-full bg-canario" />
-              Temporada 2026 · elencos reais
-            </p>
-            <h1 id="hero-titulo" className="titulo-hero mt-3 text-5xl sm:text-6xl">
-              Assuma a <span className="text-neon-claro">prancheta</span>
-            </h1>
-            <p className="mt-3 max-w-lg leading-relaxed text-white/85">
-              A temporada 2026 do futebol brasileiro começa agora. Estaduais, Séries A a D, Copa do Brasil, Libertadores e Copa do Mundo, com elencos reais.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button className="btn btn-primario btn-grande" onClick={() => nav('/novo')}>
-                Novo jogo
-              </button>
-              <button className="btn btn-claro btn-grande" onClick={() => nav('/ligas')}>
-                Jogar com amigos
-              </button>
-            </div>
-            <div className="mt-6">
-              <p className="etiqueta">No jogo</p>
-              <ul className="mt-2 flex flex-wrap gap-2 text-sm text-white/85">
-                {[
-                  [milhar(meta.contagem.brasileiros), 'clubes brasileiros'],
-                  [milhar(meta.contagem.jogadores), 'atletas'],
-                  [String(meta.contagem.estaduais), 'estaduais'],
-                ].map(([n, t]) => (
-                  <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/[.07] px-3 py-1.5 ring-1 ring-white/10">
-                    <b className="font-semibold text-white">{n}</b> {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
+        {/* carreira mais recente em destaque: quem volta ao site acha o jogo salvo na hora */}
+        {saves[0] && (
+          <button
+            className="cartao cartao-neon flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:p-5"
+            onClick={() => continuar(saves[0].id)}
+            disabled={!!carregando}
+            aria-label={`Continuar carreira: ${saves[0].clube ?? saves[0].selecao ?? 'sem time'}`}
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canario text-2xl text-lousa">{saves[0].atleta ? '⚽' : '▶'}</span>
+            <span className="min-w-0 flex-1">
+              <span className="titulo-placar block text-2xl text-white sm:text-3xl">{carregando === saves[0].id ? 'Abrindo…' : 'Continuar carreira'}</span>
+              <span className="block truncate text-sm text-giz">
+                {saves[0].clube ?? saves[0].selecao ?? 'Sem time'} · {saves[0].nome} · {saves[0].data}
+              </span>
+              <span className="block text-xs text-giz-3">salvo automaticamente em {new Date(saves[0].atualizado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+            </span>
+          </button>
+        )}
+        <HeroLeilao onEntrar={() => nav('/leilao')} onModos={() => document.getElementById('modos')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} />
+        <ModosDeJogo nav={nav} />
         {!apoiador && (
           <section className="relative w-full overflow-hidden rounded-3xl border-2 border-neon-claro/60 bg-gradient-to-br from-neon-escuro/60 via-neon-suave to-lousa-2 p-5 shadow-[0_0_36px_rgb(124_58_237/0.4)] sm:p-6" aria-label="Apoie o jogo">
             <div className="relative max-w-2xl">
@@ -159,66 +123,6 @@ export function Inicio() {
           </section>
         )}
         <CarreiraNaNuvem saves={saves} nuvem={nuvem} onContinuar={continuar} />
-        {/* carreira mais recente em destaque: quem volta ao site acha o jogo salvo na hora */}
-        {saves[0] && (
-          <button
-            className="cartao cartao-neon flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:p-5"
-            onClick={() => continuar(saves[0].id)}
-            disabled={!!carregando}
-            aria-label={`Continuar carreira: ${saves[0].clube ?? saves[0].selecao ?? 'sem time'}`}
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canario text-2xl text-lousa">{saves[0].atleta ? '⚽' : '▶'}</span>
-            <span className="min-w-0 flex-1">
-              <span className="titulo-placar block text-2xl text-white sm:text-3xl">{carregando === saves[0].id ? 'Abrindo…' : 'Continuar carreira'}</span>
-              <span className="block truncate text-sm text-giz">
-                {saves[0].clube ?? saves[0].selecao ?? 'Sem time'} · {saves[0].nome} · {saves[0].data}
-              </span>
-              <span className="block text-xs text-giz-3">salvo automaticamente em {new Date(saves[0].atualizado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
-            </span>
-          </button>
-        )}
-        <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/novo')}>
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-neon-suave text-neon-claro">
-              <Icone nome="tabelas" className="h-[22px] w-[22px]" />
-            </span>
-            <span className="titulo-placar text-3xl text-giz">Novo jogo solo</span>
-            <span className="text-sm leading-relaxed text-giz-2">Escolha um clube e comece em janeiro de 2026. As seleções convidam pelo seu desempenho.</span>
-            <span className="btn btn-primario mt-auto">Começar</span>
-          </button>
-          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/ligas')}>
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ceu-suave text-ceu">
-              <Icone nome="liga" className="h-[22px] w-[22px]" />
-            </span>
-            <span className="titulo-placar text-3xl text-giz">Jogar com amigos</span>
-            <span className="text-sm leading-relaxed text-giz-2">Até 8 treinadores no mesmo mundo. Convite por link; a rodada avança pela maioria ou pelo admin.</span>
-            <span className="btn btn-sec mt-auto">Entrar ou criar liga</span>
-          </button>
-          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/novo-atleta')}>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-grama-suave text-2xl">⚽</span>
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="titulo-placar text-3xl text-giz">Carreira de jogador</span>
-              <span className="rounded-md bg-canario px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-lousa">Beta</span>
-            </span>
-            <span className="text-sm leading-relaxed text-giz-2">Crie seu jogador aos 17 anos, ganhe a confiança do técnico, brigue por posição, receba propostas e chegue à seleção.</span>
-            <span className="btn btn-sec mt-auto">Criar jogador</span>
-          </button>
-          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/x1')}>
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-neon-suave text-2xl">⚔</span>
-            <span className="titulo-placar text-3xl text-giz">X1 online</span>
-            <span className="text-sm leading-relaxed text-giz-2">Enfrente outro técnico ao vivo: cada um escolhe um clube e mexe no time durante o jogo, cada um no seu aparelho.</span>
-            <span className="btn btn-sec mt-auto">Jogar X1</span>
-          </button>
-          <button className="cartao group flex flex-col items-start gap-3 p-6 text-left transition hover:-translate-y-0.5 hover:border-neon-claro hover:shadow-[0_0_0_2px_#7c3aed,0_0_24px_rgb(124_58_237/0.55)]" onClick={() => nav('/leilao')}>
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-neon-suave text-2xl">🔨</span>
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="titulo-placar text-3xl text-giz">Leilão</span>
-              <span className="rounded-md bg-canario px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-lousa">Novo</span>
-            </span>
-            <span className="text-sm leading-relaxed text-giz-2">R$ 100 para cada técnico: dê lances nos jogadores, monte o elenco e dispute o campeonato com até 16 na sala.</span>
-            <span className="btn btn-sec mt-auto">Entrar no leilão</span>
-          </button>
-        </div>
         <RankingTecnicos />
         <AvisoNavegadorDeApp />
         <AvisoNovidade />

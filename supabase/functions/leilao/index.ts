@@ -26,6 +26,13 @@ const armazem: Armazem = {
     if (error) throw error;
     return (data ?? []).length === 1;
   },
+  async publicas() {
+    // só salas públicas, ainda na espera, com sinal nos últimos 2 minutos
+    const desde = new Date(Date.now() - 2 * 60_000).toISOString();
+    const { data, error } = await db.from('leilao_salas').select('codigo, estado').eq('estado->>fase', 'sala').eq('estado->cfg->>publica', 'true').gte('atualizado_em', desde).order('atualizado_em', { ascending: false }).limit(30);
+    if (error) throw error;
+    return data ?? [];
+  },
   async criar(codigo, estado) {
     const { error } = await db.from('leilao_salas').insert({ codigo, estado, versao: 0 });
     if (error?.code === '23505') return false;

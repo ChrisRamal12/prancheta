@@ -756,12 +756,17 @@ var PAUSA_MARTELO_MS = 900;
 var ESPERA_INICIO_JOGOS_MS = 4e3;
 var DURACAO_JOGOS_MS = 18e4;
 var BOTS = ["Professor Bot", "Mister Rob\xF4", "Seu Algoritmo", "Bot da V\xE1rzea", "Dona Planilha", "Tio do Excel", "Prancheta 3000", "Capit\xE3o Circuito", "Z\xE9 do Chip", "Vov\xF3 Cibern\xE9tica", "Doutor Dados", "Bot Retranqueiro", "Sargento Sil\xEDcio", "Mestre Wi-Fi", "Tia da Torcida", "Roboz\xE3o"];
-function novaSala(codigo, dono, agora, seed) {
+function resumoSala(s, agora) {
+  if (!s.cfg.publica || s.fase !== "sala" || !online(s, s.dono, agora)) return null;
+  const dono = s.participantes.find((p) => p.id === s.dono);
+  return { codigo: s.codigo, dono: dono?.nome ?? "T\xE9cnico", jogadores: humanos(s).filter((p) => online(s, p.id, agora)).length, maximo: MAX_TECNICOS_LEILAO, modo: s.cfg.modo, formato: s.cfg.formato, bots: s.bots };
+}
+function novaSala(codigo, dono, agora, seed, publica = false) {
   return {
     codigo,
     fase: "sala",
     dono: dono.id,
-    cfg: { modo: "brasileirao", formato: "mata" },
+    cfg: { modo: "brasileirao", formato: "mata", publica },
     bots: 0,
     participantes: [{ id: dono.id, nome: limparNome(dono.nome), bot: false, token: dono.token }],
     visto: { [dono.id]: agora },
@@ -806,7 +811,7 @@ function aplicarAcao(s, id, token, a, agora) {
       if (s.fase !== "sala") return "O leil\xE3o j\xE1 come\xE7ou.";
       if (a.cfg.modo !== "brasileirao" && a.cfg.modo !== "mundo") return "Modo inv\xE1lido.";
       if (!["mata", "pontos", "ambos"].includes(a.cfg.formato)) return "Formato inv\xE1lido.";
-      s.cfg = { modo: a.cfg.modo, formato: a.cfg.formato };
+      s.cfg = { modo: a.cfg.modo, formato: a.cfg.formato, publica: typeof a.cfg.publica === "boolean" ? a.cfg.publica : !!s.cfg.publica };
       s.bots = Math.max(0, Math.min(Math.floor(a.bots) || 0, MAX_TECNICOS_LEILAO - humanos(s).length));
       return null;
     }
@@ -1030,5 +1035,6 @@ export {
   novaSala,
   privado,
   publico,
-  recortarPool
+  recortarPool,
+  resumoSala
 };

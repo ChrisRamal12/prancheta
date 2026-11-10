@@ -25,6 +25,8 @@ const BOTS = ['Professor Bot', 'Mister Robô', 'Seu Algoritmo', 'Bot da Várzea'
 export interface CfgSala {
   modo: ModoLeilao;
   formato: FormatoCamp;
+  /** pública: aparece na lista de salas abertas; privada: só entra quem tem o link ou o código */
+  publica?: boolean;
 }
 
 export interface AjusteSala {
@@ -71,6 +73,27 @@ export interface SalaLeilao {
   inicioJogos?: number;
 }
 
+/** Uma sala aberta na lista: só o que ajuda a escolher onde entrar (nada de segredos). */
+export interface SalaAberta {
+  codigo: string;
+  dono: string;
+  jogadores: number;
+  maximo: number;
+  modo: ModoLeilao;
+  formato: FormatoCamp;
+  bots: number;
+}
+
+/**
+ * A sala aparece na lista só se for pública, ainda não tiver começado e o dono estiver na tela (quem fecha a
+ * aba some da lista em poucos segundos). Retorna null quando não deve aparecer.
+ */
+export function resumoSala(s: SalaLeilao, agora: number): SalaAberta | null {
+  if (!s.cfg.publica || s.fase !== 'sala' || !online(s, s.dono, agora)) return null;
+  const dono = s.participantes.find((p) => p.id === s.dono);
+  return { codigo: s.codigo, dono: dono?.nome ?? 'Técnico', jogadores: humanos(s).filter((p) => online(s, p.id, agora)).length, maximo: MAX_TECNICOS_LEILAO, modo: s.cfg.modo, formato: s.cfg.formato, bots: s.bots };
+}
+
 /** O que todos podem ver. */
 export interface PublicoSala {
   codigo: string;
@@ -108,12 +131,12 @@ export type AcaoSala =
   | { t: 'assisti'; rodada: number }
   | { t: 'sinal' };
 
-export function novaSala(codigo: string, dono: { id: string; nome: string; token: string }, agora: number, seed: string): SalaLeilao {
+export function novaSala(codigo: string, dono: { id: string; nome: string; token: string }, agora: number, seed: string, publica = false): SalaLeilao {
   return {
     codigo,
     fase: 'sala',
     dono: dono.id,
-    cfg: { modo: 'brasileirao', formato: 'mata' },
+    cfg: { modo: 'brasileirao', formato: 'mata', publica },
     bots: 0,
     participantes: [{ id: dono.id, nome: limparNome(dono.nome), bot: false, token: dono.token }],
     visto: { [dono.id]: agora },
@@ -167,7 +190,8 @@ export function aplicarAcao(s: SalaLeilao, id: string, token: string, a: AcaoSal
       if (s.fase !== 'sala') return 'O leilão já começou.';
       if (a.cfg.modo !== 'brasileirao' && a.cfg.modo !== 'mundo') return 'Modo inválido.';
       if (!['mata', 'pontos', 'ambos'].includes(a.cfg.formato)) return 'Formato inválido.';
-      s.cfg = { modo: a.cfg.modo, formato: a.cfg.formato };
+      // quem não manda "publica" mantém o que a sala já tinha
+      s.cfg = { modo: a.cfg.modo, formato: a.cfg.formato, publica: typeof a.cfg.publica === 'boolean' ? a.cfg.publica : !!s.cfg.publica };
       s.bots = Math.max(0, Math.min(Math.floor(a.bots) || 0, MAX_TECNICOS_LEILAO - humanos(s).length));
       return null;
     }

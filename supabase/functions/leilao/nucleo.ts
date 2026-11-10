@@ -15,6 +15,8 @@ export interface Armazem {
   gravar(codigo: string, estado: unknown, versao: number): Promise<boolean>;
   /** false se o código já existe */
   criar(codigo: string, estado: unknown): Promise<boolean>;
+  /** salas públicas que ainda não começaram e deram sinal há pouco (mais recentes primeiro) */
+  publicas(): Promise<{ codigo: string; estado: unknown }[]>;
 }
 
 export interface Pedido {
@@ -47,11 +49,21 @@ export async function tratar(p: Pedido, armazem: Armazem, relogio: () => number,
   const { id, token, acao } = p;
   if (!valido(id) || !valido(token) || !acao || typeof acao.t !== 'string') return { status: 400, corpo: { erro: 'Pedido inválido.' } };
 
+  // lista de salas abertas (públicas): o que dá para ver sem entrar
+  if (acao.t === 'listar') {
+    const agora = relogio();
+    const salas = (await armazem.publicas())
+      .map((l) => M.resumoSala(l.estado as M.SalaLeilao, agora))
+      .filter((x): x is M.SalaAberta => !!x)
+      .slice(0, 20);
+    return { status: 200, corpo: { erro: null, salas } };
+  }
+
   if (acao.t === 'criar') {
     for (let i = 0; i < 6; i++) {
       const codigo = novoCodigo();
       const agora = relogio();
-      const sala = M.novaSala(codigo, { id, nome: String(acao.nome ?? ''), token }, agora, `${codigo}:${agora}`);
+      const sala = M.novaSala(codigo, { id, nome: String(acao.nome ?? ''), token }, agora, `${codigo}:${agora}`, acao.publica === true);
       if (await armazem.criar(codigo, sala)) return { status: 200, corpo: { erro: null, publico: M.publico(sala, agora), privado: {} } };
     }
     return { status: 500, corpo: { erro: 'Não foi possível criar a sala. Tente de novo.' } };
@@ -105,6 +117,9 @@ export function armazemMemoria(): Armazem {
       if (m.has(c)) return false;
       m.set(c, { estado: JSON.stringify(estado), versao: 0 });
       return true;
+    },
+    async publicas() {
+      return [...m.entries()].map(([codigo, l]) => ({ codigo, estado: JSON.parse(l.estado) as unknown })).filter((x) => (x.estado as M.SalaLeilao).cfg?.publica === true);
     },
   };
 }

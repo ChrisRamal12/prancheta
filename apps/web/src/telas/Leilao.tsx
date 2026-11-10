@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { COTAS_LEILAO, FORMACOES, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type CompraLeilao, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SetorLeilao, type Tatica } from '@prancheta/engine';
+import { COTAS_LEILAO, FORMACOES, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type CompraLeilao, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SalaAberta, type SetorLeilao, type Tatica } from '@prancheta/engine';
 import { motor } from '../engine/client';
 import { codigoValido } from '../liga/x1';
-import { criarSala, entrarNaSala, identidade, leilaoOnline, salaLocal, type AcaoCliente, type ConexaoSala, type RespostaSala } from '../liga/leilaoSala';
+import { criarSala, entrarNaSala, identidade, leilaoOnline, listarSalas, salaLocal, type AcaoCliente, type ConexaoSala, type RespostaSala } from '../liga/leilaoSala';
 import { AjusteFinal, Figurinha } from './X1Draft';
 import { PlayerPartida } from '../match/PlayerPartida';
 import { Carregando, Seletor } from '../ui/comp';
@@ -70,6 +70,9 @@ export default function Leilao() {
   const eu = useRef(identidade()).current;
   const [nome, setNome] = useState(lerNome);
   const [codigoDigitado, setCodigoDigitado] = useState('');
+  // quem cria a sala escolhe: só com o link (privada) ou aparece na lista de salas abertas (pública)
+  const [visibilidade, setVisibilidade] = useState<'privada' | 'publica'>('privada');
+  const [salasAbertas, setSalasAbertas] = useState<SalaAberta[] | null>(null);
   const [conexao, setConexao] = useState<ConexaoSala | null>(null);
   const [pub, setPub] = useState<PublicoSala | null>(null);
   const [priv, setPriv] = useState<PrivadoSala>({});
@@ -142,7 +145,7 @@ export default function Leilao() {
   }
 
   const meuNome = () => nome.trim() || 'Técnico';
-  const criarOnline = () => conectar(() => criarSala(eu.id, eu.token, meuNome()), true);
+  const criarOnline = () => conectar(() => criarSala(eu.id, eu.token, meuNome(), visibilidade === 'publica'), true);
   const entrarOnline = (cod: string) => conectar(() => entrarNaSala(cod, eu.id, eu.token, meuNome()), true);
   async function treinar() {
     if (await conectar(() => salaLocal(eu.id, eu.token, meuNome()), false)) await chamar({ t: 'config', cfg: { modo: 'brasileirao', formato: 'mata' }, bots: 3 });
@@ -160,6 +163,23 @@ export default function Leilao() {
   }, [codigoUrl]);
 
   useEffect(() => () => void conexaoRef.current?.sair(), []);
+
+  // na entrada do leilão: as salas públicas abertas agora (atualiza sozinho enquanto a aba está visível)
+  const naEntrada = !conexao;
+  useEffect(() => {
+    if (!leilaoOnline || !naEntrada) return;
+    let vivo = true;
+    const atualizar = () => {
+      if (document.visibilityState === 'hidden') return;
+      listarSalas(eu.id, eu.token).then((l) => vivo && setSalasAbertas(l), () => vivo && setSalasAbertas((x) => x ?? []));
+    };
+    atualizar();
+    const t = setInterval(atualizar, 6000);
+    return () => {
+      vivo = false;
+      clearInterval(t);
+    };
+  }, [naEntrada, eu.id, eu.token]);
 
   // sinal a cada segundo: mantém a vaga e faz o tempo andar no servidor (prazos, bots, rodadas)
   useEffect(() => {
@@ -276,6 +296,36 @@ export default function Leilao() {
             <label className="etiqueta mb-1 block" htmlFor="leilao-nome">Seu nome no leilão</label>
             <input id="leilao-nome" className="campo-input max-w-sm" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Professor Pardal" maxLength={30} />
           </section>
+          {leilaoOnline && (
+            <section className="cartao p-4" aria-label="Salas abertas">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h2 className="titulo-placar text-xl">Salas abertas agora</h2>
+                <span className="text-xs text-giz-3">atualiza sozinha</span>
+              </div>
+              {salasAbertas === null ? (
+                <p className="text-sm text-giz-3">Procurando salas…</p>
+              ) : salasAbertas.length === 0 ? (
+                <p className="text-sm text-giz-2">Nenhuma sala pública aberta agora. Crie a sua e deixe pública para a galera achar, ou treine com bots.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {salasAbertas.map((s) => (
+                    <li key={s.codigo} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/[.06] px-3 py-2">
+                      <span className="min-w-0 flex-1">
+                        <b className="block truncate">Sala de {s.dono}</b>
+                        <span className="block text-xs text-giz-3">
+                          {s.jogadores}/{s.maximo} técnicos · {s.modo === 'brasileirao' ? 'Brasileirão' : 'Mundo'} · {NOME_FORMATO[s.formato]}
+                        </span>
+                      </span>
+                      <button className="btn btn-claro" disabled={!nome.trim()} onClick={() => void entrarOnline(s.codigo)} aria-label={`Entrar na sala de ${s.dono}`}>
+                        Entrar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!nome.trim() && salasAbertas && salasAbertas.length > 0 && <p className="mt-2 text-xs text-giz-3">Escreva seu nome acima para entrar.</p>}
+            </section>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <section className="cartao flex flex-col gap-3 p-5">
               <h2 className="titulo-placar text-2xl">Treinar com bots</h2>
@@ -287,6 +337,8 @@ export default function Leilao() {
                 <section className="cartao flex flex-col gap-3 p-5">
                   <h2 className="titulo-placar text-2xl">Criar sala</h2>
                   <p className="text-sm text-giz-2">De 2 a {MAX_TECNICOS_LEILAO} técnicos. Mande o link no grupo e comece.</p>
+                  <Seletor rotulo="Quem pode entrar" valor={visibilidade} onChange={setVisibilidade} opcoes={[{ v: 'privada', nome: 'Só com o link' }, { v: 'publica', nome: 'Qualquer um' }]} />
+                  <p className="-mt-1 text-xs text-giz-3">{visibilidade === 'publica' ? 'A sala aparece na lista de salas abertas.' : 'Só entra quem tiver o link ou o código.'}</p>
                   <button className="btn btn-primario btn-grande mt-auto" disabled={!nome.trim()} onClick={() => void criarOnline()}>Criar sala</button>
                 </section>
                 <section className="cartao flex flex-col gap-3 p-5">
@@ -310,7 +362,19 @@ export default function Leilao() {
     const total = humanos.length + pub.bots;
     const treino = conexao.codigo === 'TREINO';
     const link = `${location.origin}${location.pathname}#/leilao/${conexao.codigo}`;
-    const mudarCfg = (cfg: { modo: ModoLeilao; formato: FormatoCamp }, bots: number) => void chamar({ t: 'config', cfg, bots });
+    const mudarCfg = (cfg: { modo: ModoLeilao; formato: FormatoCamp; publica?: boolean }, bots: number) => void chamar({ t: 'config', cfg, bots });
+    const publica = !!pub.cfg.publica;
+    // celular: abre a folha de compartilhar; sem ela, vai direto para o WhatsApp
+    const compartilhar = async () => {
+      const texto = `Bora disputar o leilão de elencos no Prancheta! Entre pela sala ${conexao.codigo}:`;
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: 'Prancheta · Leilão', text: texto, url: link });
+        } catch {
+          /* cancelou */
+        }
+      } else window.open(`https://wa.me/?text=${encodeURIComponent(`${texto} ${link}`)}`, '_blank', 'noopener');
+    };
     return (
       <Moldura>
         {avisoRede}
@@ -320,14 +384,21 @@ export default function Leilao() {
               <p className="etiqueta">Código da sala</p>
               <p className="num text-4xl font-black tracking-[0.3em] text-canario">{conexao.codigo}</p>
             </div>
-            <p className="min-w-0 flex-1 text-sm text-giz-2">{souDono ? 'Mande o link no grupo. Quem entrar aparece aqui.' : 'Você entrou na sala. Quem começa o leilão é o dono.'}</p>
-            <button className="btn btn-primario" onClick={() => void navigator.clipboard?.writeText(link).then(() => useJogo.getState().avisar('Link do leilão copiado.', 'ok'), () => {})}>Copiar convite</button>
+            <p className="min-w-0 flex-1 text-sm text-giz-2">
+              {souDono ? 'Mande o link no grupo. Quem entrar aparece aqui.' : 'Você entrou na sala. Quem começa o leilão é o dono.'}
+              <span className="mt-0.5 block text-xs text-giz-3">{publica ? 'Sala pública: aparece na lista de salas abertas.' : 'Sala privada: só entra quem tiver o link ou o código.'}</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button className="btn btn-primario" onClick={() => void compartilhar()}>Compartilhar</button>
+              <button className="btn btn-sec" onClick={() => void navigator.clipboard?.writeText(link).then(() => useJogo.getState().avisar('Link do leilão copiado.', 'ok'), () => {})}>Copiar convite</button>
+            </div>
           </section>
         )}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section className="cartao space-y-3 p-4">
             {souDono ? (
               <>
+                {!treino && <Seletor rotulo="Quem pode entrar" valor={publica ? 'publica' : 'privada'} onChange={(v: 'privada' | 'publica') => mudarCfg({ ...pub.cfg, publica: v === 'publica' }, pub.bots)} opcoes={[{ v: 'privada', nome: 'Só com o link' }, { v: 'publica', nome: 'Qualquer um' }]} />}
                 <Seletor rotulo="Jogadores do leilão" valor={pub.cfg.modo} onChange={(modo: ModoLeilao) => mudarCfg({ ...pub.cfg, modo }, pub.bots)} opcoes={[{ v: 'brasileirao', nome: 'Brasileirão' }, { v: 'mundo', nome: 'Mundo' }]} />
                 <p className="-mt-2 text-xs text-giz-3">{pub.cfg.modo === 'brasileirao' ? 'Só jogadores das Séries A e B.' : 'Os melhores jogadores do mundo.'}</p>
                 <Seletor rotulo="Campeonato" valor={pub.cfg.formato} onChange={(formato: FormatoCamp) => mudarCfg({ ...pub.cfg, formato }, pub.bots)} opcoes={[{ v: 'mata', nome: 'Mata-mata' }, { v: 'pontos', nome: 'Pontos corridos' }, { v: 'ambos', nome: 'Os dois' }]} />

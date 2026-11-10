@@ -73,6 +73,15 @@ test('leilão com bots: cenas do vídeo', async ({ browser }) => {
       if (!segs.m_cobriram && (await page.getByRole('alert').filter({ hasText: 'Cobriram o seu lance!' }).isVisible().catch(() => false))) marca('m_cobriram', 0.8, 3);
       if (!segs.m_vendido && (await page.getByRole('status').filter({ hasText: /Vendido!/ }).isVisible().catch(() => false))) marca('m_vendido', 0.4, 3.2);
       if (!segs.m_campinho && (await page.locator('[data-vaga="cheia"]').count().catch(() => 0)) >= 4) marca('m_campinho', 0, 4.5);
+      // rola até a lista de técnicos (saldo de cada um) e volta
+      if (segs.m_campinho && !segs.m_tecnicos && agora() - segs.m_campinho[1] > 2) {
+        await page.mouse.wheel(0, 560);
+        await esperar(300);
+        marca('m_tecnicos', 0, 3.4);
+        await esperar(3400);
+        await page.mouse.wheel(0, -560);
+        await esperar(300);
+      }
       if (!segs.m_tempo) {
         const s = Number(((await page.getByLabel('Segundos restantes').textContent().catch(() => '')) ?? '').replace(/\D/g, ''));
         if (s >= 1 && s <= 3) marca('m_tempo', 1.2, 3.2);
