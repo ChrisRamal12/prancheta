@@ -1,12 +1,13 @@
 /**
- * Reavaliação do overall dos jogadores da Série A pelo desempenho recente.
+ * Reavaliação do overall dos jogadores das Séries A e B pelo desempenho atual e pelo histórico recente.
  *
  * Fontes:
- *  - ESPN (API pública, temporada atual): jogos, entradas do banco, gols, assistências, defesas e gols sofridos
- *    de cada jogador, e a classificação — cache em scripts/.cache/espn;
+ *  - ESPN (API pública), temporada atual: jogos, entradas do banco, gols, assistências, defesas e gols sofridos
+ *    de cada jogador, e a classificação. Cache por dia em scripts/.cache/espn/<data> (rodar no dia seguinte busca de novo);
+ *  - ESPN, temporada anterior inteira (histórico): o mesmo, das Séries A e B de 2025 — scripts/.cache/espn/2025;
  *  - API-Football, temporada 2024 (histórico; opcional): nota média e minutos — scripts/.cache/desempenho-2024.json,
  *    gerado por scripts/import/desempenho-apifootball.ts;
- *  - pesquisa editorial na web (convocações e destaques da temporada), em CONVOCADOS e DESTAQUES abaixo.
+ *  - pesquisa editorial na web (convocações, prêmios e destaques da temporada), em CONVOCADOS e DESTAQUES abaixo.
  *
  *   npx tsx scripts/import/desempenho.ts
  *     → packages/data/seeds/desempenho.json (ajuste por jogador, versionado: só o resultado, não os dados brutos)
@@ -23,42 +24,46 @@ import { CURADORIA } from './curadoria';
 
 const RAIZ = join(import.meta.dirname, '..', '..');
 const SEEDS = join(RAIZ, 'packages', 'data', 'seeds');
-const CACHE = join(RAIZ, 'scripts', '.cache', 'espn');
+const HOJE = new Date().toISOString().slice(0, 10);
+const TEMPORADA = 2026;
+const CACHE_ATUAL = join(RAIZ, 'scripts', '.cache', 'espn', HOJE);
+const CACHE_HIST = join(RAIZ, 'scripts', '.cache', 'espn', String(TEMPORADA - 1));
 
 type Jog = JogadorSeed & { ovrAntesDesempenho?: number; potAntesDesempenho?: number };
 
-/** Convocados da Seleção que jogam na Série A (lista de 9/set/2026, Data FIFA de setembro/outubro). */
+/** Convocados da Seleção que jogam no Brasil (listas de 9/set e 29/out/2026). */
 export const CONVOCADOS: [string, string][] = [
   ['Hugo Souza', 'corinthians'], ['Pedro Morisco', 'coritiba'], ['Otávio', 'cruzeiro'], ['Arthur Dias', 'athletico-paranaense'],
   ['Matheuzinho', 'corinthians'], ['Breno Bidon', 'corinthians'], ['Danilo Santos', 'botafogo'], ['Gabriel Bontempo', 'santos'],
-  ['Pedro', 'flamengo'], ['Samuel Lino', 'flamengo'],
+  ['Pedro', 'flamengo'], ['Samuel Lino', 'flamengo'], ['Jonathan Jesus', 'cruzeiro'], ['André', 'corinthians'],
 ];
 
 /**
- * Destaques da temporada 2026 com overall fixado pela pesquisa (out/2026). Formato: [nome, clube, overall, motivo].
- * Fontes principais: artilharia/assistências (football-data.org via valorfinal.com.br, 21/10/2026), ranking de notas
- * Sofascore após 28 rodadas (Bem Paraná), convocação de 9/set/2026 (Diário do Nordeste), listas de melhores por
- * posição (Flashscore) e reportagens por clube (Gazeta Esportiva, Itatiaia, Trivela, Netflu, NetVasco).
+ * Destaques da temporada 2026 com overall fixado pela pesquisa. Formato: [nome, clube, overall, motivo].
+ * Revisão de 11/nov/2026: artilharia após a 34ª rodada (Wikipédia, Rodada a Rodada), prêmios de Jogador e Goleiro do
+ * Mês (Betano), convocação de 29/out/2026 (Netflu, VAVEL) e destaques da Série B (Lance!, 11/11/2026).
+ * Da revisão de out/2026: ranking de notas Sofascore após 28 rodadas (Bem Paraná) e melhores por posição (Flashscore).
  */
 export const DESTAQUES: [string, string, number, string][] = [
-  // artilharia e participação em gols
-  ['Kevin Viveros', 'athletico-paranaense', 79, 'artilheiro do Brasileirão (21 gols em 29 jogos)'],
-  ['Pedro', 'flamengo', 82, 'vice-artilheiro (16 gols, 7 assist.) e convocado'],
-  ['Gabriel Barbosa', 'santos', 78, '3º artilheiro (15 gols em 24 jogos)'],
-  ['Carlos Vinícius', 'gremio', 76, '11 gols no Brasileirão'],
-  ['Jonathan Calleri', 'sao-paulo', 77, '10 gols, artilheiro do São Paulo'],
-  ['José Manuel López', 'palmeiras', 80, 'artilheiro do Palmeiras na temporada (14 gols, 10 assist.)'],
+  // Série A: artilharia e participação em gols (34 rodadas)
+  ['Kevin Viveros', 'athletico-paranaense', 79, 'artilheiro do Brasileirão (21 gols em 34 rodadas)'],
+  ['Pedro', 'flamengo', 83, 'vice-artilheiro (20 gols) do líder, Jogador do Mês (abril), convocado em setembro'],
+  ['Gabriel Barbosa', 'santos', 78, '3º artilheiro (15 gols)'],
+  ['Kaio Jorge', 'cruzeiro', 78, '4º artilheiro (14 gols) do 3º colocado'],
+  ['Carlos Vinícius', 'gremio', 76, '11 gols, Jogador do Mês (fevereiro)'],
+  ['Jonathan Calleri', 'sao-paulo', 77, 'artilheiro do São Paulo'],
+  ['José Manuel López', 'palmeiras', 80, 'artilheiro do Palmeiras, Jogador do Mês (maio)'],
   ['John Kennedy', 'fluminense', 75, 'artilheiro do Fluminense na temporada'],
-  ['Johan Carbonero', 'internacional', 74, 'artilheiro do Inter no Brasileirão (7 gols, 4 assist.)'],
-  ['Neymar', 'santos', 80, '8 gols e 3 assist. em 14 jogos, mas sequência de lesões'],
-  // notas Sofascore e listas de melhores
-  ['Danilo Santos', 'botafogo', 80, 'convocado, líder em notas Sofascore (7,33), 10 gols como meia'],
-  ['Samuel Lino', 'flamengo', 81, 'convocado, nota Sofascore 7,33, 9 gols e 8 assist.'],
-  ['Matheus Pereira', 'cruzeiro', 81, 'nota Sofascore 7,30, líder de passes decisivos'],
+  ['Johan Carbonero', 'internacional', 74, 'artilheiro do Inter no Brasileirão'],
+  ['Neymar', 'santos', 80, 'decisivo quando joga, mas com sequência de lesões; fora da convocação'],
+  // Série A: prêmios, notas e listas de melhores
+  ['Danilo Santos', 'botafogo', 80, 'convocado (set e out), Jogador do Mês (março), líder em nota Sofascore'],
+  ['Samuel Lino', 'flamengo', 81, '12 gols, Jogador do Mês (agosto), convocado em setembro'],
+  ['Matheus Pereira', 'cruzeiro', 81, 'Jogador do Mês (julho), líder de passes decisivos'],
   ['Andreas Pereira', 'palmeiras', 80, 'líder de assistências no 1º turno'],
   ['Tiago Volpi', 'red-bull-bragantino', 76, 'melhor goleiro brasileiro no ranking Sofascore (7,33)'],
   ['Carlos Miguel', 'palmeiras', 79, 'titular e destaque entre os goleiros (Flashscore)'],
-  ['Luciano Juba', 'bahia', 78, '10 gols como lateral, 2º lateral em nota Sofascore (7,15)'],
+  ['Luciano Juba', 'bahia', 78, '11 gols como lateral, 2º lateral em nota Sofascore'],
   ['David Duarte', 'bahia', 75, 'zagueiro na seleção Sofascore do campeonato (7,20)'],
   ['Igor Formiga', 'mirassol', 72, 'lateral na seleção Sofascore do campeonato (7,01)'],
   ['Lucas Esquivel', 'athletico-paranaense', 77, 'único estrangeiro no top 10 de notas Sofascore (7,23)'],
@@ -70,24 +75,38 @@ export const DESTAQUES: [string, string, number, string][] = [
   ['Léo Pereira', 'flamengo', 80, 'melhor zagueiro do Brasileirão (Flashscore), na seleção de brasileiros por nota'],
   ['Fabrício Bruno', 'cruzeiro', 77, 'comanda a defesa do Cruzeiro (Flashscore)'],
   ['Alexander Barboza', 'palmeiras', 77, 'entre os melhores zagueiros do Brasileirão (Flashscore)'],
-  // convocados
+  // Série A: convocados
   ['Hugo Souza', 'corinthians', 79, 'convocado, goleiro frequente na Seleção'],
-  ['Pedro Morisco', 'coritiba', 75, 'convocado pela 1ª vez (set/2026)'],
+  ['Pedro Morisco', 'coritiba', 76, 'convocado em setembro e outubro'],
   ['Otávio', 'cruzeiro', 75, 'convocado pela 1ª vez (set/2026)'],
-  ['Arthur Dias', 'athletico-paranaense', 76, 'convocado (set/2026), titular do 3º colocado'],
+  ['Arthur Dias', 'athletico-paranaense', 77, 'convocado em setembro e outubro, titular do Athletico'],
   ['Matheuzinho', 'corinthians', 78, 'convocado (set/2026)'],
   ['Breno Bidon', 'corinthians', 77, 'convocado (set/2026)'],
-  ['Gabriel Bontempo', 'santos', 75, 'convocado pela 1ª vez (set/2026), titular do Santos'],
+  ['Gabriel Bontempo', 'santos', 76, 'convocado em setembro e outubro, titular do Santos'],
+  ['Jonathan Jesus', 'cruzeiro', 75, 'convocado pela 1ª vez (out/2026)'],
+  ['André', 'corinthians', 75, 'convocado pela 1ª vez (out/2026)'],
+  // Série B (Lance!, 11/11/2026)
+  ['Mikael', 'clube-de-regatas-brasil', 70, 'artilheiro da Série B (18 gols e 4 assist.)'],
+  ['Rômulo', 'novorizontino', 70, '12 gols e 10 assist. na Série B'],
+  ['Lucas Rodrigues', 'goias', 64, 'volante de 19 anos, 6 gols na temporada'],
 ];
 
 // ───────────────────────── ESPN ─────────────────────────
 
-/** Time da ESPN → id do clube nos seeds. */
-const TIMES_ESPN: Record<string, string> = {
-  'Athletico-PR': 'athletico-paranaense', 'Atlético-MG': 'atletico-mineiro', Bahia: 'bahia', Botafogo: 'botafogo', Chapecoense: 'chapecoense',
-  Corinthians: 'corinthians', Coritiba: 'coritiba', Cruzeiro: 'cruzeiro', Flamengo: 'flamengo', Fluminense: 'fluminense', Grêmio: 'gremio',
-  Internacional: 'internacional', Mirassol: 'mirassol', Palmeiras: 'palmeiras', 'Red Bull Bragantino': 'red-bull-bragantino', Remo: 'clube-do-remo',
-  Santos: 'santos', 'São Paulo': 'sao-paulo', 'Vasco da Gama': 'vasco-da-gama', Vitória: 'vitoria',
+interface Liga {
+  espn: string;
+  div: 'A' | 'B';
+  /** overall mínimo de quem é titular em metade dos jogos (titular absoluto: +3) */
+  piso: number;
+}
+const LIGAS: Liga[] = [
+  { espn: 'bra.1', div: 'A', piso: 63 },
+  { espn: 'bra.2', div: 'B', piso: 58 },
+];
+/** Times da ESPN cujo nome não bate sozinho com os seeds. */
+const NOMES_ESPN: Record<string, string> = {
+  'Athletico-PR': 'athletico-paranaense', 'Athletico Paranaense': 'athletico-paranaense', 'Atlético-MG': 'atletico-mineiro', 'Red Bull Bragantino': 'red-bull-bragantino',
+  Remo: 'clube-do-remo', 'Botafogo-SP': 'botafogo-sp', CRB: 'clube-de-regatas-brasil', 'Operário PR': 'operario-ferroviario', Sport: 'sport',
 };
 
 interface AtletaEspn {
@@ -98,12 +117,16 @@ interface AtletaEspn {
   injuries?: unknown[];
   statistics?: { splits?: { categories?: { stats: { name: string; value: number }[] }[] } };
 }
+interface EntradaTabela {
+  team: { id: string; displayName: string };
+  stats: { name: string; value: number }[];
+}
 
-async function espn<T>(caminho: string, arquivo: string): Promise<T> {
-  mkdirSync(CACHE, { recursive: true });
-  const arq = join(CACHE, arquivo);
+async function espn<T>(caminho: string, dir: string, arquivo: string): Promise<T> {
+  mkdirSync(dir, { recursive: true });
+  const arq = join(dir, arquivo);
   if (existsSync(arq)) return JSON.parse(readFileSync(arq, 'utf8')) as T;
-  await new Promise((r) => setTimeout(r, 800));
+  await new Promise((r) => setTimeout(r, 700));
   const r = await fetch('https://site.api.espn.com' + caminho);
   if (!r.ok) throw new Error(`ESPN ${r.status} em ${caminho}`);
   const j = (await r.json()) as T;
@@ -145,11 +168,9 @@ function semelhanca(a: string, b: string): number {
   return n / Math.min(A.length, B.length);
 }
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
-/** Overall mínimo de quem é titular em metade dos jogos de um clube da Série A (titular absoluto: +3). */
-const PISO_TITULAR = 63;
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
-interface Linha2026 {
+interface Linha {
   jogos: number;
   titular: number;
   gols: number;
@@ -158,12 +179,35 @@ interface Linha2026 {
   sofridos: number;
   lesionado: boolean;
 }
+const linhaDe = (a: AtletaEspn): Linha => {
+  const st = Object.fromEntries((a.statistics?.splits?.categories ?? []).flatMap((c) => c.stats.map((s) => [s.name, s.value])));
+  const jogos = st.appearances ?? 0;
+  return {
+    jogos,
+    titular: Math.max(0, jogos - (st.subIns ?? 0)),
+    gols: st.totalGoals ?? 0,
+    assist: st.goalAssists ?? 0,
+    defesas: st.saves ?? 0,
+    sofridos: st.goalsConceded ?? 0,
+    lesionado: (a.injuries?.length ?? 0) > 0,
+  };
+};
+const parecido = (j: Jog, a: AtletaEspn) =>
+  Math.max(semelhanca(j.apelido, a.displayName), semelhanca(j.nome, a.fullName ?? a.displayName), semelhanca(j.nome, a.displayName), semelhanca(j.apelido, a.fullName ?? ''));
 
 export interface AjusteDesempenho {
   /** variação aplicada sobre o overall anterior */
   d: number;
   /** motivo curto (relatório) */
   m: string;
+}
+
+/** Produção ofensiva por jogo (titular vale 1, entrada do banco 0,4) contra a referência da posição. */
+function bonusProducao(pos: JogadorSeed['pos'], x: Linha, peso: number): number {
+  if (!['ATA', 'PD', 'PE', 'MEI'].includes(pos) || x.jogos < 8) return 0;
+  const taxa = (x.gols + 0.6 * x.assist) / Math.max(1, x.titular + 0.4 * (x.jogos - x.titular));
+  const ref = pos === 'ATA' ? 0.35 : 0.25;
+  return clamp((taxa - ref) * peso, -1.5, 3);
 }
 
 // ───────────────────────── cálculo ─────────────────────────
@@ -175,57 +219,81 @@ async function main() {
   const arq2024 = join(RAIZ, 'scripts', '.cache', 'desempenho-2024.json');
   const d2024 = existsSync(arq2024) ? (JSON.parse(readFileSync(arq2024, 'utf8')) as Record<string, { nota: number | null; minutos: number; liga: string }>) : {};
   const apiId = (id: string) => /(?:^|\|)a:(\d+)/.exec(assets.jogadores[id] ?? '')?.[1];
-
-  const serieA = clubes.filter((c) => c.divisao === 'A');
   const base = (j: Jog) => j.ovrAntesDesempenho ?? j.ovr;
 
-  // classificação: rodadas jogadas e posição de cada clube
-  const tabela = await espn<{ children: { standings: { entries: { team: { displayName: string }; stats: { name: string; value: number }[] }[] } }[] }>('/apis/v2/sports/soccer/bra.1/standings', 'tabela.json');
-  const posTabela = new Map<string, { pos: number; jogos: number }>();
-  tabela.children[0].standings.entries.forEach((e, i) => {
-    const id = TIMES_ESPN[e.team.displayName] ?? TIMES_ESPN[e.team.displayName.replace('Athletico Paranaense', 'Athletico-PR')];
-    if (id) posTabela.set(id, { pos: i + 1, jogos: e.stats.find((s) => s.name === 'gamesPlayed')?.value ?? 0 });
-  });
+  const clubeEspn = (nome: string, div: string): string | null => {
+    if (NOMES_ESPN[nome]) return NOMES_ESPN[nome];
+    const c = clubes.find((c) => c.divisao === div && (norm(c.nome) === norm(nome) || norm(c.curto) === norm(nome)));
+    return c?.id ?? null;
+  };
 
-  const times = await espn<{ sports: { leagues: { teams: { team: { id: string; displayName: string } }[] }[] }[] }>('/apis/site/v2/sports/soccer/bra.1/teams', 'times.json');
-  const dados = new Map<string, Linha2026>();
+  // ── temporada atual: classificação e elencos com estatísticas ──
+  const posTabela = new Map<string, { pos: number; jogos: number; div: string }>();
+  const dados = new Map<string, Linha>();
   const semPar: string[] = [];
-  for (const { team } of times.sports[0].leagues[0].teams) {
-    const clube = TIMES_ESPN[team.displayName];
-    if (!clube) throw new Error(`time da ESPN sem correspondência: ${team.displayName}`);
-    const ros = await espn<{ athletes: AtletaEspn[] }>(`/apis/site/v2/sports/soccer/bra.1/teams/${team.id}/roster`, `elenco-${team.id}.json`);
-    const nossos = jogadores.filter((j) => j.clube === clube && !j.base);
-    // casa pelo nome (apelido ou completo), confirmando pela data de nascimento; atribui pelos melhores pares do clube
-    const pares: { a: AtletaEspn; j: Jog; s: number }[] = [];
-    for (const a of ros.athletes) {
-      const nasc = a.dateOfBirth?.slice(0, 10);
-      for (const j of nossos) {
-        const s = Math.max(semelhanca(j.apelido, a.displayName), semelhanca(j.nome, a.fullName ?? a.displayName), semelhanca(j.nome, a.displayName), semelhanca(j.apelido, a.fullName ?? '')) + (nasc && j.nasc === nasc ? 0.6 : 0);
-        if (s >= 0.75) pares.push({ a, j, s });
+  for (const L of LIGAS) {
+    const tabela = await espn<{ children: { standings: { entries: EntradaTabela[] } }[] }>(`/apis/v2/sports/soccer/${L.espn}/standings`, CACHE_ATUAL, `${L.espn}-tabela.json`);
+    for (const [i, e] of tabela.children[0].standings.entries.entries()) {
+      const clube = clubeEspn(e.team.displayName, L.div);
+      if (!clube) throw new Error(`time da ESPN sem correspondência: ${e.team.displayName} (${L.espn})`);
+      posTabela.set(clube, { pos: i + 1, jogos: e.stats.find((s) => s.name === 'gamesPlayed')?.value ?? 0, div: L.div });
+      const ros = await espn<{ athletes: AtletaEspn[] }>(`/apis/site/v2/sports/soccer/${L.espn}/teams/${e.team.id}/roster`, CACHE_ATUAL, `${L.espn}-elenco-${e.team.id}.json`);
+      const nossos = jogadores.filter((j) => j.clube === clube && !j.base);
+      // casa pelo nome (apelido ou completo), confirmando pela data de nascimento; atribui pelos melhores pares do clube
+      const pares: { a: AtletaEspn; j: Jog; s: number }[] = [];
+      for (const a of ros.athletes) {
+        const nasc = a.dateOfBirth?.slice(0, 10);
+        for (const j of nossos) {
+          const s = parecido(j, a) + (nasc && j.nasc === nasc ? 0.6 : 0);
+          if (s >= 0.75) pares.push({ a, j, s });
+        }
+      }
+      pares.sort((x, y) => y.s - x.s);
+      const usados = new Set<AtletaEspn>();
+      for (const { a, j } of pares) {
+        if (usados.has(a) || dados.has(j.id)) continue;
+        usados.add(a);
+        dados.set(j.id, linhaDe(a));
+      }
+      for (const a of ros.athletes) {
+        const jogos = linhaDe(a).jogos;
+        if (!usados.has(a) && jogos >= 8) semPar.push(`${a.displayName} (${clube}, ${jogos} jogos)`);
       }
     }
-    pares.sort((x, y) => y.s - x.s);
-    const usados = new Set<AtletaEspn>();
-    for (const { a, j } of pares) {
-      if (usados.has(a) || dados.has(j.id)) continue;
-      usados.add(a);
-      const st = Object.fromEntries((a.statistics?.splits?.categories ?? []).flatMap((c) => c.stats.map((s) => [s.name, s.value])));
-      const jogos = st.appearances ?? 0;
-      dados.set(j.id, {
-        jogos,
-        titular: Math.max(0, jogos - (st.subIns ?? 0)),
-        gols: st.totalGoals ?? 0,
-        assist: st.goalAssists ?? 0,
-        defesas: st.saves ?? 0,
-        sofridos: st.goalsConceded ?? 0,
-        lesionado: (a.injuries?.length ?? 0) > 0,
-      });
-    }
-    for (const a of ros.athletes) {
-      const jogos = Object.fromEntries((a.statistics?.splits?.categories ?? []).flatMap((c) => c.stats.map((s) => [s.name, s.value]))).appearances ?? 0;
-      if (!usados.has(a) && jogos >= 5) semPar.push(`${a.displayName} (${clube}, ${jogos} jogos)`);
+  }
+
+  // ── histórico: a temporada anterior inteira, das duas séries (casada por nascimento + nome, em qualquer clube) ──
+  const hist: { a: AtletaEspn; x: Linha; div: string; rodadas: number }[] = [];
+  for (const L of LIGAS) {
+    const tabela = await espn<{ children: { standings: { entries: EntradaTabela[] } }[] }>(`/apis/v2/sports/soccer/${L.espn}/standings?season=${TEMPORADA - 1}`, CACHE_HIST, `${L.espn}-tabela.json`);
+    for (const e of tabela.children[0].standings.entries) {
+      const rodadas = e.stats.find((s) => s.name === 'gamesPlayed')?.value || 38;
+      const ros = await espn<{ athletes: AtletaEspn[] }>(`/apis/site/v2/sports/soccer/${L.espn}/teams/${e.team.id}/roster?season=${TEMPORADA - 1}`, CACHE_HIST, `${L.espn}-elenco-${e.team.id}.json`);
+      for (const a of ros.athletes) {
+        const x = linhaDe(a);
+        if (x.jogos >= 5 && a.dateOfBirth) hist.push({ a, x, div: L.div, rodadas });
+      }
     }
   }
+  const histPorNasc = new Map<string, typeof hist>();
+  for (const h of hist) {
+    const k = h.a.dateOfBirth!.slice(0, 10);
+    (histPorNasc.get(k) ?? histPorNasc.set(k, []).get(k)!).push(h);
+  }
+  const historico = (j: Jog) => {
+    const cands = (j.nasc ? histPorNasc.get(j.nasc) : undefined) ?? [];
+    // a mesma pessoa pode ter jogado por dois clubes: soma as linhas que casam
+    const ok = cands.filter((h) => parecido(j, h.a) >= 0.5);
+    if (!ok.length) return null;
+    const div = ok.some((h) => h.div === 'A') ? 'A' : 'B';
+    const linhas = ok.filter((h) => h.div === div);
+    const soma = (f: (x: Linha) => number) => linhas.reduce((t, h) => t + f(h.x), 0);
+    return {
+      div,
+      rodadas: linhas[0].rodadas,
+      x: { jogos: soma((x) => x.jogos), titular: soma((x) => x.titular), gols: soma((x) => x.gols), assist: soma((x) => x.assist), defesas: soma((x) => x.defesas), sofridos: soma((x) => x.sofridos), lesionado: false },
+    };
+  };
 
   const ajustes: Record<string, AjusteDesempenho> = {};
   const destaque = new Map(DESTAQUES.map(([n, c, o, m]) => [norm(n) + '@' + c, { o, m }]));
@@ -233,15 +301,18 @@ async function main() {
   // entradas da curadoria valem pelo clube indicado ou, sem clube, pelo nome
   const curados = new Set(CURADORIA.map(([n, , , c]) => norm(n) + '@' + (c ?? '*')));
   const chave = (j: Jog) => [norm(j.apelido) + '@' + j.clube, norm(j.nome) + '@' + j.clube];
+  const pisoDe = (div: string) => LIGAS.find((l) => l.div === div)!.piso;
+  let comHistorico = 0;
 
-  for (const c of serieA) {
+  const alvo = clubes.filter((c) => posTabela.has(c.id));
+  for (const c of alvo) {
+    const { pos, jogos: rodadasClube, div } = posTabela.get(c.id)!;
+    const rodadas = rodadasClube || 30;
     const el = jogadores.filter((j) => j.clube === c.id && !j.base);
-    const rodadas = posTabela.get(c.id)?.jogos || 31;
     // linha de titular do clube: o 11º melhor overall (antes do ajuste)
     const ordem = el.map(base).sort((a, b) => b - a);
-    const linha = ordem[10] ?? ordem[ordem.length - 1] ?? 65;
+    const linha = ordem[10] ?? ordem[ordem.length - 1] ?? 60;
     const topo = ordem[0] ?? linha + 8;
-    const pos = posTabela.get(c.id)?.pos ?? 10;
     const fatorTime = pos <= 4 ? 0.5 : pos >= 17 ? -0.5 : 0;
     for (const j of el) {
       const o = base(j);
@@ -253,50 +324,69 @@ async function main() {
         const tit = x.titular / rodadas;
         const usado = x.jogos / rodadas;
         // papel no time: titular frequente não pode estar muito abaixo da linha de titulares do clube
-        // nem abaixo do piso de um titular de Série A (os elencos dos clubes menores vieram subestimados)
+        // nem abaixo do piso de um titular da série (os elencos dos clubes menores vieram subestimados)
         if (tit >= 0.5) {
-          piso = PISO_TITULAR + 6 * (tit - 0.5);
-          const alvo = Math.max(piso, Math.min(topo, linha + 1 + 6 * (tit - 0.5)));
-          if (alvo > o) {
-            d += 0.7 * (alvo - o);
+          piso = pisoDe(div) + 6 * (tit - 0.5);
+          const meta = Math.max(piso, Math.min(topo, linha + 1 + 6 * (tit - 0.5)));
+          if (meta > o) {
+            d += 0.7 * (meta - o);
             motivos.push(`titular em ${x.titular}/${rodadas}`);
           }
+        } else if (usado >= 0.3) {
+          // jogador do rodízio (entra em 30% ou mais dos jogos): piso de elenco da série, abaixo do de titular
+          piso = pisoDe(div) - 5 + 5 * (usado - 0.3);
+          if (piso > o) motivos.push(`usado em ${x.jogos}/${rodadas} jogos`);
         } else if (usado < 0.25 && !x.lesionado && rodadas >= 15 && o > linha) {
           // pouco usado e acima da linha de titulares: desce um pouco (pode ser lesão ou chegada recente, por isso é leve)
           d -= Math.min(3, 0.4 * (o - linha) + 1);
           motivos.push(`pouco usado (${x.jogos} jogos)`);
         }
-        // produção ofensiva por jogo como titular (meias e atacantes)
-        if (['ATA', 'PD', 'PE', 'MEI'].includes(j.pos) && x.jogos >= 8) {
-          const taxa = (x.gols + 0.6 * x.assist) / Math.max(1, x.titular + 0.4 * (x.jogos - x.titular));
-          const ref = j.pos === 'ATA' ? 0.35 : 0.25;
-          const b = clamp((taxa - ref) * 8, -1.5, 3);
-          if (Math.abs(b) >= 0.5) {
-            d += b;
-            motivos.push(`${x.gols} gols e ${x.assist} assist.`);
-          }
+        const b = bonusProducao(j.pos, x, 8);
+        if (Math.abs(b) >= 0.5) {
+          d += b;
+          motivos.push(`${x.gols} gols e ${x.assist} assist.`);
         }
         if (['ZAG', 'LD', 'LE', 'VOL', 'MC'].includes(j.pos) && x.gols + x.assist >= 6) {
           d += Math.min(2, (x.gols + x.assist - 4) * 0.3);
           motivos.push(`${x.gols} gols e ${x.assist} assist.`);
         }
         // goleiro: aproveitamento de defesas
-        if (j.pos === 'GOL' && x.jogos >= 10 && x.defesas + x.sofridos > 0) {
+        // (a ESPN não tem defesas da Série B: sem defesas registradas, não avalia)
+        if (j.pos === 'GOL' && x.jogos >= 10 && x.defesas > 0) {
           const ap = x.defesas / (x.defesas + x.sofridos);
-          const b = clamp((ap - 0.7) * 15, -1.5, 1.5);
-          if (Math.abs(b) >= 0.5) {
-            d += b;
+          const g = clamp((ap - 0.7) * 15, -1.5, 1.5);
+          if (Math.abs(g) >= 0.5) {
+            d += g;
             motivos.push(`${Math.round(ap * 100)}% de defesas`);
           }
         }
       }
-      // histórico: nota média em 2024 (API-Football), peso menor
-      const h = apiId(j.id) ? d2024[apiId(j.id)!] : undefined;
-      if (h?.nota && h.minutos >= 900) {
-        const b = clamp((h.nota - (h.liga === 'A' ? 6.85 : 6.95)) * 4, -1.5, 1.5);
+      // histórico 1: a temporada anterior inteira (peso menor que a atual)
+      const h = historico(j);
+      if (h) {
+        comHistorico++;
+        const titH = h.x.titular / h.rodadas;
+        if (titH >= 0.5) {
+          // titular no ano passado: piso suave (vale mais quem foi titular na Série A)
+          const pisoH = pisoDe(h.div) - 3 + 4 * (titH - 0.5);
+          if (pisoH > o + d) {
+            d += 0.5 * (pisoH - o - d);
+            motivos.push(`titular em ${TEMPORADA - 1} (Série ${h.div}, ${h.x.titular}/${h.rodadas})`);
+          }
+        }
+        const b = bonusProducao(j.pos, h.x, 4) * (h.div === 'A' ? 1 : 0.6);
         if (Math.abs(b) >= 0.5) {
           d += b;
-          motivos.push(`nota ${h.nota.toFixed(2)} em 2024 (Série ${h.liga})`);
+          motivos.push(`${h.x.gols} gols e ${h.x.assist} assist. em ${TEMPORADA - 1} (Série ${h.div})`);
+        }
+      }
+      // histórico 2: nota média em 2024 (API-Football), peso menor
+      const n24 = apiId(j.id) ? d2024[apiId(j.id)!] : undefined;
+      if (n24?.nota && n24.minutos >= 900) {
+        const b = clamp((n24.nota - (n24.liga === 'A' ? 6.85 : 6.95)) * 4, -1.5, 1.5);
+        if (Math.abs(b) >= 0.5) {
+          d += b;
+          motivos.push(`nota ${n24.nota.toFixed(2)} em 2024 (Série ${n24.liga})`);
         }
       }
       if (d && fatorTime) d += fatorTime;
@@ -308,14 +398,13 @@ async function main() {
       d = clamp(d, -4, 10);
       // o piso de titular vale mesmo além do limite de variação
       let novo = Math.max(o + d, piso);
-      const [k1, k2] = [c1, c2];
-      const dest = destaque.get(k1) ?? destaque.get(k2);
+      const dest = destaque.get(c1) ?? destaque.get(c2);
       if (dest) {
         novo = dest.o;
         motivos.unshift(dest.m);
-      } else if (convocado.has(k1) || convocado.has(k2)) {
+      } else if (convocado.has(c1) || convocado.has(c2)) {
         novo = Math.max(novo, j.pos === 'GOL' ? 75 : 76);
-        motivos.unshift('convocado (set/2026)');
+        motivos.unshift('convocado (2026)');
       }
       novo = clamp(r1(novo), 40, 92);
       if (Math.abs(novo - o) >= 0.5) ajustes[j.id] = { d: r1(novo - o), m: motivos.join('; ') };
@@ -325,36 +414,41 @@ async function main() {
   // aplica e guarda
   const destaquesUsados = new Set<string>();
   for (const j of jogadores) {
-    if (!serieA.some((c) => c.id === j.clube) || j.base) continue;
+    if (!posTabela.has(j.clube ?? '') || j.base) continue;
     for (const k of chave(j)) if (destaque.has(k)) destaquesUsados.add(k);
   }
   const faltando = DESTAQUES.filter(([n, c]) => !destaquesUsados.has(norm(n) + '@' + c)).map(([n, c]) => `${n} (${c})`);
   aplicarDesempenho(jogadores, ajustes);
-  writeFileSync(join(SEEDS, 'desempenho.json'), JSON.stringify({ fonte: 'scripts/import/desempenho.ts', data: new Date().toISOString().slice(0, 10), ajustes }));
+  writeFileSync(join(SEEDS, 'desempenho.json'), JSON.stringify({ fonte: 'scripts/import/desempenho.ts', data: HOJE, ajustes }));
   writeFileSync(join(SEEDS, 'jogadores.json'), JSON.stringify(jogadores));
 
   // relatório
+  const rod = (div: string) => Math.max(...[...posTabela.values()].filter((p) => p.div === div).map((p) => p.jogos));
   const linhas: string[] = [
-    '# Reavaliação de overall — Série A 2026',
+    `# Reavaliação de overall — Séries A e B ${TEMPORADA}`,
     '',
-    `Gerado por \`scripts/import/desempenho.ts\` em ${new Date().toISOString().slice(0, 10)}. Base: estatísticas da ESPN (${[...posTabela.values()][0]?.jogos ?? '?'} rodadas), notas de 2024 da API-Football e pesquisa editorial (convocações e destaques — fontes no próprio script).`,
+    `Gerado por \`scripts/import/desempenho.ts\` em ${HOJE}. Base: estatísticas da ESPN da temporada atual (Série A: ${rod('A')} rodadas; Série B: ${rod('B')}), a temporada ${TEMPORADA - 1} inteira das duas séries como histórico, notas de 2024 da API-Football e pesquisa editorial (convocações, prêmios e destaques — fontes no próprio script).`,
     '',
-    `Jogadores casados com a ESPN: ${dados.size}. Ajustados: ${Object.keys(ajustes).length}.`,
+    `Jogadores casados com a ESPN: ${dados.size} na temporada atual e ${comHistorico} com histórico de ${TEMPORADA - 1}. Ajustados: ${Object.keys(ajustes).length}.`,
     '',
   ];
-  for (const c of [...serieA].sort((a, b) => (posTabela.get(a.id)?.pos ?? 99) - (posTabela.get(b.id)?.pos ?? 99))) {
-    const el = jogadores.filter((j) => j.clube === c.id && !j.base && ajustes[j.id]).sort((a, b) => ajustes[b.id].d - ajustes[a.id].d);
-    if (!el.length) continue;
-    linhas.push(`## ${posTabela.get(c.id)?.pos ?? '?'}º ${c.nome}`, '', '| Jogador | Pos | Antes | Depois | Motivo |', '|---|---|---|---|---|');
-    for (const j of el) linhas.push(`| ${j.apelido} | ${j.pos} | ${Math.round(base(j))} | ${Math.round(j.ovr)} | ${ajustes[j.id].m || '—'} |`);
-    linhas.push('');
+  for (const div of ['A', 'B']) {
+    linhas.push(`# Série ${div}`, '');
+    for (const c of alvo.filter((c) => posTabela.get(c.id)!.div === div).sort((a, b) => posTabela.get(a.id)!.pos - posTabela.get(b.id)!.pos)) {
+      const el = jogadores.filter((j) => j.clube === c.id && !j.base && ajustes[j.id]).sort((a, b) => ajustes[b.id].d - ajustes[a.id].d);
+      if (!el.length) continue;
+      linhas.push(`## ${posTabela.get(c.id)!.pos}º ${c.nome}`, '', '| Jogador | Pos | Antes | Depois | Motivo |', '|---|---|---|---|---|');
+      for (const j of el) linhas.push(`| ${j.apelido} | ${j.pos} | ${Math.round(base(j))} | ${Math.round(j.ovr)} | ${ajustes[j.id].m || '—'} |`);
+      linhas.push('');
+    }
   }
   writeFileSync(join(RAIZ, 'docs', 'DESEMPENHO.md'), linhas.join('\n'));
 
-  const sobe = Object.values(ajustes).filter((a) => a.d > 0).length;
-  console.log(`casados ESPN: ${dados.size} · ajustados: ${Object.keys(ajustes).length} (${sobe} sobem, ${Object.keys(ajustes).length - sobe} descem) · 2024: ${Object.keys(d2024).length} jogadores`);
+  const vals = Object.values(ajustes);
+  const sobe = vals.filter((a) => a.d > 0).length;
+  console.log(`casados ESPN: ${dados.size} · com histórico ${TEMPORADA - 1}: ${comHistorico} · ajustados: ${vals.length} (${sobe} sobem, ${vals.length - sobe} descem) · 2024: ${Object.keys(d2024).length} jogadores`);
   if (faltando.length) console.log('destaques não encontrados:', faltando.join(', '));
-  if (semPar.length) console.log(`atletas da ESPN com 5+ jogos sem par nos seeds (${semPar.length}):`, semPar.slice(0, 40).join(', '));
+  if (semPar.length) console.log(`atletas da ESPN com 8+ jogos sem par nos seeds (${semPar.length}):`, semPar.slice(0, 60).join(', '));
 }
 
 /** Aplica os ajustes sobre o overall anterior (idempotente: guarda o valor de antes em `ovrAntesDesempenho`). */
