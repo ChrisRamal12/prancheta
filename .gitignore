@@ -17,3 +17,6 @@ supabase/.temp/
 .vercel
 .env*
 e2e/.saves/
+
+# ferramentas locais (vídeos, gravações, ffmpeg, Remotion): nunca vão para o repositório
+ferramentas/

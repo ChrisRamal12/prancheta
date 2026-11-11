@@ -5,6 +5,7 @@
  * Chave e cache: veja scripts/import/apifootball.ts.
  *
  *   npx tsx scripts/import/fotos-apifootball.ts            → atualiza packages/data/seeds/assets-remotos.json
+ *   npx tsx scripts/import/fotos-apifootball.ts --br       → só clubes brasileiros
  *
  * O plano gratuito tem limite diário de requisições: todas as respostas ficam em cache
  * (scripts/.cache/apifootball) e, se o limite acabar, basta rodar de novo no dia seguinte — continua de onde parou.
@@ -63,7 +64,9 @@ const arqAssets = join(SEEDS, 'assets-remotos.json');
 const assets = JSON.parse(readFileSync(arqAssets, 'utf8')) as { formato?: string; clubes: Record<string, string>; jogadores: Record<string, string> };
 
 const prioridade = (c: ClubeSeed) => (c.divisao === 'A' ? 0 : c.divisao === 'B' ? 1 : c.tipo === 'continental' ? 2 : c.divisao ? 3 : c.pais === 'BRA' ? 4 : 5);
-const alvos = [...clubes].filter((c) => PAIS_API[c.pais]).sort((a, b) => prioridade(a) - prioridade(b) || b.rep - a.rep);
+// --br: só clubes brasileiros (a cota diária vai toda para o Brasil)
+const SO_BR = process.argv.includes('--br');
+const alvos = [...clubes].filter((c) => PAIS_API[c.pais] && (!SO_BR || c.pais === 'BRA')).sort((a, b) => prioridade(a) - prioridade(b) || b.rep - a.rep);
 const porClube = new Map<string, JogadorSeed[]>();
 for (const j of jogadores) if (j.clube && !j.base) (porClube.get(j.clube) ?? porClube.set(j.clube, []).get(j.clube)!).push(j);
 

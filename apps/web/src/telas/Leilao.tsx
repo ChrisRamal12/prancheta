@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { SomLeilao } from '../ui/somLeilao';
 import { useNavigate, useParams } from 'react-router-dom';
 import { COTAS_LEILAO, FORMACOES, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type CompraLeilao, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SalaAberta, type SetorLeilao, type Tatica } from '@prancheta/engine';
 import { motor } from '../engine/client';
@@ -576,6 +577,9 @@ function Campinho({ elenco, setor }: { elenco: CompraLeilao[]; setor: SetorLeila
   );
 }
 
+/** Sons do leilão (ligados por padrão; o botão 🔊 desliga e o jogo lembra). */
+const somLeilao = new SomLeilao('prancheta:som-leilao', true);
+
 function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao; prazoAte: number; meuId: string; onLance: (valor: number) => void; onPassar: () => void }) {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
@@ -592,6 +596,7 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
     if (!ultimoId || visto.current === ultimoId) return;
     visto.current = ultimoId;
     setFlash(ultimo);
+    somLeilao.martelo(!!ultimo && ultimo.para === meuId);
     const t = setTimeout(() => setFlash(null), 1300);
     return () => clearTimeout(t);
   }, [ultimoId]);
@@ -623,6 +628,36 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
     return () => clearTimeout(t);
   }, [prazoAte, loteId]);
 
+  // sons: o navegador só libera o áudio depois de um toque na página
+  const [somOn, setSomOn] = useState(somLeilao.ligado);
+  useEffect(() => {
+    const destravar = () => somLeilao.destravar();
+    window.addEventListener('pointerdown', destravar);
+    window.addEventListener('keydown', destravar);
+    return () => {
+      window.removeEventListener('pointerdown', destravar);
+      window.removeEventListener('keydown', destravar);
+    };
+  }, []);
+  // tique a cada segundo do relógio (mais agudo nos 3 últimos)
+  const segSom = e.lote ? Math.ceil(Math.min(PRAZO_LANCE_MS, Math.max(0, prazoAte - agora)) / 1000) : 0;
+  useEffect(() => {
+    if (loteId && segSom > 0) somLeilao.tique(segSom <= 3);
+  }, [segSom, loteId]);
+  // lance novo no mesmo lote: o meu já tocou no clique; o dos outros toca o alerta
+  const lanceAtual = e.lote?.lance ?? 0;
+  const lanceVisto = useRef({ lote: loteId, lance: lanceAtual });
+  const meuLance = useRef(false);
+  useEffect(() => {
+    const v = lanceVisto.current;
+    lanceVisto.current = { lote: loteId, lance: lanceAtual };
+    if (v.lote !== loteId || lanceAtual <= v.lance) return;
+    if (liderAtual === meuId) {
+      if (!meuLance.current) somLeilao.lanceMeu();
+    } else somLeilao.lanceOutro();
+    meuLance.current = false;
+  }, [lanceAtual, loteId, liderAtual, meuId]);
+
   const euNaSala = e.tecnicos.find((t) => t.id === meuId);
   if (!euNaSala) return <p className="cartao p-6 text-center text-giz-2">Este leilão já começou sem você. Peça ao dono da sala para abrir outro.</p>;
   const eu = euNaSala;
@@ -642,7 +677,12 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="pilula">🔨 Lote {e.n} · faltam {e.vagasRestam} de {e.vagasTotal} vagas</p>
-        <p className="font-placar text-xl font-extrabold uppercase">Seu saldo: <span className="num text-canario" aria-label="Seu saldo">R$ {eu.saldo}</span></p>
+        <div className="flex items-center gap-2">
+          <p className="font-placar text-xl font-extrabold uppercase">Seu saldo: <span className="num text-canario" aria-label="Seu saldo">R$ {eu.saldo}</span></p>
+          <button className="btn btn-fantasma px-2.5 py-1 text-lg" onClick={() => setSomOn(somLeilao.alternar())} aria-label={somOn ? 'Desligar o som' : 'Ligar o som'} aria-pressed={somOn} title={somOn ? 'Som ligado' : 'Som desligado'}>
+            {somOn ? '🔊' : '🔇'}
+          </button>
+        </div>
       </div>
       <section className={`cartao cartao-neon relative overflow-hidden p-4 transition ${lider ? 'ring-4 ring-[#22c55e] shadow-[0_0_44px_#22c55e99]' : l?.lider ? 'ring-2 ring-[#f59e0b]/70' : ''}`} aria-label="Jogador em leilão" data-levando={lider ? 'eu' : l?.lider ? 'outro' : 'ninguem'}>
         {flash && (
@@ -679,7 +719,12 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {valores.map((v, i) => (
-                <button key={v} className={`btn btn-grande ${i === 0 ? 'btn-primario' : 'btn-sec'}`} disabled={!pode} onClick={() => onLance(v)} aria-label={`Dar lance de ${v} reais`}>R$ {v}</button>
+                <button key={v} className={`btn btn-grande ${i === 0 ? 'btn-primario' : 'btn-sec'}`} disabled={!pode} onClick={() => {
+                    meuLance.current = true;
+                    somLeilao.destravar();
+                    somLeilao.lanceMeu();
+                    onLance(v);
+                  }} aria-label={`Dar lance de ${v} reais`}>R$ {v}</button>
               ))}
               <button className="btn btn-fantasma btn-grande" disabled={lider || passei} onClick={onPassar}>{passei ? 'Passou' : 'Passar'}</button>
             </div>

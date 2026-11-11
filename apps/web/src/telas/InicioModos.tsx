@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SomLeilao } from '../ui/somLeilao';
 import { Rosto } from '../ui/assets';
 import { Icone } from '../ui/icones';
 import meta from '@prancheta/data/seeds/meta.json';
@@ -67,6 +68,9 @@ function useEstreito(): boolean {
   return e;
 }
 
+/** Sons do exemplo: começam desligados (a página abre em silêncio) e ligam no botão do cartão. */
+const somExemplo = new SomLeilao(null, false);
+
 function LeilaoAoVivo({ onEntrar }: { onEntrar?: () => void }) {
   const parado = useReduzirMovimento();
   const estreito = useEstreito();
@@ -86,6 +90,18 @@ function LeilaoAoVivo({ onEntrar }: { onEntrar?: () => void }) {
   const levando = !e.vendido && e.lider === 'eu';
   const saldo = e.vendido && e.lider === 'eu' ? 100 - e.lance : 100;
   const perto = !e.vendido && e.restam <= 3;
+
+  // sons do exemplo: tique do relógio, lance dos outros, o seu lance e o martelo
+  const [somOn, setSomOn] = useState(false);
+  const somVisto = useRef({ volta: rel.volta, lance: e.lance, restam: e.restam, vendido: e.vendido });
+  useEffect(() => {
+    const v = somVisto.current;
+    somVisto.current = { volta: rel.volta, lance: e.lance, restam: e.restam, vendido: e.vendido };
+    if (!somOn || v.volta !== rel.volta) return;
+    if (e.vendido && !v.vendido) somExemplo.martelo(e.lider === 'eu');
+    else if (e.lance > v.lance) (e.lider === 'eu' ? somExemplo.lanceMeu() : somExemplo.lanceOutro());
+    else if (!e.vendido && e.restam !== v.restam && e.restam > 0) somExemplo.tique(e.restam <= 3);
+  }, [somOn, rel.volta, e.lance, e.restam, e.vendido, e.lider]);
   return (
     <figure
       className={`m-0 ${onEntrar ? 'cursor-pointer group/leilao' : ''}`}
@@ -100,6 +116,20 @@ function LeilaoAoVivo({ onEntrar }: { onEntrar?: () => void }) {
       >
         <div className="mb-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
           <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-semibold text-giz">🔨 Lote {rel.volta + 1}</span>
+          <button
+            type="button"
+            className="ml-auto mr-1 rounded-full bg-white/10 px-2 py-0.5 text-sm hover:bg-white/20"
+            onClick={(ev) => {
+              ev.stopPropagation();
+              setSomOn(somExemplo.alternar());
+            }}
+            onKeyDown={(ev) => ev.stopPropagation()}
+            aria-label={somOn ? 'Desligar o som do exemplo' : 'Ligar o som do exemplo'}
+            aria-pressed={somOn}
+            title={somOn ? 'Som ligado' : 'Ouvir o leilão'}
+          >
+            {somOn ? '🔊' : '🔇'}
+          </button>
           <span className="text-giz-2">
             Seu saldo <b className="num text-base sm:text-lg font-bold text-canario">R$ {saldo}</b>
           </span>
