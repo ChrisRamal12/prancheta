@@ -13,9 +13,9 @@ const milhar = (n: number) => n.toLocaleString('pt-BR');
 // ───────────── o leilão ao vivo (exemplo) ─────────────
 
 const LOTES = [
-  { nome: 'Rafael', pos: 'ATA', ovr: 81, nac: 'BRA', clube: 'Exemplo', idade: 24, asset: 'exemplo-ata', raridade: 'ouro', rotulo: 'Ouro' },
-  { nome: 'Diego Moura', pos: 'MEI', ovr: 74, nac: 'BRA', clube: 'Exemplo', idade: 27, asset: 'exemplo-mei', raridade: 'prata', rotulo: 'Prata' },
-  { nome: 'Caio Lemos', pos: 'GOL', ovr: 79, nac: 'BRA', clube: 'Exemplo', idade: 29, asset: 'exemplo-gol', raridade: 'ouro', rotulo: 'Ouro' },
+  { nome: 'Lucas Paquetá', pos: 'MEI', ovr: 84, nac: 'BRA', clube: 'Flamengo', idade: 29, asset: 'p-q30089624', raridade: 'lenda', rotulo: 'Lenda' },
+  { nome: 'Vitor Roque', pos: 'ATA', ovr: 80, nac: 'BRA', clube: 'Palmeiras', idade: 21, asset: 'p-q111016177', raridade: 'ouro', rotulo: 'Ouro' },
+  { nome: 'Neymar', pos: 'MEI', ovr: 80, nac: 'BRA', clube: 'Santos', idade: 34, asset: 'p-q142794', raridade: 'ouro', rotulo: 'Ouro' },
 ] as const;
 
 /** Lances do exemplo (ms desde o início do lote). Os mesmos tempos do jogo: cada lance soma até 3 s ao que resta, sem passar de 10 s. */
@@ -106,6 +106,7 @@ function LeilaoAoVivo({ onEntrar }: { onEntrar?: () => void }) {
         </div>
         <div className="flex items-center justify-center gap-3 sm:gap-5">
           <div className={`figurinha figurinha-${lote.raridade} shrink-0 ${estreito ? 'figurinha-menor' : ''}`}>
+            {lote.raridade === 'lenda' && <span className="figurinha-foil" aria-hidden />}
             <div className="flex items-start justify-between px-2 pt-1.5 sm:px-2.5 sm:pt-2">
               <span className="leading-none">
                 <span className={`num block font-black ${estreito ? 'text-2xl' : 'text-3xl'}`}>{lote.ovr}</span>
