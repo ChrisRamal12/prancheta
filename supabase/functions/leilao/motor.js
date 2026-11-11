@@ -372,7 +372,9 @@ var ORCAMENTO_LEILAO = 100;
 var PRAZO_LANCE_MS = 1e4;
 var EXTENSAO_LANCE_MS = 3e3;
 function prazoAposLance(prazo, agora) {
-  return agora + Math.min(PRAZO_LANCE_MS, Math.max(0, prazo - agora) + EXTENSAO_LANCE_MS);
+  const resta = Math.max(0, prazo - agora);
+  if (resta > EXTENSAO_LANCE_MS) return prazo;
+  return agora + resta + EXTENSAO_LANCE_MS;
 }
 var MIN_TECNICOS_LEILAO = 2;
 var MAX_TECNICOS_LEILAO = 16;

@@ -287,7 +287,7 @@ export default function Leilao() {
             <h2 className="titulo-placar text-2xl">Como funciona</h2>
             <ol className="mt-2 space-y-1 text-sm text-giz-2">
               <li>💰 Cada técnico começa com <b className="text-canario">R$ {ORCAMENTO_LEILAO}</b>. O que sobrar não vale nada.</li>
-              <li>🔨 Os jogadores vão a leilão um de cada vez. Cada lance dá mais {PRAZO_LANCE_MS / 1000} segundos, e quem der o maior lance leva.</li>
+              <li>🔨 Os jogadores vão a leilão um de cada vez. Cada lote tem {PRAZO_LANCE_MS / 1000} segundos e o relógio não para: só um lance nos 3 últimos segundos dá mais 3. Quem der o maior lance leva.</li>
               <li>📋 Cada um monta um time de {VAGAS_LEILAO}: 1 goleiro, 4 defensores, 3 meias e 3 atacantes.</li>
               <li>🌎 Dois modos: Brasileirão (Séries A e B) ou Mundo, com os melhores do planeta.</li>
               <li>🏆 Depois vem o campeonato: as partidas de todos começam juntas e você assiste à sua ao vivo.</li>
@@ -621,7 +621,7 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
   useEffect(() => {
     const v = prazoVisto.current;
     prazoVisto.current = { lote: loteId, prazo: prazoAte };
-    // só mostra quando o lance somou tempo de verdade (2 s ou mais); +1 s é o relógio voltando aos 10 s
+    // só mostra quando o lance somou tempo de verdade (lance nos 3 últimos segundos)
     if (v.lote !== loteId || prazoAte - v.prazo < 1500) return;
     setMais(Math.round((prazoAte - v.prazo) / 1000));
     const t = setTimeout(() => setMais(null), 1200);

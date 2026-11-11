@@ -60,13 +60,13 @@ describe('sala do leilão no servidor', () => {
     sv.chamar('ana', 'ta', { t: 'config', cfg: { modo: 'mundo', formato: 'mata' }, bots: 2 });
     sv.chamar('ana', 'ta', { t: 'comecar', pool });
 
-    // o primeiro lote: Ana dá R$ 3, Beto cobre com R$ 5; o prazo renova a cada lance
+    // o primeiro lote: Ana dá R$ 3, Beto cobre com R$ 5; o relógio continua correndo
     const n = sv.sala.leilao!.estado.n;
     expect(sv.chamar('ana', 'ta', { t: 'lance', n, valor: 3 })).toBeNull();
     sv.passar(4000);
     expect(sv.chamar('beto', 'tb', { t: 'lance', n, valor: 5 })).toBeNull();
-    // 4 s depois do primeiro lance sobram 6 s; o lance soma 3 s e o relógio fica em 9 s (não volta a 10)
-    expect(sv.sala.prazo - sv.agora).toBe(9_000);
+    // 4 s depois do primeiro lance sobram 6 s; fora dos 3 últimos segundos o lance não mexe no relógio
+    expect(sv.sala.prazo - sv.agora).toBe(6_000);
     // os bots podem cobrir na mesma hora; Ana não lidera mais
     expect(['beto', 'bot-0', 'bot-1']).toContain(sv.sala.leilao!.estado.lote!.lider);
     expect(sv.sala.leilao!.estado.lote!.lance).toBeGreaterThanOrEqual(5);

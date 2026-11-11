@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try {
       localStorage.setItem('prancheta-convite-conta', String(Date.now()));
-      localStorage.setItem('prancheta:novidades-vistas', '2026-11-10a');
+      localStorage.setItem('prancheta:novidades-vistas', '2026-11-11a');
     } catch {
       /* */
     }

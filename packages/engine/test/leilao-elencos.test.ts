@@ -22,11 +22,12 @@ function rodarBots(l: LeilaoElencos, seed: string) {
 }
 
 describe('leilão de elencos', () => {
-  it('perto do fim, um lance só soma 3 s (não reinicia os 10 s); com tempo de sobra, o relógio volta a 10 s', () => {
+  it('o relógio corre normal com os lances; só um lance nos 3 últimos segundos soma 3 s', () => {
     const agora = 1_000_000;
     expect(prazoAposLance(agora + 10_000, agora)).toBe(agora + PRAZO_LANCE_MS);
-    expect(prazoAposLance(agora + 8_000, agora), '8 s + 3 s passa de 10: fica em 10').toBe(agora + 10_000);
-    expect(prazoAposLance(agora + 5_000, agora)).toBe(agora + 5_000 + EXTENSAO_LANCE_MS);
+    expect(prazoAposLance(agora + 8_000, agora), 'com 8 s, o lance não mexe no relógio').toBe(agora + 8_000);
+    expect(prazoAposLance(agora + 5_000, agora), 'com 5 s, também não').toBe(agora + 5_000);
+    expect(prazoAposLance(agora + 3_000, agora), 'com 3 s em diante soma 3 s').toBe(agora + 3_000 + EXTENSAO_LANCE_MS);
     expect(prazoAposLance(agora + 1_000, agora), 'no último segundo: só 4 s, não 10').toBe(agora + 4_000);
     expect(prazoAposLance(agora - 500, agora), 'tempo já esgotado: 3 s').toBe(agora + 3_000);
   });

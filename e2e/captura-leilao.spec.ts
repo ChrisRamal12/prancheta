@@ -28,7 +28,7 @@ test('leilão com bots: cenas do vídeo', async ({ browser }) => {
     try {
       localStorage.setItem('prancheta-x1-nome', 'Você');
       localStorage.setItem('prancheta-convite-conta', String(Date.now()));
-      localStorage.setItem('prancheta:novidades-vistas', '2026-11-10a');
+      localStorage.setItem('prancheta:novidades-vistas', '2026-11-11a');
     } catch {
       /* */
     }

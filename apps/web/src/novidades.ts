@@ -11,6 +11,16 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-11-11a',
+    data: '11/11/2026',
+    titulo: 'Leilão com som e relógio novo',
+    itens: [
+      { area: 'Relógio', texto: 'Cada lote tem 10 segundos e o relógio não para quando alguém dá lance. Só um lance nos 3 últimos segundos dá mais 3 segundos, para quem chegou em cima da hora.' },
+      { area: 'Sons', texto: 'O leilão agora tem som: o tique do relógio (mais agudo nos 3 últimos segundos), um alerta quando outro técnico dá lance, o seu lance e o martelo do vendido. O botão 🔊 ao lado do saldo liga e desliga.' },
+      { area: 'Fotos', texto: 'Mais fotos reais de jogadores brasileiros.' },
+    ],
+  },
+  {
     id: '2026-11-10a',
     data: '10/11/2026',
     titulo: 'Novo modo: Leilão, com até 16 técnicos',

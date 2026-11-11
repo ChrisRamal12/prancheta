@@ -7,18 +7,23 @@ import { rngFor, type Rng } from '../core/rng';
 
 /**
  * Leilão de elencos: de 2 a 16 técnicos, R$ 100 para cada um. Os jogadores vão a leilão um de cada vez, com
- * até 10 segundos por lance (perto do fim, cada lance soma só 3 s); quem dá o maior lance leva. Só vão a leilão
+ * 10 segundos por lote; o relógio corre normal com os lances e só um lance nos 3 últimos segundos soma 3 s; quem dá o maior lance leva. Só vão a leilão
  * jogadores das posições que alguém ainda precisa. Dinheiro que sobra não vale nada e, quem ficar sem dinheiro,
  * completa o time de graça com os piores do banco. Depois os times disputam um campeonato.
  */
 export const ORCAMENTO_LEILAO = 100;
 export const PRAZO_LANCE_MS = 10_000;
-/** perto do fim, cada lance soma só isto ao que resta (o relógio nunca passa de PRAZO_LANCE_MS) */
+/** um lance nos últimos EXTENSAO_LANCE_MS soma este tanto ao que resta; antes disso o relógio não muda */
 export const EXTENSAO_LANCE_MS = 3000;
 
-/** Novo prazo do lote depois de um lance: soma 3 s ao que resta, sem passar dos 10 s (não reinicia o relógio). */
+/**
+ * Novo prazo do lote depois de um lance: o relógio continua correndo normal; só um lance nos 3 últimos
+ * segundos soma 3 s ao que resta (nunca reinicia os 10 s).
+ */
 export function prazoAposLance(prazo: number, agora: number): number {
-  return agora + Math.min(PRAZO_LANCE_MS, Math.max(0, prazo - agora) + EXTENSAO_LANCE_MS);
+  const resta = Math.max(0, prazo - agora);
+  if (resta > EXTENSAO_LANCE_MS) return prazo;
+  return agora + resta + EXTENSAO_LANCE_MS;
 }
 export const MIN_TECNICOS_LEILAO = 2;
 export const MAX_TECNICOS_LEILAO = 16;

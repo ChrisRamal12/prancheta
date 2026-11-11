@@ -19,16 +19,16 @@ const LOTES = [
   { nome: 'Neymar', pos: 'MEI', ovr: 80, nac: 'BRA', clube: 'Santos', idade: 34, asset: 'p-q142794', raridade: 'ouro', rotulo: 'Ouro' },
 ] as const;
 
-/** Lances do exemplo (ms desde o início do lote). Os mesmos tempos do jogo: cada lance soma até 3 s ao que resta, sem passar de 10 s. */
+/** Lances do exemplo (ms desde o início do lote). As regras do jogo: o relógio não para; lance nos 3 últimos segundos soma 3 s. */
 const AGENDA = [
   { at: 800, valor: 2, quem: 'Dona Planilha' },
   { at: 1900, valor: 4, quem: 'eu' },
   { at: 3000, valor: 8, quem: 'Mister Robô' },
-  { at: 11000, valor: 11, quem: 'eu' },
+  { at: 8300, valor: 11, quem: 'eu' },
 ] as const;
 const PRAZO = 10_000;
 const EXTENSAO = 3000;
-const VOLTA = 18_500;
+const VOLTA = 17_500;
 
 function estadoEm(t: number) {
   let fim = PRAZO;
@@ -38,7 +38,8 @@ function estadoEm(t: number) {
   let cobriram = false;
   for (const b of AGENDA) {
     if (b.at > t) break;
-    const novo = b.at + Math.min(PRAZO, Math.max(0, fim - b.at) + EXTENSAO);
+    const resta = Math.max(0, fim - b.at);
+    const novo = resta > EXTENSAO ? fim : b.at + resta + EXTENSAO;
     const delta = novo - fim;
     cobriram = lider === 'eu' && b.quem !== 'eu' && t - b.at < 1800;
     mais = t - b.at < 1200 && delta >= 1500 ? Math.round(delta / 1000) : null;
@@ -188,7 +189,7 @@ function LeilaoAoVivo({ onEntrar }: { onEntrar?: () => void }) {
         )}
       </div>
       <figcaption className="mt-1.5 text-center text-[11px] sm:text-xs text-giz-3">
-        ⚡ Simulação ao vivo com regras reais: cada lance renova os 10s. Toque para entrar.
+        ⚡ Simulação com as regras reais: o relógio não para, e lance nos 3 últimos segundos dá +3s. Toque para entrar.
       </figcaption>
     </figure>
   );
@@ -290,7 +291,7 @@ export function ModosDeJogo({ nav }: { nav: (para: string) => void }) {
         <div className="rounded-3xl border border-white/10 bg-lousa-2 p-2.5 sm:p-3">
           <h3 className="px-2 pt-1.5 pb-1 text-xs sm:text-sm font-semibold uppercase tracking-wider text-giz-3">Com a galera, ao vivo</h3>
           <ul>
-            <Modo onClick={() => nav('/leilao')} icone="🔨" nome="Leilão" selo="Novo" quem="2 a 16 técnicos, em sala pública ou com link" texto="R$ 100 para montar o time. Dê lances de 10s, feche 11 jogadores e dispute o campeonato. Dá para treinar com bots sem internet." acao="Jogar o leilão" />
+            <Modo onClick={() => nav('/leilao')} icone="🔨" nome="Leilão" selo="Novo" quem="2 a 16 técnicos, em sala pública ou com link" texto="R$ 100 para montar o time. Cada lote tem 10s, feche 11 jogadores e dispute o campeonato. Dá para treinar com bots sem internet." acao="Jogar o leilão" />
             <Modo onClick={() => nav('/x1')} icone="⚔" nome="X1 online" quem="2 técnicos ao vivo" texto="Um contra um ao vivo: cada um escolhe um clube ou monta o time num draft, e muda o time durante o jogo. Também joga contra bots." acao="Jogar X1" />
             <Modo onClick={() => nav('/ligas')} icone={<Icone nome="liga" className="h-[22px] w-[22px]" />} nome="Jogar com amigos" quem="Até 8 técnicos" texto="No mesmo mundo, com convite por link. A rodada avança pela maioria ou pelo admin." acao="Entrar ou criar liga" />
           </ul>
