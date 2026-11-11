@@ -36,14 +36,16 @@ export function CarreiraNaNuvem({ saves, nuvem, onContinuar }: { saves: SlotInfo
   if (!nuvemDisponivel || !pronto) return null;
   if (!sessao)
     return (
-      <section className="flex w-full flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[.04] p-4">
-        <span className="text-2xl" aria-hidden>
-          ☁
-        </span>
-        <p className="min-w-0 flex-1 text-sm text-giz-2">
-          <b className="text-giz">Jogue em qualquer aparelho.</b> Com uma conta grátis, sua carreira fica salva nela e continua no celular ou no computador.
-        </p>
-        <button className="btn btn-sec" onClick={() => setConta(true)}>
+      <section className="flex w-full flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-white/10 bg-white/[.04] p-3.5 sm:p-4">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <span className="text-2xl shrink-0" aria-hidden>
+            ☁
+          </span>
+          <p className="min-w-0 flex-1 text-xs sm:text-sm text-giz-2">
+            <b className="text-giz">Jogue em qualquer aparelho.</b> Com uma conta grátis, sua carreira fica salva nela e continua no celular ou no computador.
+          </p>
+        </div>
+        <button className="btn btn-sec w-full sm:w-auto text-xs sm:text-sm py-2 shrink-0" onClick={() => setConta(true)}>
           Criar conta ou entrar
         </button>
         <ModalConta aberto={conta} onFechar={() => setConta(false)} onPronto={recarregar} />

@@ -31,68 +31,69 @@ export function InicioInfo() {
     ['40+', 'competições'],
     ['68', 'seleções'],
   ];
-  const data = new Date(meta.coletadoEm + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   return (
-    <div className="w-full space-y-6">
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="w-full space-y-5 sm:space-y-6">
+      {/* Números do jogo */}
+      <section className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-4" aria-label="Números da base de dados">
         {numeros.map(([v, rot]) => (
-          <div key={rot} className="cartao px-4 py-3 text-center">
-            <div className="num text-3xl font-bold text-canario">{v}</div>
-            <div className="text-xs uppercase tracking-wide text-giz-3">{rot}</div>
+          <div key={rot} className="cartao px-3 py-3 sm:px-4 text-center">
+            <div className="num text-2xl sm:text-3xl font-black text-canario leading-none">{v}</div>
+            <div className="mt-1 text-[11px] sm:text-xs uppercase tracking-wider text-giz-3">{rot}</div>
           </div>
         ))}
       </section>
 
-      <section className="cartao p-5">
-        <h2 className="titulo-placar titulo-cartao mb-4 text-xl">Temporada 2026</h2>
-        <ol className="relative space-y-3 border-l border-linha pl-5">
+      {/* Temporada 2026 */}
+      <section className="cartao p-4 sm:p-5">
+        <h2 className="titulo-placar mb-3 text-xl sm:text-2xl text-white">Temporada 2026</h2>
+        <ol className="relative space-y-2.5 sm:space-y-3 border-l border-linha pl-4 sm:pl-5 ml-2 sm:ml-3">
           {CALENDARIO.map((m) => (
-            <li key={m.quando} className="relative">
-              <span className={`absolute -left-[26px] top-1 h-3 w-3 rounded-full border-2 ${m.destaque ? 'border-canario bg-canario' : 'border-linha bg-lousa-2'}`} />
-              <span className="num mr-2 inline-block min-w-24 text-sm font-semibold uppercase text-giz-3">{m.quando}</span>
-              <span className={`text-sm ${m.destaque ? 'font-semibold text-canario' : 'text-giz'}`}>{m.oque}</span>
+            <li key={m.quando} className="relative text-xs sm:text-sm">
+              <span className={`absolute -left-[21px] sm:-left-[25px] top-1 h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full border-2 ${m.destaque ? 'border-canario bg-canario ring-4 ring-canario/20' : 'border-linha bg-lousa-2'}`} />
+              <span className="num mr-2 inline-block min-w-20 sm:min-w-24 font-bold uppercase text-giz-3">{m.quando}</span>
+              <span className={m.destaque ? 'font-semibold text-canario' : 'text-giz'}>{m.oque}</span>
             </li>
           ))}
         </ol>
       </section>
 
+      {/* O que tem no jogo */}
       <section>
-        <h2 className="etiqueta mb-2 px-1">O que tem no jogo</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <h2 className="titulo-placar mb-3 px-1 text-xl sm:text-2xl text-white">O que tem no jogo</h2>
+        <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {RECURSOS.map((r) => (
-            <div key={r.titulo} className="cartao flex gap-3 p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lousa-3 text-canario">
+            <div key={r.titulo} className="cartao flex items-start gap-3 p-3.5 sm:p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lousa-3 text-canario shadow-inner">
                 <Icone nome={r.icone} />
               </span>
-              <div>
-                <div className="font-semibold">{r.titulo}</div>
-                <p className="mt-0.5 text-sm leading-relaxed text-giz-2">{r.texto}</p>
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-white text-sm sm:text-base">{r.titulo}</div>
+                <p className="mt-0.5 text-xs sm:text-sm leading-relaxed text-giz-2">{r.texto}</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="cartao p-5">
-        <h2 className="titulo-placar titulo-cartao mb-3 text-xl">Como jogar com os amigos</h2>
-        <ol className="grid gap-3 sm:grid-cols-3">
+      {/* Como jogar com os amigos */}
+      <section className="cartao p-4 sm:p-5">
+        <h2 className="titulo-placar mb-3 text-xl sm:text-2xl text-white">Como jogar com os amigos</h2>
+        <ol className="grid gap-2.5 sm:gap-3 sm:grid-cols-3">
           {[
             ['1', 'Crie a liga', 'Em “Jogar com amigos”, crie sua conta, uma liga e escolha seu clube.'],
             ['2', 'Mande o convite', 'Na sala da liga, copie o link e envie no grupo. Cada um escolhe um clube livre.'],
             ['3', 'Marquem “Pronto”', 'Com mais da metade pronta, a rodada avança. O admin pode travar ou forçar.'],
           ].map(([n, t, d]) => (
-            <li key={n} className="linha-lista p-3">
-              <span className="num mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-canario font-bold text-[#1a1600]">{n}</span>
-              <b>{t}</b>
-              <p className="mt-1.5 text-sm text-giz-2">{d}</p>
+            <li key={n} className="rounded-2xl border border-white/5 bg-white/[.03] p-3 sm:p-3.5 flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <span className="num inline-flex h-6 w-6 items-center justify-center rounded-full bg-canario font-black text-xs text-[#1a1600]">{n}</span>
+                <b className="text-white text-sm sm:text-base">{t}</b>
+              </div>
+              <p className="text-xs sm:text-sm text-giz-2 leading-relaxed">{d}</p>
             </li>
           ))}
         </ol>
       </section>
-
-      <p className="text-center text-xs text-giz-3">
-        Elencos coletados em {data} da Wikipedia (CC BY-SA) e Wikidata (CC0); escudos e fotos servidos pelo Wikimedia. Contratos e valores são estimados. Uso privado, sem fins comerciais.
-      </p>
     </div>
   );
 }

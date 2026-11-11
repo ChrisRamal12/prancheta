@@ -66,15 +66,19 @@ export function ConviteComunidade({ destaque = false, texto }: { destaque?: bool
   const corpo = texto ?? 'Ache gente para a sua liga, troque dicas de tática, mostre seus títulos e fique sabendo das novidades antes de todo mundo.';
   if (destaque)
     return (
-      <a href={COMUNIDADE.url} target="_blank" rel="noopener noreferrer" className="cartao flex w-full max-w-3xl items-center gap-4 border-[#25d366]/50 p-4 text-left transition hover:-translate-y-0.5 hover:border-[#25d366] sm:p-5">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25d366] text-white">
-          <IconeWhatsApp tamanho={26} />
+      <a href={COMUNIDADE.url} target="_blank" rel="noopener noreferrer" className="cartao flex w-full max-w-3xl flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 border-[#25d366]/50 p-4 sm:p-5 text-left transition hover:-translate-y-0.5 hover:border-[#25d366]">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <span className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#25d366] text-white shadow-[0_0_16px_rgba(37,211,102,0.35)]">
+            <IconeWhatsApp tamanho={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="titulo-placar block text-xl sm:text-2xl text-giz">Comunidade no WhatsApp</span>
+            <span className="block text-xs sm:text-sm text-giz-2">{corpo}</span>
+          </div>
+        </div>
+        <span className="btn w-full sm:w-auto shrink-0 bg-[#25d366] font-bold text-black text-sm py-2 sm:py-2.5">
+          Entrar no grupo →
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="titulo-placar block text-2xl text-giz">Comunidade no WhatsApp</span>
-          <span className="block text-sm text-giz-2">{corpo}</span>
-        </span>
-        <span className="btn shrink-0 bg-[#25d366] font-bold text-black">Entrar</span>
       </a>
     );
   return (

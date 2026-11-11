@@ -8,11 +8,12 @@ test.skip(!OUT, 'só para conferir o visual (VIDEO=<pasta>)');
 
 for (const [nome, vp] of [
   ['celular', { width: 390, height: 844 }],
+  ['celular-pequeno', { width: 360, height: 740 }],
   ['desktop', { width: 1366, height: 860 }],
 ] as const) {
   test(`landing ${nome}`, async ({ browser }) => {
     mkdirSync(OUT, { recursive: true });
-    const ctx = await browser.newContext({ viewport: vp, isMobile: nome === 'celular', hasTouch: nome === 'celular' });
+    const ctx = await browser.newContext({ viewport: vp, isMobile: nome !== 'desktop', hasTouch: nome !== 'desktop' });
     await ctx.addInitScript(() => {
       try {
         localStorage.setItem('prancheta-convite-conta', String(Date.now()));

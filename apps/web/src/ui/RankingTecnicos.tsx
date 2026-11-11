@@ -24,19 +24,19 @@ function ListaPontos({ dados, todos }: { dados: RankingPontos; todos: boolean })
   return (
     <>
       {podio.length > 0 && (
-        <ol className="mb-3 grid grid-cols-3 items-end gap-2" aria-label="Pódio">
+        <ol className="mb-3 grid grid-cols-3 items-end gap-1.5 sm:gap-2" aria-label="Pódio">
           {ordem.map((l) => (
-            <li key={l.pos} className={`rounded-2xl border bg-white/[.06] px-2 pb-3 text-center ${l.pos === 1 ? 'border-ouro/70 pt-5 shadow-[0_0_24px_rgb(255_207_74/0.25)]' : 'border-white/10 pt-3'} ${l.eu ? 'ring-2 ring-canario' : ''}`}>
-              <span className={l.pos === 1 ? 'text-4xl' : 'text-3xl'} aria-hidden>
+            <li key={l.pos} className={`rounded-xl sm:rounded-2xl border bg-white/[.06] px-1.5 sm:px-2 pb-2.5 sm:pb-3 text-center ${l.pos === 1 ? 'border-ouro/70 pt-4 sm:pt-5 shadow-[0_0_24px_rgb(255_207_74/0.25)]' : 'border-white/10 pt-2.5 sm:pt-3'} ${l.eu ? 'ring-2 ring-canario' : ''}`}>
+              <span className={l.pos === 1 ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'} aria-hidden>
                 {MEDALHA[l.pos - 1]}
               </span>
-              <span className="mt-1 block truncate text-sm font-semibold">
+              <span className="mt-1 block truncate text-xs sm:text-sm font-semibold">
                 {l.nome}
                 {l.eu ? ' (você)' : ''}
               </span>
-              <span className="block truncate text-[11px] text-giz-3">{l.clube_nome ?? '—'}</span>
-              <span className={`num mt-1 block font-black text-canario ${l.pos === 1 ? 'text-3xl' : 'text-2xl'}`}>{l.pontos}</span>
-              <span className="block text-[10px] uppercase tracking-wider text-giz-3">pontos</span>
+              <span className="block truncate text-[10px] sm:text-[11px] text-giz-3">{l.clube_nome ?? '—'}</span>
+              <span className={`num mt-1 block font-black text-canario ${l.pos === 1 ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'}`}>{l.pontos}</span>
+              <span className="block text-[9px] sm:text-[10px] uppercase tracking-wider text-giz-3">pontos</span>
             </li>
           ))}
         </ol>
@@ -120,12 +120,12 @@ export function RankingTecnicos({ completo = false }: { completo?: boolean }) {
   const possivelPos = pontos ? pontos.possivel?.pos : ranking.possivel?.pos;
   return (
     <section className={`cartao cartao-neon w-full p-4 sm:p-5 ${completo ? '' : 'max-w-3xl'}`} aria-labelledby="titulo-ranking">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="titulo-ranking" className="titulo-placar text-3xl text-giz sm:text-4xl">
+      <div className="mb-3 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
+          <h2 id="titulo-ranking" className="titulo-placar text-2xl sm:text-4xl text-giz">
             🏆 Ranking de técnicos
           </h2>
-          <p className="text-xs text-giz-3">
+          <p className="mt-1 text-xs text-giz-3 leading-relaxed">
             {porPontos
               ? `Cada jogo do seu clube vale pontos: vitória 3, empate 1, mais bônus por zebra, goleada, jogo continental e títulos · ${RECORTES.find((r) => r.id === recorte)?.desc}`
               : 'Melhor carreira de cada técnico com conta, pela reputação (títulos e aproveitamento desempatam)'}{' '}
@@ -133,17 +133,17 @@ export function RankingTecnicos({ completo = false }: { completo?: boolean }) {
           </p>
         </div>
         {sessao ? (
-          <span className="rounded-lg bg-canario-suave px-2.5 py-1 text-sm text-canario">{minhaPos ? `Você: ${minhaPos}º` : porPontos ? 'Jogue para pontuar' : 'Sua carreira entra no ranking com 5 jogos'}</span>
+          <span className="rounded-lg bg-canario-suave px-2.5 py-1 text-xs sm:text-sm text-canario self-start sm:self-auto">{minhaPos ? `Você: ${minhaPos}º` : porPontos ? 'Jogue para pontuar' : 'Sua carreira entra no ranking com 5 jogos'}</span>
         ) : (
-          <button className="btn btn-primario" onClick={() => setConta(true)}>
+          <button className="btn btn-primario w-full sm:w-auto text-xs sm:text-sm py-2 px-3.5 shrink-0" onClick={() => setConta(true)}>
             Criar conta e entrar no ranking
           </button>
         )}
       </div>
       {porPontos && (
-        <div className="mb-3 flex gap-1" role="tablist" aria-label="Período do ranking">
+        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label="Período do ranking">
           {RECORTES.map((r) => (
-            <button key={r.id} role="tab" aria-selected={recorte === r.id} onClick={() => setRecorte(r.id)} className={`rounded-full px-3.5 py-1.5 font-placar text-sm font-bold uppercase tracking-wide transition ${recorte === r.id ? 'bg-canario text-lousa' : 'bg-white/[.07] text-giz-2 hover:bg-white/15'}`}>
+            <button key={r.id} role="tab" aria-selected={recorte === r.id} onClick={() => setRecorte(r.id)} className={`rounded-full px-3 py-1 sm:px-3.5 sm:py-1.5 font-placar text-xs sm:text-sm font-bold uppercase tracking-wide transition shrink-0 ${recorte === r.id ? 'bg-canario text-lousa' : 'bg-white/[.07] text-giz-2 hover:bg-white/15'}`}>
               {r.nome}
             </button>
           ))}
