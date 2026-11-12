@@ -132,6 +132,7 @@ export type AcaoSala =
   | { t: 'comecar'; pool: CartaDraft[] }
   | { t: 'lance'; n: number; valor: number }
   | { t: 'passo'; n: number }
+  | { t: 'formacao'; f: Formacao }
   | { t: 'ajuste'; rodada: number; ajuste: AjusteSala }
   | { t: 'resultados'; rodada: number; res: Record<string, ResultadoCamp> }
   | { t: 'assisti'; rodada: number }
@@ -226,6 +227,14 @@ export function aplicarAcao(s: SalaLeilao, id: string, token: string, a: AcaoSal
       s.decididoEm = null;
       // os bots não respondem no mesmo instante: dá tempo de quem deu o lance ver que está levando
       s.proxBot = Math.max(s.proxBot, agora + 700 + rngFor(s.seed, 'ritmo', agora).next() * 900);
+      return null;
+    }
+    case 'formacao': {
+      if (s.fase !== 'leilao' || !s.leilao) return null;
+      if (typeof a.f !== 'string' || !FORMACOES[a.f]) return 'Formação inválida.';
+      const l = LeilaoElencos.importar(s.leilao);
+      if (!l.mudarFormacao(id, a.f)) return 'Essa formação não cabe nos jogadores que você já tem.';
+      s.leilao = l.exportar();
       return null;
     }
     case 'passo': {
@@ -334,9 +343,11 @@ function tempoLeilao(s: SalaLeilao, agora: number): void {
 
 function abrirAjuste(s: SalaLeilao, l: LeilaoElencos, agora: number): void {
   s.times = s.participantes.map((p) => {
-    const escolhas = escalarLeilao(l.cartasDe(p.id), '4-3-3');
+    // o time já sai escalado na formação que o técnico escolheu durante o leilão
+    const formacao: Formacao = l.tecnico(p.id)?.formacao ?? '4-3-3';
+    const escolhas = escalarLeilao(l.cartasDe(p.id), formacao);
     const tit = escolhas.filter((x) => x.vaga >= 0).sort((a, b) => a.vaga - b.vaga).map((x) => x.carta.id);
-    return { id: p.id, escolhas, ajuste: { titulares: tit, reservas: escolhas.filter((x) => x.vaga < 0).map((x) => x.carta.id), formacao: '4-3-3' as Formacao, mentalidade: 3 as Tatica['mentalidade'], pronto: p.bot } };
+    return { id: p.id, escolhas, ajuste: { titulares: tit, reservas: escolhas.filter((x) => x.vaga < 0).map((x) => x.carta.id), formacao, mentalidade: 3 as Tatica['mentalidade'], pronto: p.bot } };
   });
   s.fase = 'ajuste';
   s.prazo = agora + PRAZO_AJUSTE_SALA_MS;

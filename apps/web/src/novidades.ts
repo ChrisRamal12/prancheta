@@ -11,6 +11,15 @@ export interface Atualizacao {
 
 export const NOVIDADES: Atualizacao[] = [
   {
+    id: '2026-11-12a',
+    data: '12/11/2026',
+    titulo: 'Leilão: escolha a formação e mais estabilidade',
+    itens: [
+      { area: 'Formação', texto: 'Durante o leilão, escolha a formação do seu time acima do campinho: ela muda quantos goleiros, defensores, meias e atacantes você precisa (no 3-5-2 são 5 na defesa e 2 no ataque, no 4-4-2 são 4 no ataque). Só aparecem as formações em que cabem os jogadores que você já comprou, e o time já sai escalado nela.' },
+      { area: 'Leilão online', texto: 'Corrigidas as travadas com vários amigos na sala: o aviso de "muita gente mexendo", os lances que não entravam e o jogador que passava sozinho em todos os lotes. A tela também ficou mais leve no celular.' },
+    ],
+  },
+  {
     id: '2026-11-11a',
     data: '11/11/2026',
     titulo: 'Leilão com som e relógio novo',

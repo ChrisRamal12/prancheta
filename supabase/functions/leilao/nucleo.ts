@@ -45,7 +45,14 @@ function novoCodigo(): string {
  * `avisar` empurra o estado público para os aparelhos (Realtime). Sem ele, os aparelhos recebem o estado
  * na resposta do sinal que mandam a cada segundo.
  */
-export async function tratar(p: Pedido, armazem: Armazem, relogio: () => number, avisar?: (codigo: string, publico: unknown) => Promise<void>): Promise<Resposta> {
+export async function tratar(
+  p: Pedido,
+  armazem: Armazem,
+  relogio: () => number,
+  avisar?: (codigo: string, publico: unknown) => Promise<void>,
+  /** termina uma tarefa depois de responder (EdgeRuntime.waitUntil); sem ele, espera antes de responder */
+  depois?: (tarefa: Promise<unknown>) => void,
+): Promise<Resposta> {
   const { id, token, acao } = p;
   if (!valido(id) || !valido(token) || !acao || typeof acao.t !== 'string') return { status: 400, corpo: { erro: 'Pedido inválido.' } };
 
@@ -85,7 +92,12 @@ export async function tratar(p: Pedido, armazem: Armazem, relogio: () => number,
     M.avancarTempo(s, agora);
     if (JSON.stringify(s) !== antes) {
       if (!(await armazem.gravar(codigo, s, linha.versao))) continue; // alguém gravou antes: refaz em cima do novo estado
-      if (avisar && semSinais(s) !== antesSemSinais) await avisar(codigo, M.publico(s, agora)).catch(() => {});
+      // o aviso em tempo real não segura a resposta (quem deu o lance não espera os outros serem avisados)
+      if (avisar && semSinais(s) !== antesSemSinais) {
+        const aviso = avisar(codigo, M.publico(s, agora)).catch(() => {});
+        if (depois) depois(aviso);
+        else await aviso;
+      }
     }
     const dentro = M.autenticar(s, id, token);
     return {

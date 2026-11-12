@@ -379,6 +379,12 @@ function prazoAposLance(prazo, agora) {
 var MIN_TECNICOS_LEILAO = 2;
 var MAX_TECNICOS_LEILAO = 16;
 var COTAS_LEILAO = { GOL: 1, DEF: 4, MEI: 3, ATA: 3 };
+var FORMACAO_LEILAO = "4-3-3";
+function cotasFormacao(f) {
+  const c = { GOL: 0, DEF: 0, MEI: 0, ATA: 0 };
+  for (const s of FORMACOES[f] ?? FORMACOES[FORMACAO_LEILAO]) c[setorDe(s.pos)]++;
+  return c;
+}
 var VAGAS_LEILAO = 11;
 function setorDe(pos) {
   if (pos === "GOL") return "GOL";
@@ -397,8 +403,9 @@ var SETORES = Object.keys(COTAS_LEILAO);
 function ofertaSetor(tecnicos, s) {
   return Math.ceil(tecnicos * COTAS_LEILAO[s] * 2.5) + 4;
 }
+var COTAS_MAX = { GOL: 1, DEF: 5, MEI: 4, ATA: 4 };
 function sobrasSetor(tecnicos, s) {
-  return tecnicos * COTAS_LEILAO[s] + 4;
+  return tecnicos * COTAS_MAX[s] + 4;
 }
 var VOLTAS_MAX = 4;
 var LeilaoElencos = class _LeilaoElencos {
@@ -467,9 +474,29 @@ var LeilaoElencos = class _LeilaoElencos {
   }
   /** Vagas abertas do técnico em cada setor. */
   vagas(t) {
-    const v = { ...COTAS_LEILAO };
+    const v = cotasFormacao(t.formacao ?? FORMACAO_LEILAO);
     for (const c of t.elenco) v[setorDe(c.carta.pos)]--;
     return v;
+  }
+  /**
+   * A formação cabe no que o técnico já tem? Conta quem ele comprou e o jogador que está levando agora
+   * (se o martelo bater, precisa de vaga para ele).
+   */
+  cabeFormacao(t, f) {
+    if (!FORMACOES[f]) return false;
+    const c = cotasFormacao(f);
+    const ja = { GOL: 0, DEF: 0, MEI: 0, ATA: 0 };
+    for (const x of t.elenco) ja[setorDe(x.carta.pos)]++;
+    const l = this.estado.lote;
+    if (l && l.lider === t.id) ja[setorDe(l.carta.pos)]++;
+    return SETORES.every((s) => ja[s] <= c[s]);
+  }
+  /** Troca a formação do técnico (as vagas de cada setor mudam). False se não couber no que ele já tem. */
+  mudarFormacao(id, f) {
+    const t = this.tecnico(id);
+    if (!t || this.estado.fim || !this.cabeFormacao(t, f)) return false;
+    t.formacao = f;
+    return true;
   }
   /** Este técnico ainda pode cobrir o lance atual? */
   podeCobrir(t) {
@@ -843,6 +870,14 @@ function aplicarAcao(s, id, token, a, agora) {
       s.proxBot = Math.max(s.proxBot, agora + 700 + rngFor(s.seed, "ritmo", agora).next() * 900);
       return null;
     }
+    case "formacao": {
+      if (s.fase !== "leilao" || !s.leilao) return null;
+      if (typeof a.f !== "string" || !FORMACOES[a.f]) return "Forma\xE7\xE3o inv\xE1lida.";
+      const l = LeilaoElencos.importar(s.leilao);
+      if (!l.mudarFormacao(id, a.f)) return "Essa forma\xE7\xE3o n\xE3o cabe nos jogadores que voc\xEA j\xE1 tem.";
+      s.leilao = l.exportar();
+      return null;
+    }
     case "passo": {
       if (s.fase !== "leilao" || !s.leilao) return null;
       const l = LeilaoElencos.importar(s.leilao);
@@ -940,9 +975,10 @@ function tempoLeilao(s, agora) {
 }
 function abrirAjuste(s, l, agora) {
   s.times = s.participantes.map((p) => {
-    const escolhas = escalarLeilao(l.cartasDe(p.id), "4-3-3");
+    const formacao = l.tecnico(p.id)?.formacao ?? "4-3-3";
+    const escolhas = escalarLeilao(l.cartasDe(p.id), formacao);
     const tit = escolhas.filter((x) => x.vaga >= 0).sort((a, b) => a.vaga - b.vaga).map((x) => x.carta.id);
-    return { id: p.id, escolhas, ajuste: { titulares: tit, reservas: escolhas.filter((x) => x.vaga < 0).map((x) => x.carta.id), formacao: "4-3-3", mentalidade: 3, pronto: p.bot } };
+    return { id: p.id, escolhas, ajuste: { titulares: tit, reservas: escolhas.filter((x) => x.vaga < 0).map((x) => x.carta.id), formacao, mentalidade: 3, pronto: p.bot } };
   });
   s.fase = "ajuste";
   s.prazo = agora + PRAZO_AJUSTE_SALA_MS;

@@ -61,7 +61,9 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ erro: 'JSON inválido.' }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
   }
   try {
-    const r = await tratar(pedido, armazem, () => Date.now(), avisar);
+    // o aviso em tempo real termina depois da resposta (EdgeRuntime.waitUntil), sem atrasar quem chamou
+    const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+    const r = await tratar(pedido, armazem, () => Date.now(), avisar, runtime ? (t) => runtime.waitUntil(t) : undefined);
     return new Response(JSON.stringify(r.corpo), { status: r.status, headers: { ...CORS, 'Content-Type': 'application/json' } });
   } catch (e) {
     console.error(e);

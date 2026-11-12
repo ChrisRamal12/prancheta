@@ -71,6 +71,11 @@ test('leilão contra bots: lances, time de 11, campeonato assistido e campeão',
   await expect(a.page.locator('[data-vaga="alvo"]').first()).toBeVisible();
   await expect(a.page.getByTestId('onde-entra')).toContainText(/entra em/);
   await expect(a.page.getByLabel('Segundos restantes')).toHaveText(/^\d+s/);
+  // a formação muda as vagas: no 3-5-2 são 3 zagueiros no campinho e faltam 5 na defesa
+  await a.page.getByLabel('Formação do meu time').selectOption('3-5-2');
+  await expect(a.page.getByLabel('Formação do meu time')).toHaveValue('3-5-2', { timeout: 10_000 });
+  await expect(a.page.getByRole('img', { name: 'Campo do meu time' }).getByText('ZAG', { exact: true })).toHaveCount(3);
+  await expect(a.page.getByText('Defesa: faltam 5')).toBeVisible();
   // o aviso de vendido aparece e some sozinho
   const lance1 = a.page.getByRole('button', { name: 'Dar lance de 1 reais' });
   if (await lance1.isEnabled().catch(() => false)) await lance1.click();

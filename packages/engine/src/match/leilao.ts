@@ -31,6 +31,15 @@ export const MAX_TECNICOS_LEILAO = 16;
 export type SetorLeilao = 'GOL' | 'DEF' | 'MEI' | 'ATA';
 /** vagas de cada setor: os 11 titulares de um 4-3-3, sem banco */
 export const COTAS_LEILAO: Record<SetorLeilao, number> = { GOL: 1, DEF: 4, MEI: 3, ATA: 3 };
+/** formação de quem não escolheu (e dos bots) */
+export const FORMACAO_LEILAO: Formacao = '4-3-3';
+
+/** Vagas de cada setor numa formação (ex.: 3-5-2 = 1 goleiro, 5 defensores, 3 meias e 2 atacantes). */
+export function cotasFormacao(f: Formacao): Record<SetorLeilao, number> {
+  const c: Record<SetorLeilao, number> = { GOL: 0, DEF: 0, MEI: 0, ATA: 0 };
+  for (const s of FORMACOES[f] ?? FORMACOES[FORMACAO_LEILAO]) c[setorDe(s.pos)]++;
+  return c;
+}
 export const VAGAS_LEILAO = 11;
 
 /** Brasileirão: jogadores das Séries A e B. Mundo: os melhores jogadores do mundo. */
@@ -73,6 +82,8 @@ export interface TecnicoLeilao {
   bot: boolean;
   saldo: number;
   elenco: CompraLeilao[];
+  /** formação escolhida durante o leilão (define as vagas de cada setor); sem ela, 4-3-3 */
+  formacao?: Formacao;
 }
 
 export interface LoteLeilao {
@@ -138,9 +149,11 @@ const SETORES = Object.keys(COTAS_LEILAO) as SetorLeilao[];
 export function ofertaSetor(tecnicos: number, s: SetorLeilao): number {
   return Math.ceil(tecnicos * COTAS_LEILAO[s] * 2.5) + 4;
 }
+/** maior número de vagas de cada setor entre as formações (quem troca de formação pode precisar de mais) */
+const COTAS_MAX: Record<SetorLeilao, number> = { GOL: 1, DEF: 5, MEI: 4, ATA: 4 };
 /** Quantos ficam guardados para completar de graça no fim (os piores do banco). */
 export function sobrasSetor(tecnicos: number, s: SetorLeilao): number {
-  return tecnicos * COTAS_LEILAO[s] + 4;
+  return tecnicos * COTAS_MAX[s] + 4;
 }
 /** cada lote sem comprador volta para o fim da fila do setor; depois disso o leilão fecha mesmo assim */
 const VOLTAS_MAX = 4;
@@ -218,9 +231,31 @@ export class LeilaoElencos {
 
   /** Vagas abertas do técnico em cada setor. */
   vagas(t: TecnicoLeilao): Record<SetorLeilao, number> {
-    const v = { ...COTAS_LEILAO };
+    const v = cotasFormacao(t.formacao ?? FORMACAO_LEILAO);
     for (const c of t.elenco) v[setorDe(c.carta.pos)]--;
     return v;
+  }
+
+  /**
+   * A formação cabe no que o técnico já tem? Conta quem ele comprou e o jogador que está levando agora
+   * (se o martelo bater, precisa de vaga para ele).
+   */
+  cabeFormacao(t: TecnicoLeilao, f: Formacao): boolean {
+    if (!FORMACOES[f]) return false;
+    const c = cotasFormacao(f);
+    const ja: Record<SetorLeilao, number> = { GOL: 0, DEF: 0, MEI: 0, ATA: 0 };
+    for (const x of t.elenco) ja[setorDe(x.carta.pos)]++;
+    const l = this.estado.lote;
+    if (l && l.lider === t.id) ja[setorDe(l.carta.pos)]++;
+    return SETORES.every((s) => ja[s] <= c[s]);
+  }
+
+  /** Troca a formação do técnico (as vagas de cada setor mudam). False se não couber no que ele já tem. */
+  mudarFormacao(id: string, f: Formacao): boolean {
+    const t = this.tecnico(id);
+    if (!t || this.estado.fim || !this.cabeFormacao(t, f)) return false;
+    t.formacao = f;
+    return true;
   }
 
   /** Este técnico ainda pode cobrir o lance atual? */

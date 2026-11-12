@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SomLeilao } from '../ui/somLeilao';
 import { useNavigate, useParams } from 'react-router-dom';
-import { COTAS_LEILAO, FORMACOES, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type CompraLeilao, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SalaAberta, type SetorLeilao, type Tatica } from '@prancheta/engine';
+import { FORMACAO_LEILAO, FORMACOES, cotasFormacao, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type CompraLeilao, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SalaAberta, type SetorLeilao, type Tatica } from '@prancheta/engine';
 import { motor } from '../engine/client';
 import { codigoValido } from '../liga/x1';
 import { ErroRede, criarSala, entrarNaSala, identidade, leilaoOnline, listarSalas, salaLocal, type AcaoCliente, type ConexaoSala, type RespostaSala } from '../liga/leilaoSala';
@@ -216,10 +216,14 @@ export default function Leilao() {
     };
   }, [conexao, chamar]);
 
+  // relógio desta tela: só a contagem para o início dos jogos usa (no leilão, a TelaLeilao tem o seu);
+  // rodando sempre, redesenhava a página inteira 4 vezes por segundo
+  const emJogo = pub?.fase === 'jogo';
   useEffect(() => {
+    if (!emJogo) return;
     const t = setInterval(() => setAgora(Date.now()), 250);
     return () => clearInterval(t);
-  }, []);
+  }, [emJogo]);
 
   const fase = pub?.fase;
   const camp = pub?.camp;
@@ -469,7 +473,7 @@ export default function Leilao() {
     return (
       <Moldura compacta>
         {avisoRede}
-        <TelaLeilao e={pub.leilao} prazoAte={doServidor(pub.prazo)} meuId={eu.id} onLance={(valor) => void chamar({ t: 'lance', n: pub.leilao!.n, valor })} onPassar={() => void chamar({ t: 'passo', n: pub.leilao!.n })} />
+        <TelaLeilao e={pub.leilao} prazoAte={doServidor(pub.prazo)} meuId={eu.id} onLance={(valor) => void chamar({ t: 'lance', n: pub.leilao!.n, valor })} onPassar={() => void chamar({ t: 'passo', n: pub.leilao!.n })} onFormacao={(f) => void chamar({ t: 'formacao', f })} />
       </Moldura>
     );
 
@@ -557,17 +561,15 @@ function Moldura({ children, compacta = false }: { children: ReactNode; compacta
   );
 }
 
-const SLOTS_433 = FORMACOES['4-3-3'];
-
-/** Distribui o time nas vagas do 4-3-3: primeiro quem tem a posição exata, depois qualquer um do mesmo setor. */
-function encaixar(elenco: CompraLeilao[]): (CompraLeilao | null)[] {
+/** Distribui o time nas vagas da formação: primeiro quem tem a posição exata, depois qualquer um do mesmo setor. */
+function encaixar(elenco: CompraLeilao[], slots: (typeof FORMACOES)[Formacao]): (CompraLeilao | null)[] {
   const livres = [...elenco];
-  const out: (CompraLeilao | null)[] = SLOTS_433.map(() => null);
-  SLOTS_433.forEach((sl, i) => {
+  const out: (CompraLeilao | null)[] = slots.map(() => null);
+  slots.forEach((sl, i) => {
     const k = livres.findIndex((c) => c.carta.pos === sl.pos);
     if (k >= 0) out[i] = livres.splice(k, 1)[0];
   });
-  SLOTS_433.forEach((sl, i) => {
+  slots.forEach((sl, i) => {
     if (out[i]) return;
     const k = livres.findIndex((c) => setorDe(c.carta.pos) === setorDe(sl.pos));
     if (k >= 0) out[i] = livres.splice(k, 1)[0];
@@ -575,9 +577,39 @@ function encaixar(elenco: CompraLeilao[]): (CompraLeilao | null)[] {
   return out;
 }
 
-/** O meu time em campo (4-3-3): quem já comprei, as vagas que faltam e, piscando, onde o jogador em leilão entraria. */
-function Campinho({ elenco, setor }: { elenco: CompraLeilao[]; setor: SetorLeilao | null }) {
-  const vagas = encaixar(elenco);
+/** A formação cabe no que o técnico já tem (os comprados e o jogador que está levando agora)? Mesma regra do servidor. */
+function cabeFormacao(elenco: CompraLeilao[], levando: SetorLeilao | null, f: Formacao): boolean {
+  const c = cotasFormacao(f);
+  const ja: Record<SetorLeilao, number> = { GOL: 0, DEF: 0, MEI: 0, ATA: 0 };
+  for (const x of elenco) ja[setorDe(x.carta.pos)]++;
+  if (levando) ja[levando]++;
+  return (Object.keys(c) as SetorLeilao[]).every((s) => ja[s] <= c[s]);
+}
+
+/** Escolha da formação durante o leilão: muda quantos jogadores faltam em cada setor. */
+const SeletorFormacao = memo(function SeletorFormacao({ atual, elenco, levando, onMudar }: { atual: Formacao; elenco: CompraLeilao[]; levando: SetorLeilao | null; onMudar: (f: Formacao) => void }) {
+  return (
+    <label className="mb-2 flex items-center justify-center gap-2 text-sm">
+      <span className="text-giz-2">Formação</span>
+      <select className="campo w-auto py-1" value={atual} onChange={(ev) => onMudar(ev.target.value as Formacao)} aria-label="Formação do meu time">
+        {(Object.keys(FORMACOES) as Formacao[]).map((f) => {
+          const cabe = f === atual || cabeFormacao(elenco, levando, f);
+          return (
+            <option key={f} value={f} disabled={!cabe}>
+              {NOMES_FORMACAO[f] ?? f}
+              {cabe ? '' : ' (não cabe)'}
+            </option>
+          );
+        })}
+      </select>
+    </label>
+  );
+});
+
+/** O meu time em campo, na formação escolhida: quem já comprei, as vagas que faltam e, piscando, onde o jogador em leilão entraria. */
+const Campinho = memo(function Campinho({ elenco, setor, formacao }: { elenco: CompraLeilao[]; setor: SetorLeilao | null; formacao: Formacao }) {
+  const slots = FORMACOES[formacao] ?? FORMACOES[FORMACAO_LEILAO];
+  const vagas = encaixar(elenco, slots);
   return (
     <div className="relative mx-auto aspect-[68/100] w-full max-w-[250px] overflow-hidden rounded-xl border border-white/15 bg-gradient-to-b from-[#14532d] to-[#15803d]" role="img" aria-label="Campo do meu time">
       <div className="absolute inset-x-[7%] bottom-[3%] top-[3%] rounded-sm border border-white/30" />
@@ -585,7 +617,7 @@ function Campinho({ elenco, setor }: { elenco: CompraLeilao[]; setor: SetorLeila
       <div className="absolute left-1/2 top-1/2 aspect-square w-[24%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30" />
       <div className="absolute inset-x-[28%] bottom-[3%] h-[13%] border border-b-0 border-white/30" />
       <div className="absolute inset-x-[28%] top-[3%] h-[13%] border border-t-0 border-white/30" />
-      {SLOTS_433.map((sl, i) => {
+      {slots.map((sl, i) => {
         const c = vagas[i];
         const alvo = !c && setor !== null && setor === setorDe(sl.pos);
         return (
@@ -602,15 +634,16 @@ function Campinho({ elenco, setor }: { elenco: CompraLeilao[]; setor: SetorLeila
       })}
     </div>
   );
-}
+});
 
 /** Sons do leilão (ligados por padrão; o botão 🔊 desliga e o jogo lembra). */
 const somLeilao = new SomLeilao('prancheta:som-leilao', true);
 
-function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao; prazoAte: number; meuId: string; onLance: (valor: number) => void; onPassar: () => void }) {
+function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar, onFormacao }: { e: EstadoLeilao; prazoAte: number; meuId: string; onLance: (valor: number) => void; onPassar: () => void; onFormacao: (f: Formacao) => void }) {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setAgora(Date.now()), 100);
+    // 5 vezes por segundo basta para o relógio e a barra (antes eram 10: a tela inteira redesenhava)
+    const t = setInterval(() => setAgora(Date.now()), 200);
     return () => clearInterval(t);
   }, []);
   // "vendido!" por um instante a cada martelo
@@ -689,7 +722,8 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
   if (!euNaSala) return <p className="cartao p-6 text-center text-giz-2">Este leilão já começou sem você. Peça ao dono da sala para abrir outro.</p>;
   const eu = euNaSala;
   const l = e.lote;
-  const vagas = { ...COTAS_LEILAO };
+  const formacao: Formacao = eu.formacao ?? FORMACAO_LEILAO;
+  const vagas = cotasFormacao(formacao);
   for (const c of eu.elenco) vagas[setorDe(c.carta.pos)]--;
   const nomeDe = (id: string | null) => e.tecnicos.find((t) => t.id === id)?.nome ?? '';
   // nunca passa dos 10 s (o relógio daqui pode estar até 100 ms atrasado em relação à resposta do servidor)
@@ -737,7 +771,7 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
             </div>
             <div className="mt-3 flex items-center gap-3">
               <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Tempo do lance" aria-valuemin={0} aria-valuemax={10} aria-valuenow={seg}>
-                <div className={`h-full rounded-full ${seg <= 3 ? 'bg-tijolo' : 'bg-canario'}`} style={{ width: `${Math.min(100, (ms / PRAZO_LANCE_MS) * 100)}%` }} />
+                <div className={`h-full rounded-full transition-[width] duration-200 ease-linear ${seg <= 3 ? 'bg-tijolo' : 'bg-canario'}`} style={{ width: `${Math.min(100, (ms / PRAZO_LANCE_MS) * 100)}%` }} />
               </div>
               <span className={`num relative min-w-[3.4rem] text-right text-4xl font-black leading-none ${seg <= 3 ? 'animate-pulse text-tijolo' : 'text-canario'}`} aria-label="Segundos restantes">
                 {seg}s
@@ -764,7 +798,8 @@ function TelaLeilao({ e, prazoAte, meuId, onLance, onPassar }: { e: EstadoLeilao
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <section className="cartao p-3" aria-label="Meu time">
           <h3 className="titulo-placar mb-2 text-lg">Meu time ({eu.elenco.length}/{VAGAS_LEILAO})</h3>
-          <Campinho elenco={eu.elenco} setor={l ? setorDe(l.carta.pos) : null} />
+          <SeletorFormacao atual={formacao} elenco={eu.elenco} levando={l && l.lider === meuId ? setorDe(l.carta.pos) : null} onMudar={onFormacao} />
+          <Campinho elenco={eu.elenco} setor={l ? setorDe(l.carta.pos) : null} formacao={formacao} />
           {l && (
             <p className="mb-2 mt-1.5 text-center text-xs text-giz-2" data-testid="onde-entra">
               {temVaga ? (

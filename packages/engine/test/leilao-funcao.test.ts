@@ -134,3 +134,19 @@ describe('função leilao com a sala cheia', () => {
     expect(lote.passaram).not.toContain('beto');
   });
 });
+
+describe('função leilao: formação', () => {
+  it('o técnico troca a formação durante o leilão; formação inválida dá erro', async () => {
+    const arm = armazemMemoria();
+    const relogio = () => 15_000_000;
+    const codigo = ((await tratar({ id: 'ana', token: 'ta', acao: { t: 'criar', nome: 'Ana' } }, arm, relogio)).corpo.publico as { codigo: string }).codigo;
+    await tratar({ codigo, id: 'beto', token: 'tb', acao: { t: 'entrar', nome: 'Beto' } }, arm, relogio);
+    await tratar({ codigo, id: 'ana', token: 'ta', acao: { t: 'comecar', pool } }, arm, relogio);
+    const r = await tratar({ codigo, id: 'ana', token: 'ta', acao: { t: 'formacao', f: '3-5-2' } }, arm, relogio);
+    expect(r.corpo.erro).toBeNull();
+    const tecnicos = (r.corpo.publico as { leilao: { tecnicos: { id: string; formacao?: string }[] } }).leilao.tecnicos;
+    expect(tecnicos.find((t) => t.id === 'ana')!.formacao).toBe('3-5-2');
+    expect(tecnicos.find((t) => t.id === 'beto')!.formacao).toBeUndefined();
+    expect((await tratar({ codigo, id: 'ana', token: 'ta', acao: { t: 'formacao', f: '9-9-9' } }, arm, relogio)).corpo.erro).toBe('Formação inválida.');
+  });
+});

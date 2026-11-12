@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COTAS_LEILAO, EXTENSAO_LANCE_MS, FORMACOES, PRAZO_LANCE_MS, poolLeilao, prazoAposLance, LeilaoElencos, MatchSim, ORCAMENTO_LEILAO, VAGAS_LEILAO, avancarCamp, createWorld, escalarLeilao, fichaLeilao, iniciarCamp, inputCamp, mundoSintetico, poolDraft, registrarJogo, rngFor, rodadaFechada, setorDe, tabelaCamp, vencedorJogo, type EstadoCamp, type FormatoCamp, type ParticipanteLeilao } from '../src/index';
+import { COTAS_LEILAO, cotasFormacao, EXTENSAO_LANCE_MS, FORMACOES, PRAZO_LANCE_MS, poolLeilao, prazoAposLance, LeilaoElencos, MatchSim, ORCAMENTO_LEILAO, VAGAS_LEILAO, avancarCamp, createWorld, escalarLeilao, fichaLeilao, iniciarCamp, inputCamp, mundoSintetico, poolDraft, registrarJogo, rngFor, rodadaFechada, setorDe, tabelaCamp, vencedorJogo, type EstadoCamp, type FormatoCamp, type ParticipanteLeilao } from '../src/index';
 
 import { ofertaSetor } from '../src/index';
 const pool = poolDraft(createWorld(mundoSintetico(71)), 'mundial', true);
@@ -247,5 +247,31 @@ describe('campeonato do leilão', () => {
       const top = tabelaCamp(e).slice(0, classificados).map((l) => l.time);
       expect(top).toContain(e.campeao);
     }
+  });
+
+  it('formação no leilão: muda as vagas de cada setor e só vale se couber no que o técnico já tem', () => {
+    expect(cotasFormacao('3-5-2')).toEqual({ GOL: 1, DEF: 5, MEI: 3, ATA: 2 });
+    expect(cotasFormacao('4-4-2')).toEqual({ GOL: 1, DEF: 4, MEI: 2, ATA: 4 });
+    const l = new LeilaoElencos(pool, 'mundo', tecnicos(2), 'formacao');
+    const d = l.exportar();
+    const ata = (i: number) => ({ carta: { ...d.estado.lote!.carta, id: `ata-${i}`, pos: 'ATA' as const }, preco: 0 });
+    d.estado.tecnicos[0].elenco = [ata(1), ata(2), ata(3)];
+    const l2 = LeilaoElencos.importar(d);
+    expect(l2.mudarFormacao('t0', '3-5-2'), '3 atacantes não cabem em 2 vagas').toBe(false);
+    expect(l2.mudarFormacao('t0', '4-4-2')).toBe(true);
+    expect(l2.vagas(l2.tecnico('t0')!)).toEqual({ GOL: 1, DEF: 4, MEI: 2, ATA: 1 });
+    expect(l2.mudarFormacao('t1', '5-3-2')).toBe(true);
+    expect(l2.vagas(l2.tecnico('t1')!)).toEqual({ GOL: 1, DEF: 5, MEI: 3, ATA: 2 });
+  });
+
+  it('técnicos em formações diferentes: cada um fecha o time na sua formação', () => {
+    const l = new LeilaoElencos(pool, 'mundo', tecnicos(8), 'formacoes');
+    const escolhas = ['3-5-2', '4-4-2', '4-4-2L', '3-4-3', '5-3-2', '4-3-3', '4-2-3-1', '3-5-2'] as const;
+    escolhas.forEach((f, i) => expect(l.mudarFormacao(`t${i}`, f)).toBe(true));
+    rodarBots(l, 'r-formacoes');
+    l.estado.tecnicos.forEach((t, i) => {
+      expect(t.elenco).toHaveLength(VAGAS_LEILAO);
+      for (const [s, q] of Object.entries(cotasFormacao(escolhas[i]))) expect(t.elenco.filter((c) => setorDe(c.carta.pos) === s), `${t.id} ${s}`).toHaveLength(q);
+    });
   });
 });
