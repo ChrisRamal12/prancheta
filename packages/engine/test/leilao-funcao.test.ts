@@ -71,3 +71,66 @@ describe('função leilao (núcleo)', () => {
     expect((await listar()).map((x) => x.codigo)).toEqual([aberta]);
   });
 });
+
+describe('função leilao com a sala cheia', () => {
+  it('8 técnicos mandando sinal ao mesmo tempo: o lance de um deles vale, sem erro de conflito', async () => {
+    const base = armazemMemoria();
+    // gravação lenta: todos leem a mesma versão e disputam a gravação
+    const arm: Armazem = { ...base, gravar: async (c, e, v) => (await new Promise((ok) => setTimeout(ok, 4)), base.gravar(c, e, v)) };
+    let agora = 9_000_000;
+    const relogio = () => agora;
+    const ids = ['ana', 'beto', 'caio', 'duda', 'eva', 'fabi', 'gil', 'hugo'];
+    const codigo = ((await tratar({ id: 'ana', token: 't-ana', acao: { t: 'criar', nome: 'Ana' } }, arm, relogio)).corpo.publico as { codigo: string }).codigo;
+    for (const id of ids.slice(1)) await tratar({ codigo, id, token: 't-' + id, acao: { t: 'entrar', nome: id } }, arm, relogio);
+    const pool8 = recortarPool(poolLeilao(createWorld(mundoSintetico(92)), 'mundo'), 8);
+    const ok = await tratar({ codigo, id: 'ana', token: 't-ana', acao: { t: 'comecar', pool: pool8 } }, arm, relogio);
+    expect(ok.corpo.erro).toBeNull();
+    const n = (ok.corpo.publico as { leilao: { n: number } }).leilao.n;
+    // várias voltas: a cada 6 s, todos mandam sinal (a presença é regravada) e o Beto dá um lance no meio
+    for (let volta = 0; volta < 3; volta++) {
+      agora += 6000;
+      const r = await Promise.all([
+        ...ids.map((id) => tratar({ codigo, id, token: 't-' + id, acao: { t: 'sinal' } }, arm, relogio)),
+        tratar({ codigo, id: 'beto', token: 't-beto', acao: { t: 'lance', n, valor: 1 + volta * 0 } }, arm, relogio),
+      ]);
+      expect(r.map((x) => x.status)).toEqual(r.map(() => 200));
+      if (volta === 0) expect((r.at(-1)!.corpo.publico as { leilao: { lote: { lider: string } } }).leilao.lote.lider).toBe('beto');
+    }
+  });
+
+  it('sala sem bots: sinal sem novidade não regrava a sala (só a presença, de 5 em 5 s)', async () => {
+    const base = armazemMemoria();
+    let gravacoes = 0;
+    const arm: Armazem = { ...base, gravar: async (c, e, v) => (gravacoes++, base.gravar(c, e, v)) };
+    let agora = 13_000_000;
+    const relogio = () => agora;
+    const codigo = ((await tratar({ id: 'ana', token: 'ta', acao: { t: 'criar', nome: 'Ana' } }, arm, relogio)).corpo.publico as { codigo: string }).codigo;
+    await tratar({ codigo, id: 'beto', token: 'tb', acao: { t: 'entrar', nome: 'Beto' } }, arm, relogio);
+    await tratar({ codigo, id: 'caio', token: 'tc', acao: { t: 'entrar', nome: 'Caio' } }, arm, relogio);
+    await tratar({ codigo, id: 'ana', token: 'ta', acao: { t: 'comecar', pool } }, arm, relogio);
+    gravacoes = 0;
+    // 4 s de sinais dos três, um por segundo cada: nada muda (lote parado, presença ainda recente)
+    for (let i = 0; i < 4; i++) {
+      agora += 1000;
+      for (const [id, token] of [['ana', 'ta'], ['beto', 'tb'], ['caio', 'tc']]) await tratar({ codigo, id, token, acao: { t: 'sinal' } }, arm, relogio);
+    }
+    expect(gravacoes).toBe(0);
+  });
+
+  it('quem fica 10 s sem sinal (rede ruim) não vira ausente nem passa sozinho', async () => {
+    const arm = armazemMemoria();
+    let agora = 11_000_000;
+    const relogio = () => agora;
+    const codigo = ((await tratar({ id: 'ana', token: 'ta', acao: { t: 'criar', nome: 'Ana' } }, arm, relogio)).corpo.publico as { codigo: string }).codigo;
+    await tratar({ codigo, id: 'beto', token: 'tb', acao: { t: 'entrar', nome: 'Beto' } }, arm, relogio);
+    await tratar({ codigo, id: 'ana', token: 'ta', acao: { t: 'comecar', pool } }, arm, relogio);
+    // Beto fica 9 s sem conseguir mandar sinal; a Ana continua
+    for (let i = 0; i < 9; i++) {
+      agora += 1000;
+      await tratar({ codigo, id: 'ana', token: 'ta', acao: { t: 'sinal' } }, arm, relogio);
+    }
+    const r = await tratar({ codigo, id: 'ana', token: 'ta', acao: { t: 'sinal' } }, arm, relogio);
+    const lote = (r.corpo.publico as { leilao: { lote: { passaram: string[] } } }).leilao.lote;
+    expect(lote.passaram).not.toContain('beto');
+  });
+});

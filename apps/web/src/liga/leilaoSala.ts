@@ -29,21 +29,40 @@ const URL_FUNCAO = URL_LOCAL ?? (URL_SB ? `${URL_SB}/functions/v1/leilao` : unde
 
 export const leilaoOnline = !!URL_FUNCAO && (!!URL_LOCAL || !!CHAVE);
 
+/** Falha de rede de verdade (sem internet ou sem resposta); conflito no servidor é outro erro. */
+export class ErroRede extends Error {}
+
+/** sem resposta nesse tempo, desiste (o próximo sinal tenta de novo) em vez de deixar a chamada pendurada */
+const TEMPO_LIMITE_MS = 10_000;
+
 async function enviar(corpo: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (!URL_FUNCAO) throw new Error('O leilão online precisa do servidor do jogo, que não está configurado nesta versão.');
-  let r: Response;
-  try {
-    r = await fetch(URL_FUNCAO, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(CHAVE && !URL_LOCAL ? { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` } : {}) },
-      body: JSON.stringify(corpo),
-    });
-  } catch {
-    throw new Error('Sem conexão com o servidor do leilão. Verifique a internet.');
+  const sinal = (corpo.acao as { t?: string } | undefined)?.t === 'sinal';
+  // conflito (muita gente mexendo ao mesmo tempo): tenta de novo algumas vezes antes de mostrar erro
+  for (let tentativa = 0; ; tentativa++) {
+    const ctl = new AbortController();
+    const limite = setTimeout(() => ctl.abort(), TEMPO_LIMITE_MS);
+    let r: Response;
+    try {
+      r = await fetch(URL_FUNCAO, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(CHAVE && !URL_LOCAL ? { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` } : {}) },
+        body: JSON.stringify(corpo),
+        signal: ctl.signal,
+      });
+    } catch {
+      throw new ErroRede('Sem conexão com o servidor do leilão. Verifique a internet.');
+    } finally {
+      clearTimeout(limite);
+    }
+    const j = (await r.json().catch(() => ({}))) as Record<string, unknown> & { erro?: string };
+    if (r.status === 409 && !sinal && tentativa < 3) {
+      await new Promise((ok) => setTimeout(ok, 120 + Math.random() * 200));
+      continue;
+    }
+    if (!r.ok) throw new Error(j.erro ?? 'Falha no servidor do leilão.');
+    return j;
   }
-  const j = (await r.json().catch(() => ({}))) as Record<string, unknown> & { erro?: string };
-  if (!r.ok) throw new Error(j.erro ?? 'Falha no servidor do leilão.');
-  return j;
 }
 
 async function postar(corpo: Record<string, unknown>): Promise<RespostaSala> {

@@ -12,8 +12,14 @@ import { rngFor } from '../core/rng';
  */
 export const PRAZO_AJUSTE_SALA_MS = 60_000;
 export const PRAZO_PRE_RODADA_MS = 20_000;
-/** sem dar sinal por esse tempo, o técnico conta como fora da sala (desiste dos lotes, não trava os prontos) */
-export const AUSENTE_MS = 8000;
+/**
+ * sem dar sinal por esse tempo, o técnico conta como fora da sala (desiste dos lotes, não trava os prontos).
+ * Folgado de propósito: com a rede lenta ou muita gente na sala, alguns sinais se perdem, e quem está jogando
+ * não pode virar "ausente" e passar sozinho em todos os lotes.
+ */
+export const AUSENTE_MS = 20_000;
+/** a presença só é regravada depois desse tempo (cada gravação reescreve a sala inteira e disputa com os lances) */
+const RENOVA_VISTO_MS = 5000;
 const PAUSA_MARTELO_MS = 900;
 /** as partidas de todos começam juntas, um pouco depois de a rodada abrir */
 export const ESPERA_INICIO_JOGOS_MS = 4000;
@@ -181,7 +187,7 @@ export function aplicarAcao(s: SalaLeilao, id: string, token: string, a: AcaoSal
     return null;
   }
   if (!autenticar(s, id, token)) return 'Você não está nesta sala.';
-  if (agora - (s.visto[id] ?? 0) > 2000) s.visto[id] = agora;
+  if (agora - (s.visto[id] ?? 0) > RENOVA_VISTO_MS) s.visto[id] = agora;
   switch (a.t) {
     case 'sinal':
       return null;
@@ -218,6 +224,8 @@ export function aplicarAcao(s: SalaLeilao, id: string, token: string, a: AcaoSal
       s.leilao = l.exportar();
       s.prazo = prazoAposLance(s.prazo, agora);
       s.decididoEm = null;
+      // os bots não respondem no mesmo instante: dá tempo de quem deu o lance ver que está levando
+      s.proxBot = Math.max(s.proxBot, agora + 700 + rngFor(s.seed, 'ritmo', agora).next() * 900);
       return null;
     }
     case 'passo': {
@@ -290,7 +298,10 @@ function tempoLeilao(s: SalaLeilao, agora: number): void {
     if (l.estado.fim) abrirAjuste(s, l, agora);
     return;
   }
-  if (agora >= s.proxBot) {
+  // só sorteia a vez dos bots se algum bot ainda pode dar lance: sem isso, o estado mudava a cada segundo
+  // e todo sinal regravava a sala inteira (disputando a gravação com os lances de verdade)
+  const botsNoLote = l.estado.tecnicos.some((t) => t.bot && l.podeCobrir(t) && !lote.passaram.includes(t.id));
+  if (botsNoLote && agora >= s.proxBot) {
     const rng = rngFor(s.seed, 'bots', l.estado.n, agora);
     const querem: { id: string; valor: number }[] = [];
     for (const t of l.estado.tecnicos) {

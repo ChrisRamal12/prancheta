@@ -753,7 +753,8 @@ function inputCamp(casa, fora, seed, decisiva) {
 // packages/engine/src/match/leilaoSala.ts
 var PRAZO_AJUSTE_SALA_MS = 6e4;
 var PRAZO_PRE_RODADA_MS = 2e4;
-var AUSENTE_MS = 8e3;
+var AUSENTE_MS = 2e4;
+var RENOVA_VISTO_MS = 5e3;
 var PAUSA_MARTELO_MS = 900;
 var ESPERA_INICIO_JOGOS_MS = 4e3;
 var DURACAO_JOGOS_MS = 18e4;
@@ -804,7 +805,7 @@ function aplicarAcao(s, id, token, a, agora) {
     return null;
   }
   if (!autenticar(s, id, token)) return "Voc\xEA n\xE3o est\xE1 nesta sala.";
-  if (agora - (s.visto[id] ?? 0) > 2e3) s.visto[id] = agora;
+  if (agora - (s.visto[id] ?? 0) > RENOVA_VISTO_MS) s.visto[id] = agora;
   switch (a.t) {
     case "sinal":
       return null;
@@ -839,6 +840,7 @@ function aplicarAcao(s, id, token, a, agora) {
       s.leilao = l.exportar();
       s.prazo = prazoAposLance(s.prazo, agora);
       s.decididoEm = null;
+      s.proxBot = Math.max(s.proxBot, agora + 700 + rngFor(s.seed, "ritmo", agora).next() * 900);
       return null;
     }
     case "passo": {
@@ -905,7 +907,8 @@ function tempoLeilao(s, agora) {
     if (l.estado.fim) abrirAjuste(s, l, agora);
     return;
   }
-  if (agora >= s.proxBot) {
+  const botsNoLote = l.estado.tecnicos.some((t) => t.bot && l.podeCobrir(t) && !lote.passaram.includes(t.id));
+  if (botsNoLote && agora >= s.proxBot) {
     const rng = rngFor(s.seed, "bots", l.estado.n, agora);
     const querem = [];
     for (const t of l.estado.tecnicos) {

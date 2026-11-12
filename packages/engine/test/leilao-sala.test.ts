@@ -150,7 +150,7 @@ describe('sala do leilão no servidor', () => {
     sv.chamar('ana', 'ta', { t: 'comecar', pool });
     const n = sv.sala.leilao!.estado.n;
     sv.chamar('ana', 'ta', { t: 'lance', n, valor: 1 });
-    // Beto some: depois de AUSENTE_MS ele desiste sozinho e o martelo bate sem esperar os 10 s
+    // Beto some: o lote fecha no prazo e, depois de AUSENTE_MS, ele desiste sozinho dos lotes seguintes
     sv.passar(AUSENTE_MS + 100);
     sv.chamar('ana', 'ta', { t: 'sinal' });
     sv.passar(1000);

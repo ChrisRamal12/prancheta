@@ -71,7 +71,9 @@ export async function tratar(p: Pedido, armazem: Armazem, relogio: () => number,
 
   const codigo = String(p.codigo ?? '').toUpperCase();
   if (!/^[A-Z2-9]{5}$/.test(codigo)) return { status: 400, corpo: { erro: 'Código de sala inválido.' } };
-  for (let tentativa = 0; tentativa < 8; tentativa++) {
+  for (let tentativa = 0; tentativa < 12; tentativa++) {
+    // conflito de versão: espera um pouco (com sorteio, para os aparelhos não baterem juntos de novo)
+    if (tentativa > 0) await new Promise((r) => setTimeout(r, 15 + Math.random() * 35 * tentativa));
     const linha = await armazem.ler(codigo);
     if (!linha) return { status: 404, corpo: { erro: 'Sala não encontrada.' } };
     const s = linha.estado as M.SalaLeilao;

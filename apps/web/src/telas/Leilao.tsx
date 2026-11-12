@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { COTAS_LEILAO, FORMACOES, MAX_TECNICOS_LEILAO, MatchSim, NOMES_FORMACAO, ORCAMENTO_LEILAO, PRAZO_LANCE_MS, VAGAS_LEILAO, escalarLeilao, recortarPool, setorDe, tabelaCamp, vencedorJogo, type AjusteSala, type CompraLeilao, type EscolhaDraft, type EstadoCamp, type EstadoLeilao, type FormatoCamp, type Formacao, type JogoCamp, type MatchInput, type MatchOutput, type ModoLeilao, type PrivadoSala, type PublicoSala, type ResultadoCamp, type SalaAberta, type SetorLeilao, type Tatica } from '@prancheta/engine';
 import { motor } from '../engine/client';
 import { codigoValido } from '../liga/x1';
-import { criarSala, entrarNaSala, identidade, leilaoOnline, listarSalas, salaLocal, type AcaoCliente, type ConexaoSala, type RespostaSala } from '../liga/leilaoSala';
+import { ErroRede, criarSala, entrarNaSala, identidade, leilaoOnline, listarSalas, salaLocal, type AcaoCliente, type ConexaoSala, type RespostaSala } from '../liga/leilaoSala';
 import { AjusteFinal, Figurinha } from './X1Draft';
 import { PlayerPartida } from '../match/PlayerPartida';
 import { Carregando, Seletor } from '../ui/comp';
@@ -89,13 +89,24 @@ export default function Leilao() {
   const conexaoRef = useRef<ConexaoSala | null>(null);
   const rodadaVista = useRef<number | null>(null);
 
-  const receber = useCallback((r: RespostaSala) => {
-    setPub(r.publico);
-    setPriv(r.privado);
-    setOffset(r.publico.agora - Date.now());
-    setSemRede(false);
-    if (r.erro) useJogo.getState().avisar(r.erro, 'erro');
+  // respostas e avisos do Realtime podem chegar fora de ordem (rede lenta, muita gente na sala): um estado mais
+  // velho que o da tela é descartado, senão a tela volta para um lote ou um lance que já passou
+  const ultimoEstado = useRef(0);
+  const novoEstado = useCallback((p: PublicoSala): boolean => {
+    if (p.agora < ultimoEstado.current) return false;
+    ultimoEstado.current = p.agora;
+    setPub(p);
+    setOffset(p.agora - Date.now());
+    return true;
   }, []);
+  const receber = useCallback(
+    (r: RespostaSala) => {
+      if (novoEstado(r.publico)) setPriv(r.privado);
+      setSemRede(false);
+      if (r.erro) useJogo.getState().avisar(r.erro, 'erro');
+    },
+    [novoEstado],
+  );
 
   const chamar = useCallback(
     async (acao: AcaoCliente): Promise<RespostaSala | null> => {
@@ -106,7 +117,8 @@ export default function Leilao() {
         receber(r);
         return r;
       } catch (e) {
-        if (acao.t === 'sinal') setSemRede(true);
+        // sinal: só falha de rede mostra o aviso; conflito (muita gente mexendo) passa no próximo sinal
+        if (acao.t === 'sinal') setSemRede(e instanceof ErroRede);
         else useJogo.getState().avisar(e instanceof Error ? e.message : String(e), 'erro');
         return null;
       }
@@ -129,11 +141,9 @@ export default function Leilao() {
     try {
       const { conexao: c, resposta } = await abrir();
       conexaoRef.current = c;
+      ultimoEstado.current = 0;
       setConexao(c);
-      c.aoMudar((p) => {
-        setPub(p);
-        setOffset(p.agora - Date.now());
-      });
+      c.aoMudar((p) => void novoEstado(p));
       receber(resposta);
       if (online && codigoUrl !== c.codigo) nav(`/leilao/${c.codigo}`, { replace: true });
       return true;
@@ -183,10 +193,27 @@ export default function Leilao() {
   }, [naEntrada, eu.id, eu.token]);
 
   // sinal a cada segundo: mantém a vaga e faz o tempo andar no servidor (prazos, bots, rodadas)
+  // Um sinal por vez: com o servidor lento, os sinais não se acumulam (cada um disputaria a sala com os lances).
+  // Ao voltar para a aba (celular desbloqueado, troca de app), manda um na hora.
   useEffect(() => {
     if (!conexao) return;
-    const t = setInterval(() => void chamar({ t: 'sinal' }), 1000);
-    return () => clearInterval(t);
+    let emCurso = false;
+    const sinal = () => {
+      if (emCurso) return;
+      emCurso = true;
+      void chamar({ t: 'sinal' }).finally(() => {
+        emCurso = false;
+      });
+    };
+    const t = setInterval(sinal, 1000);
+    const voltou = () => document.visibilityState === 'visible' && sinal();
+    document.addEventListener('visibilitychange', voltou);
+    window.addEventListener('online', sinal);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', voltou);
+      window.removeEventListener('online', sinal);
+    };
   }, [conexao, chamar]);
 
   useEffect(() => {
