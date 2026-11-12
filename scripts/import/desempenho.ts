@@ -91,6 +91,32 @@ export const DESTAQUES: [string, string, number, string][] = [
   ['Lucas Rodrigues', 'goias', 64, 'volante de 19 anos, 6 gols na temporada'],
 ];
 
+/** Overall mínimo e máximo do elenco profissional de um clube da Série A. */
+const FAIXA_SERIE_A: [number, number] = [68, 86];
+/** abaixo disso, o overall é comprimido para dentro da faixa (68 até este valor) */
+const COMPRIME_ATE = 72;
+
+/**
+ * Os 50 melhores do Brasileirão pelo índice Elo do Football Ranked (12/nov/2026, via Coluna do Fla).
+ * O Elo pesa minutos em campo e os resultados do time, por isso vale como piso, não como nota fixa:
+ * 1º → 85, 50º → 75 (proporcional à pontuação). Formato: [nome, clube, Elo].
+ */
+const RANKING_ELO: [string, string, number][] = [
+  ['Lucas Paquetá', 'flamengo', 1621], ['Léo Pereira', 'flamengo', 1565], ['Samuel Lino', 'flamengo', 1565], ['Jhon Arias', 'palmeiras', 1560],
+  ['Pedro', 'flamengo', 1537], ['Arrascaeta', 'flamengo', 1531], ['Gonzalo Plata', 'flamengo', 1526], ['Léo Ortiz', 'flamengo', 1521],
+  ['Rodinei', 'santos', 1518], ['Gustavo Gómez', 'palmeiras', 1513], ['Matheus Pereira', 'cruzeiro', 1511], ['José López', 'palmeiras', 1510],
+  ['Danilo', 'flamengo', 1508], ['Agustín Rossi', 'flamengo', 1507], ['Maurício', 'palmeiras', 1501], ['Jorge Carrascal', 'flamengo', 1495],
+  ['Gabriel Barbosa', 'santos', 1494], ['Emerson Royal', 'flamengo', 1488], ['Guillermo Varela', 'flamengo', 1485], ['Ayrton Lucas', 'flamengo', 1480],
+  ['Agustín Giay', 'palmeiras', 1477], ['Jorginho', 'flamengo', 1472], ['Kaio Jorge', 'cruzeiro', 1466], ['Fred', 'atletico-mineiro', 1465],
+  ['Joaquín Piquerez', 'palmeiras', 1464], ['Bruno Duarte', 'vasco-da-gama', 1459], ['Andreas Pereira', 'palmeiras', 1455], ['Luciano Juba', 'bahia', 1454],
+  ['Marlon Freitas', 'palmeiras', 1450], ['Murilo', 'palmeiras', 1450], ['Matheuzinho', 'corinthians', 1450], ['Gabriel Pereira', 'vasco-da-gama', 1449],
+  ['Luiz Araújo', 'flamengo', 1446], ['Gerson', 'cruzeiro', 1446], ['Danilo Santos', 'botafogo', 1442], ['Arnaldo Sanabria', 'internacional', 1441],
+  ['Ronaldo', 'bahia', 1441], ['Renan Lodi', 'atletico-mineiro', 1441], ['Savarino', 'fluminense', 1441], ['Léo Duarte', 'atletico-mineiro', 1435],
+  ['Thiago Silva', 'fluminense', 1434], ['Vitor Roque', 'palmeiras', 1434], ['Robert Renan', 'vasco-da-gama', 1434], ['Bruno Fuchs', 'palmeiras', 1433],
+  ['Ramón Sosa', 'palmeiras', 1433], ['Artur', 'sao-paulo', 1431], ['Fabrício Bruno', 'cruzeiro', 1429], ['Canobbio', 'fluminense', 1429],
+  ['Renê', 'fluminense', 1428], ['Tetê', 'gremio', 1424],
+];
+
 // ───────────────────────── ESPN ─────────────────────────
 
 interface Liga {
@@ -304,6 +330,21 @@ async function main() {
   const pisoDe = (div: string) => LIGAS.find((l) => l.div === div)!.piso;
   let comHistorico = 0;
 
+  // ranking Elo: casa cada nome com o jogador do clube (apelido ou nome completo)
+  const eloMax = RANKING_ELO[0][2];
+  const eloMin = RANKING_ELO[RANKING_ELO.length - 1][2];
+  const noRanking = new Map<string, { pos: number; piso: number }>();
+  const rankingSemPar: string[] = [];
+  RANKING_ELO.forEach(([nome, clube, elo], i) => {
+    const cands = jogadores
+      .filter((j) => j.clube === clube && !j.base && !noRanking.has(j.id))
+      .map((j) => ({ j, s: norm(j.apelido) === norm(nome) ? 2 : Math.max(semelhanca(j.apelido, nome), semelhanca(j.nome, nome)) }))
+      .sort((a, b) => b.s - a.s);
+    if (!cands[0] || cands[0].s < 0.5) return void rankingSemPar.push(`${nome} (${clube})`);
+    noRanking.set(cands[0].j.id, { pos: i + 1, piso: r1(75 + ((elo - eloMin) / (eloMax - eloMin)) * 10) });
+  });
+  const rankingDe = (j: Jog) => noRanking.get(j.id);
+
   const alvo = clubes.filter((c) => posTabela.has(c.id));
   for (const c of alvo) {
     const { pos, jogos: rodadasClube, div } = posTabela.get(c.id)!;
@@ -406,8 +447,26 @@ async function main() {
         novo = Math.max(novo, j.pos === 'GOL' ? 75 : 76);
         motivos.unshift('convocado (2026)');
       }
+      // ranking dos 50 melhores do Brasileirão (Elo): piso pela posição na lista
+      const rk = rankingDe(j);
+      if (rk && rk.piso > novo) {
+        novo = rk.piso;
+        motivos.unshift(`${rk.pos}º no ranking dos 50 melhores do Brasileirão (Football Ranked, 12/11)`);
+      }
+      // Série A: o elenco profissional fica entre 68 e 86
+      if (div === 'A') {
+        // a parte de baixo é comprimida, não cortada: de 45–72 para 68–72, mantendo a ordem entre os reservas
+        if (novo < COMPRIME_ATE) {
+          motivos.push(`mínimo da Série A (${FAIXA_SERIE_A[0]})`);
+          novo = FAIXA_SERIE_A[0] + clamp((novo - 45) / (COMPRIME_ATE - 45), 0, 1) * (COMPRIME_ATE - FAIXA_SERIE_A[0]);
+        }
+        if (novo > FAIXA_SERIE_A[1]) motivos.push(`máximo da Série A (${FAIXA_SERIE_A[1]})`);
+        novo = clamp(novo, FAIXA_SERIE_A[0], FAIXA_SERIE_A[1]);
+      }
       novo = clamp(r1(novo), 40, 92);
-      if (Math.abs(novo - o) >= 0.5) ajustes[j.id] = { d: r1(novo - o), m: motivos.join('; ') };
+      // fora da faixa da Série A, registra mesmo se a diferença for pequena (senão ficaria 67,8)
+      const foraDaFaixa = div === 'A' && (o < FAIXA_SERIE_A[0] || o > FAIXA_SERIE_A[1]);
+      if (Math.abs(novo - o) >= 0.5 || (foraDaFaixa && novo !== o)) ajustes[j.id] = { d: r1(novo - o), m: motivos.join('; ') };
     }
   }
 
@@ -448,6 +507,7 @@ async function main() {
   const sobe = vals.filter((a) => a.d > 0).length;
   console.log(`casados ESPN: ${dados.size} · com histórico ${TEMPORADA - 1}: ${comHistorico} · ajustados: ${vals.length} (${sobe} sobem, ${vals.length - sobe} descem) · 2024: ${Object.keys(d2024).length} jogadores`);
   if (faltando.length) console.log('destaques não encontrados:', faltando.join(', '));
+  if (rankingSemPar.length) console.log('ranking: sem par nos seeds:', rankingSemPar.join(', '));
   if (semPar.length) console.log(`atletas da ESPN com 8+ jogos sem par nos seeds (${semPar.length}):`, semPar.slice(0, 60).join(', '));
 }
 
